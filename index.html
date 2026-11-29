@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartPOS - Aplikasi Kasir & Manajemen Toko</title>
+  <title>Kasir & Toko</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -12,22 +12,18 @@
 </head>
 <body>
   <div class="app-wrapper">
-    <!-- HEADER HIJAU -->
+    <!-- HEADER ATAS TETAP -->
     <header class="app-header">
       <div class="header-top">
         <div class="user-profile">
-          <div class="avatar">FS</div>
+          <div class="avatar">KP</div>
           <div class="user-info">
-            <h1 id="headerGreeting">Halo, Kasir Utama</h1>
-            <p id="headerShiftInfo">Shift Pagi • Kasir Aktif</p>
+            <h1>Halo, Kasir & Toko</h1>
+            <p>Mode Kasir • Siap Melayani</p>
           </div>
         </div>
         <div class="header-actions">
-          <button class="icon-btn" onclick="openModal('shiftModal')" title="Status Shift & Kas">
-            <i class="fa-solid fa-cash-register"></i>
-            <span class="badge-dot" id="shiftDot"></span>
-          </button>
-          <button class="icon-btn cart-trigger-mobile" onclick="toggleCartDrawer()" title="Keranjang Belanja">
+          <button type="button" class="icon-btn cart-trigger-mobile" onclick="toggleCartDrawer()" title="Keranjang">
             <i class="fa-solid fa-bag-shopping"></i>
             <span class="cart-badge" id="mobileCartCount">0</span>
           </button>
@@ -35,709 +31,330 @@
       </div>
 
       <div class="store-location-bar">
-        <span><i class="fa-solid fa-store"></i> Cabang Utama • <strong id="storeStatusText">Buka</strong></span>
-        <button class="link-btn" onclick="switchTab('settings')">Atur Perangkat</button>
+        <span><i class="fa-solid fa-store"></i> Menu: <strong>Semua &amp; Makanan</strong></span>
+        <span id="headerCartTotalText">Keranjang: Rp 0</span>
       </div>
 
-      <!-- SEARCH BAR -->
-      <div class="search-container" id="globalSearchWrapper">
+      <div class="search-container">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" id="searchInput" placeholder="Cari nama produk, SKU, atau scan barcode..." oninput="handleSearch()" />
-        <button class="scan-btn" onclick="simulateBarcodeScan()" title="Simulasi Scan Barcode">
-          <i class="fa-solid fa-barcode"></i>
-        </button>
+        <input type="text" id="searchInput" placeholder="Cari menu atau makanan..." oninput="renderKasirProducts()" />
       </div>
     </header>
 
-    <!-- MAIN CONTENT AREA -->
+    <!-- KONTEN UTAMA -->
     <main class="main-container">
-      <!-- ==================== TAB 1: TRANSAKSI / POS ==================== -->
-      <section id="tab-pos" class="tab-view active">
-        <div class="pos-layout">
-          <!-- KIRI: KATALOG PRODUK -->
-          <div class="pos-catalog">
-            <!-- BANNER PROMO / INFO CEPAT -->
-            <div class="promo-banners">
-              <div class="banner-card banner-olive">
-                <div>
-                  <span class="banner-tag">SHIFT AKTIF</span>
-                  <h3>Modal Kas Awal</h3>
-                  <p id="bannerModalKas">Rp 500.000</p>
-                </div>
-                <button class="btn-white-sm" onclick="openModal('shiftModal')">Detail</button>
+      <!-- ==================== 1. HOME ==================== -->
+      <section id="tab-home" class="tab-view active">
+        <!-- TABEL BESAR 1: SEMUA, MAKANAN, TRANSAKSI -->
+        <div class="big-table-box">
+          <div class="big-table-title">Menu Utama</div>
+          <div class="three-sub-grid">
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Semua')">
+              <i class="fa-solid fa-border-all"></i>
+              <span>Semua</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Makanan')">
+              <i class="fa-solid fa-utensils"></i>
+              <span>Makanan</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="switchTab('transaksi')">
+              <i class="fa-solid fa-receipt"></i>
+              <span>Transaksi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TABEL BESAR 2: TIKTOK, WHATSAPP, DONASI (TABEL KECIL & KOSONG DULU) -->
+        <div class="big-table-box mt-14">
+          <div class="big-table-title">Kanal &amp; Lainnya</div>
+          <div class="three-sub-grid small-cards">
+            <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('TikTok')">
+              <i class="fa-brands fa-tiktok"></i>
+              <span>TikTok</span>
+            </button>
+            <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('WhatsApp')">
+              <i class="fa-brands fa-whatsapp"></i>
+              <span>WhatsApp</span>
+            </button>
+            <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('Donasi')">
+              <i class="fa-solid fa-hand-holding-heart"></i>
+              <span>Donasi</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. KASIR (2 KOTAK PER BARIS DI HP) ==================== -->
+      <section id="tab-kasir" class="tab-view">
+        <div class="kasir-layout">
+          <div class="kasir-catalog">
+            <div class="filter-bar-row">
+              <div class="two-filter-tabs">
+                <button type="button" class="filter-chip active" id="filterBtnSemua" onclick="setKasirFilter('Semua')">
+                  Semua
+                </button>
+                <button type="button" class="filter-chip" id="filterBtnMakanan" onclick="setKasirFilter('Makanan')">
+                  Makanan
+                </button>
               </div>
-              <div class="banner-card banner-sage">
-                <div>
-                  <span class="banner-tag">OMZET HARI INI</span>
-                  <h3 id="bannerOmzetHariIni">Rp 0</h3>
-                  <p id="bannerTotalTrx">0 Transaksi</p>
-                </div>
-                <button class="btn-dark-sm" onclick="switchTab('reports')">Laporan</button>
-              </div>
+              <button type="button" class="btn-add-mini" onclick="openModal('addItemModal')">
+                + Menu
+              </button>
             </div>
 
-            <!-- KATEGORI HORIZONTAL -->
-            <div class="section-header">
-              <h2>Kategori Menu</h2>
-              <span class="text-muted" id="productCountLabel">0 Item</span>
-            </div>
-            <div class="category-list" id="categoryList"></div>
-
-            <!-- GRID PRODUK -->
-            <div class="section-header">
-              <h2>Daftar Produk</h2>
-              <button class="text-btn" onclick="switchTab('products')">+ Tambah Produk</button>
-            </div>
-            <div class="product-grid" id="productGrid"></div>
+            <!-- WAJIB 2 KOTAK PER BARIS DI MOBILE -->
+            <div class="product-grid-2col" id="kasirProductGrid"></div>
           </div>
 
-          <!-- KANAN: KERANJANG BELANJA (DESKTOP PANEL / MOBILE DRAWER) -->
+          <!-- PANEL KERANJANG (STICKY DI DESKTOP, DRAWER DI HP) -->
           <aside class="cart-panel" id="cartPanel">
             <div class="cart-header">
-              <button class="back-circle-btn mobile-only" onclick="toggleCartDrawer()">
+              <button type="button" class="back-circle-btn mobile-only" onclick="toggleCartDrawer()">
                 <i class="fa-solid fa-chevron-left"></i>
               </button>
-              <h2>Keranjang Belanja</h2>
-              <button class="clear-cart-btn" onclick="clearCart()" title="Kosongkan Keranjang">
+              <h2>Keranjang Kasir</h2>
+              <button type="button" class="clear-cart-btn" onclick="clearCart()" title="Kosongkan">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
 
-            <!-- PILIH PELANGGAN -->
-            <div class="customer-selector">
-              <i class="fa-solid fa-user-tag"></i>
-              <select id="cartCustomerSelect" onchange="updateCartTotals()">
-                <option value="">Pelanggan Umum (Walk-in)</option>
-              </select>
-            </div>
-
-            <!-- DAFTAR ITEM DI KERANJANG -->
             <div class="cart-items" id="cartItemsContainer">
               <div class="empty-state">
                 <i class="fa-solid fa-basket-shopping"></i>
-                <p>Belum ada produk dipilih</p>
+                <p>Belum ada pesanan dipilih</p>
               </div>
             </div>
 
-            <!-- RINGKASAN HARGA & PROMO -->
             <div class="cart-summary">
-              <div class="promo-input-group">
-                <input type="text" id="promoCodeInput" placeholder="Kode Promo / Diskon (cth: HEMAT10)" />
-                <button onclick="applyPromoCode()">Terapkan</button>
+              <div class="form-row-2 compact-inputs">
+                <div>
+                  <label>Diskon (%)</label>
+                  <input type="number" id="diskonInput" value="0" min="0" max="100" oninput="updateCartSummary()" />
+                </div>
+                <div>
+                  <label>Pajak (%)</label>
+                  <input type="number" id="pajakInput" value="11" min="0" max="100" oninput="updateCartSummary()" />
+                </div>
               </div>
 
               <div class="summary-rows">
                 <div class="summary-row">
-                  <span>Sub Total</span>
-                  <span id="summarySubtotal">Rp 0</span>
+                  <span>Subtotal</span>
+                  <span id="sumSubtotal">Rp 0</span>
                 </div>
                 <div class="summary-row">
-                  <span>Pajak (<span id="taxRateLabel">11</span>%)</span>
-                  <span id="summaryTax">Rp 0</span>
+                  <span>Diskon</span>
+                  <span id="sumDiskon">- Rp 0</span>
                 </div>
-                <div class="summary-row discount-row">
-                  <span>Diskon / Poin</span>
-                  <span id="summaryDiscount">- Rp 0</span>
+                <div class="summary-row">
+                  <span>Pajak</span>
+                  <span id="sumPajak">Rp 0</span>
                 </div>
                 <div class="summary-row total-row">
                   <span>Total Bayar</span>
-                  <span id="summaryTotal">Rp 0</span>
+                  <span id="sumTotal">Rp 0</span>
                 </div>
               </div>
 
-              <button class="btn-pay-primary" onclick="openCheckoutModal()">
-                Bayar <span id="payBtnAmount">Rp 0</span>
+              <button type="button" class="btn-primary w-100" onclick="openCheckoutModal()">
+                Bayar <span id="sumBtnTotal">Rp 0</span>
               </button>
             </div>
           </aside>
         </div>
       </section>
 
-      <!-- ==================== TAB 2: PRODUK & STOK ==================== -->
-      <section id="tab-products" class="tab-view">
-        <div class="page-header-row">
-          <div>
-            <h2>Produk & Manajemen Stok</h2>
-            <p class="text-muted">Kelola harga modal/jual, satuan, barcode, dan tanggal kedaluwarsa.</p>
-          </div>
-          <button class="btn-primary" onclick="openProductFormModal()">
-            <i class="fa-solid fa-plus"></i> Tambah Barang
-          </button>
+      <!-- ==================== 3. TRANSAKSI ==================== -->
+      <section id="tab-transaksi" class="tab-view">
+        <div class="section-top">
+          <h2>Riwayat Transaksi</h2>
+          <span class="badge-pill" id="trxCountBadge">0 Transaksi</span>
         </div>
 
-        <div class="stats-row-3">
-          <div class="stat-box">
-            <span class="stat-label">Total SKU Produk</span>
-            <strong class="stat-value" id="statTotalSku">0</strong>
-          </div>
-          <div class="stat-box warning">
-            <span class="stat-label">Stok Menipis (&le; 5)</span>
-            <strong class="stat-value" id="statLowStock">0</strong>
-          </div>
-          <div class="stat-box danger">
-            <span class="stat-label">Mendekati Kadaluwarsa</span>
-            <strong class="stat-value" id="statExpiring">0</strong>
-          </div>
-        </div>
-
-        <div class="card-surface">
-          <div class="table-responsive">
-            <table class="data-table">
+        <div class="card-box">
+          <div class="table-wrap">
+            <table class="pos-table">
               <thead>
                 <tr>
-                  <th>Produk & Barcode</th>
-                  <th>Kategori & Satuan</th>
-                  <th>Harga Modal</th>
-                  <th>Harga Jual</th>
-                  <th>Stok</th>
-                  <th>Kedaluwarsa</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="inventoryTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 3: LAPORAN ==================== -->
-      <section id="tab-reports" class="tab-view">
-        <div class="page-header-row">
-          <div>
-            <h2>Laporan Keuangan & Analitik</h2>
-            <p class="text-muted">Rekap omzet, laba rugi bersih, produk terlaris, dan piutang.</p>
-          </div>
-          <div class="filter-pills">
-            <button class="pill active" onclick="filterReports('today', this)">Hari Ini</button>
-            <button class="pill" onclick="filterReports('month', this)">Bulan Ini</button>
-            <button class="pill" onclick="filterReports('all', this)">Semua</button>
-          </div>
-        </div>
-
-        <div class="stats-row-4">
-          <div class="stat-box">
-            <span class="stat-label">Total Omzet</span>
-            <strong class="stat-value text-green" id="repOmzet">Rp 0</strong>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Laba Kotor</span>
-            <strong class="stat-value" id="repProfit">Rp 0</strong>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Pengeluaran Operasional</span>
-            <strong class="stat-value text-orange" id="repExpense">Rp 0</strong>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">Total Piutang (Kasbon)</span>
-            <strong class="stat-value text-red" id="repReceivable">Rp 0</strong>
-          </div>
-        </div>
-
-        <div class="grid-2-col">
-          <!-- PRODUK TERLARIS -->
-          <div class="card-surface">
-            <div class="card-title-row">
-              <h3><i class="fa-solid fa-fire text-orange"></i> Produk Terlaris</h3>
-            </div>
-            <div id="topProductsList" class="list-stack"></div>
-          </div>
-
-          <!-- CATAT PENGELUARAN / PEMBELIAN STOK -->
-          <div class="card-surface">
-            <div class="card-title-row">
-              <h3><i class="fa-solid fa-receipt text-green"></i> Pengeluaran & Pembelian</h3>
-              <button class="btn-outline-sm" onclick="openModal('expenseModal')">+ Catat</button>
-            </div>
-            <div id="expenseList" class="list-stack"></div>
-          </div>
-        </div>
-
-        <!-- RIWAYAT TRANSAKSI -->
-        <div class="card-surface mt-16">
-          <div class="card-title-row">
-            <h3>Riwayat Transaksi & Struk</h3>
-          </div>
-          <div class="table-responsive">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>No. Struk</th>
+                  <th>ID</th>
                   <th>Waktu</th>
-                  <th>Pelanggan</th>
                   <th>Metode</th>
                   <th>Total</th>
                   <th>Status</th>
                   <th>Struk</th>
                 </tr>
               </thead>
-              <tbody id="transactionHistoryBody"></tbody>
+              <tbody id="transaksiTableBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: PELANGGAN (CRM) ==================== -->
-      <section id="tab-customers" class="tab-view">
-        <div class="page-header-row">
-          <div>
-            <h2>Pelanggan & Member (CRM)</h2>
-            <p class="text-muted">Data pembeli, poin loyalitas, diskon member, dan catatan piutang.</p>
-          </div>
-          <button class="btn-primary" onclick="openModal('customerModal')">
-            <i class="fa-solid fa-user-plus"></i> Tambah Pelanggan
-          </button>
-        </div>
-
-        <div class="customer-cards-grid" id="customerGrid"></div>
-      </section>
-
-      <!-- ==================== TAB 5: KARYAWAN & SHIFT ==================== -->
-      <section id="tab-staff" class="tab-view">
-        <div class="page-header-row">
-          <div>
-            <h2>Karyawan, Hak Akses & Shift</h2>
-            <p class="text-muted">Jadwal shift kasir, buka-tutup laci kas, dan absensi harian.</p>
-          </div>
-          <div class="btn-group">
-            <button class="btn-outline" onclick="openModal('shiftModal')">
-              <i class="fa-solid fa-clock"></i> Kelola Shift Kas
+      <!-- ==================== 4. REKAP (MINGGUAN & BULANAN) ==================== -->
+      <section id="tab-rekap" class="tab-view">
+        <div class="section-top">
+          <h2>Rekap Hasil</h2>
+          <div class="rekap-switch">
+            <button type="button" class="rekap-tab active" id="rekapBtnMingguan" onclick="setRekapMode('mingguan')">
+              Mingguan
             </button>
-            <button class="btn-primary" onclick="openModal('staffModal')">
-              <i class="fa-solid fa-plus"></i> Tambah Staf
+            <button type="button" class="rekap-tab" id="rekapBtnBulanan" onclick="setRekapMode('bulanan')">
+              Bulanan
             </button>
           </div>
         </div>
 
-        <div class="grid-2-col">
-          <div class="card-surface">
-            <h3>Daftar Karyawan & Hak Akses</h3>
-            <div id="staffList" class="list-stack mt-12"></div>
+        <div class="rekap-grid-2">
+          <div class="rekap-stat">
+            <span>Total Omzet (<span id="rekapPeriodeLabel">Mingguan</span>)</span>
+            <strong id="rekapOmzet">Rp 0</strong>
           </div>
+          <div class="rekap-stat">
+            <span>Estimasi Laba Bersih</span>
+            <strong id="rekapLaba">Rp 0</strong>
+          </div>
+          <div class="rekap-stat">
+            <span>Jumlah Transaksi</span>
+            <strong id="rekapJumlahTrx">0</strong>
+          </div>
+          <div class="rekap-stat">
+            <span>Piutang / Belum Lunas</span>
+            <strong id="rekapPiutang">Rp 0</strong>
+          </div>
+        </div>
 
-          <div class="card-surface">
-            <h3>Log Absensi & Riwayat Shift</h3>
-            <div id="attendanceList" class="list-stack mt-12"></div>
-          </div>
+        <div class="card-box mt-14">
+          <h3>Ringkasan Metode Pembayaran</h3>
+          <div id="rekapMetodeList" class="stack-list mt-10"></div>
         </div>
       </section>
 
-      <!-- ==================== TAB 6: PENGATURAN TOKO & PERANGKAT ==================== -->
-      <section id="tab-settings" class="tab-view">
-        <div class="page-header-row">
-          <div>
-            <h2>Pengaturan Toko & Perangkat</h2>
-            <p class="text-muted">Konfigurasi struk, pajak, printer thermal, barcode scanner, dan sinkronisasi cabang.</p>
-          </div>
-          <button class="btn-primary" onclick="saveStoreSettings()">
-            <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan
-          </button>
-        </div>
-
-        <div class="grid-2-col">
-          <div class="card-surface">
-            <h3><i class="fa-solid fa-shop"></i> Identitas Toko & Pajak</h3>
-            <div class="form-group mt-12">
-              <label>Nama Toko / Usaha</label>
-              <input type="text" id="setStoreName" value="SmartPOS Fresh & Mart" />
-            </div>
-            <div class="form-group">
-              <label>Alamat & Kontak Struk</label>
-              <input type="text" id="setStoreAddress" value="Jl. Green Valley No. 28 • WA: 0812-3456-7890" />
-            </div>
-            <div class="form-row-2">
-              <div class="form-group">
-                <label>Pajak PPN (%)</label>
-                <input type="number" id="setTaxRate" value="11" min="0" max="100" />
-              </div>
-              <div class="form-group">
-                <label>Cabang Aktif</label>
-                <select id="setBranch">
-                  <option value="Cabang Pusat">Cabang Pusat (Online)</option>
-                  <option value="Cabang Selatan">Cabang Selatan (Online)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="card-surface">
-            <h3><i class="fa-solid fa-print"></i> Perangkat Keras & Integrasi</h3>
-            <div class="device-list mt-12">
-              <div class="device-item">
-                <div>
-                  <strong>Printer Thermal 58mm / 80mm</strong>
-                  <p>Bluetooth / USB ESC/POS</p>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="devPrinter" checked onchange="toggleDeviceStatus('Printer Thermal', this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-
-              <div class="device-item">
-                <div>
-                  <strong>Barcode Scanner USB / Bluetooth</strong>
-                  <p>Auto-fokus input SKU saat scan</p>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="devScanner" checked onchange="toggleDeviceStatus('Barcode Scanner', this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-
-              <div class="device-item">
-                <div>
-                  <strong>Laci Uang (Cash Drawer RJ11)</strong>
-                  <p>Otomatis terbuka saat transaksi tunai</p>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="devDrawer" checked onchange="toggleDeviceStatus('Cash Drawer', this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-
-              <div class="device-item">
-                <div>
-                  <strong>QR Menu Meja & Self-Order</strong>
-                  <p>Aktifkan pemesanan mandiri pelanggan</p>
-                </div>
-                <button class="btn-outline-sm" onclick="openModal('qrMenuModal')">Lihat QR</button>
-              </div>
-
-              <div class="device-item">
-                <div>
-                  <strong>Sinkronisasi Cloud Antar-Cabang</strong>
-                  <p id="lastSyncText">Terakhir sinkron: Baru saja</p>
-                </div>
-                <button class="btn-outline-sm" onclick="syncBranches()">
-                  <i class="fa-solid fa-rotate"></i> Sinkron
-                </button>
-              </div>
-            </div>
-          </div>
+      <!-- ==================== 5. AKUN (KOSONG DULU / BELAKANGAN) ==================== -->
+      <section id="tab-akun" class="tab-view">
+        <div class="card-box empty-account-box">
+          <i class="fa-regular fa-user-circle"></i>
+          <h3>Akun</h3>
+          <p>Bagian akun belum diisi dan akan diatur belakangan.</p>
         </div>
       </section>
     </main>
 
-    <!-- FLOATING BOTTOM NAVIGATION BAR (SESUAI DESAIN GAMBAR) -->
+    <!-- TAB BAR BAWAH: HOME, KASIR, TRANSAKSI, REKAP, AKUN -->
     <nav class="bottom-nav">
-      <button class="nav-pill active" data-tab="pos" onclick="switchTab('pos')">
+      <button type="button" class="nav-pill active" data-tab="home" onclick="switchTab('home')">
         <i class="fa-solid fa-house"></i>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="kasir" onclick="switchTab('kasir')">
+        <i class="fa-solid fa-cash-register"></i>
         <span>Kasir</span>
       </button>
-      <button class="nav-pill" data-tab="products" onclick="switchTab('products')">
-        <i class="fa-solid fa-box-open"></i>
-        <span>Produk</span>
+      <button type="button" class="nav-pill" data-tab="transaksi" onclick="switchTab('transaksi')">
+        <i class="fa-solid fa-receipt"></i>
+        <span>Transaksi</span>
       </button>
-      <button class="nav-pill" data-tab="reports" onclick="switchTab('reports')">
-        <i class="fa-solid fa-chart-line"></i>
-        <span>Laporan</span>
+      <button type="button" class="nav-pill" data-tab="rekap" onclick="switchTab('rekap')">
+        <i class="fa-solid fa-chart-column"></i>
+        <span>Rekap</span>
       </button>
-      <button class="nav-pill" data-tab="customers" onclick="switchTab('customers')">
-        <i class="fa-solid fa-users"></i>
-        <span>Pelanggan</span>
-      </button>
-      <button class="nav-pill" data-tab="staff" onclick="switchTab('staff')">
-        <i class="fa-solid fa-user-shield"></i>
-        <span>Staf</span>
-      </button>
-      <button class="nav-pill" data-tab="settings" onclick="switchTab('settings')">
-        <i class="fa-solid fa-gear"></i>
-        <span>Setelan</span>
+      <button type="button" class="nav-pill" data-tab="akun" onclick="switchTab('akun')">
+        <i class="fa-solid fa-user"></i>
+        <span>Akun</span>
       </button>
     </nav>
   </div>
 
-  <!-- ==================== MODALS ==================== -->
-
-  <!-- MODAL PEMBAYARAN (CHECKOUT) -->
+  <!-- MODAL PEMBAYARAN -->
   <div class="modal-backdrop" id="checkoutModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>Proses Pembayaran</h3>
-        <button class="close-modal" onclick="closeModal('checkoutModal')">&times;</button>
+        <h3>Pembayaran</h3>
+        <button type="button" class="close-modal" onclick="closeModal('checkoutModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="checkout-total-banner">
+        <div class="pay-highlight">
           <span>Total Tagihan</span>
-          <h2 id="modalTotalPay">Rp 0</h2>
+          <h2 id="modalPayTotal">Rp 0</h2>
         </div>
 
-        <label class="field-label">Pilih Metode Pembayaran</label>
-        <div class="payment-methods-grid">
-          <button class="pay-method active" data-method="Tunai" onclick="selectPaymentMethod('Tunai', this)">
-            <i class="fa-solid fa-money-bill-wave"></i> Tunai
-          </button>
-          <button class="pay-method" data-method="QRIS" onclick="selectPaymentMethod('QRIS', this)">
-            <i class="fa-solid fa-qrcode"></i> QRIS
-          </button>
-          <button class="pay-method" data-method="Transfer Bank" onclick="selectPaymentMethod('Transfer Bank', this)">
-            <i class="fa-solid fa-building-columns"></i> Transfer
-          </button>
-          <button class="pay-method" data-method="E-Wallet" onclick="selectPaymentMethod('E-Wallet', this)">
-            <i class="fa-solid fa-wallet"></i> E-Wallet
-          </button>
-          <button class="pay-method" data-method="Piutang / Kasbon" onclick="selectPaymentMethod('Piutang / Kasbon', this)">
-            <i class="fa-solid fa-file-invoice-dollar"></i> Catat Piutang
-          </button>
+        <label class="field-lbl">Metode Pembayaran</label>
+        <div class="pay-methods-grid">
+          <button type="button" class="pay-method active" data-pay="Tunai" onclick="selectPay('Tunai', this)">Tunai</button>
+          <button type="button" class="pay-method" data-pay="QRIS" onclick="selectPay('QRIS', this)">QRIS</button>
+          <button type="button" class="pay-method" data-pay="Transfer" onclick="selectPay('Transfer', this)">Transfer</button>
+          <button type="button" class="pay-method" data-pay="E-Wallet" onclick="selectPay('E-Wallet', this)">E-Wallet</button>
+          <button type="button" class="pay-method" data-pay="Piutang" onclick="selectPay('Piutang', this)">Piutang</button>
         </div>
 
-        <!-- INPUT TUNAI -->
-        <div id="cashPaymentSection" class="mt-12">
-          <label class="field-label">Uang Diterima (Rp)</label>
-          <input type="number" id="cashReceivedInput" placeholder="Masukkan nominal tunai..." oninput="calculateChange()" />
-          <div class="quick-cash-btns">
-            <button type="button" onclick="setExactCash()">Uang Pas</button>
-            <button type="button" onclick="addCashNominal(50000)">+50.000</button>
-            <button type="button" onclick="addCashNominal(100000)">+100.000</button>
-          </div>
-          <div class="change-display">
+        <div id="tunaiBox" class="mt-12">
+          <label class="field-lbl">Uang Diterima</label>
+          <input type="number" id="uangDiterimaInput" oninput="hitungKembalian()" />
+          <div class="kembalian-row">
             <span>Kembalian:</span>
-            <strong id="cashChangeDisplay">Rp 0</strong>
-          </div>
-        </div>
-
-        <!-- INFO QRIS / NON-TUNAI -->
-        <div id="digitalPaymentSection" class="mt-12 hidden">
-          <div class="qris-preview-box">
-            <i class="fa-solid fa-qrcode fa-4x text-green"></i>
-            <p id="digitalPaymentNote">Scan QRIS atau verifikasi bukti transfer sebelum menyelesaikan transaksi.</p>
+            <strong id="kembalianText">Rp 0</strong>
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn-outline" onclick="closeModal('checkoutModal')">Batal</button>
-        <button class="btn-primary" onclick="processTransaction()">Selesaikan & Cetak Struk</button>
+        <button type="button" class="btn-outline" onclick="closeModal('checkoutModal')">Batal</button>
+        <button type="button" class="btn-primary" onclick="selesaikanTransaksi()">Simpan &amp; Cetak</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL STRUK DIGITAL -->
+  <!-- MODAL TAMBAH MENU/MAKANAN -->
+  <div class="modal-backdrop" id="addItemModal">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3>Tambah Menu</h3>
+        <button type="button" class="close-modal" onclick="closeModal('addItemModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nama Menu / Makanan</label>
+          <input type="text" id="newItemName" placeholder="Contoh: Nasi Goreng Spesial" />
+        </div>
+        <div class="form-group">
+          <label>Tipe</label>
+          <select id="newItemCategory">
+            <option value="Makanan">Makanan</option>
+            <option value="Semua">Semua</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Modal (Rp)</label>
+            <input type="number" id="newItemCost" value="10000" />
+          </div>
+          <div class="form-group">
+            <label>Harga Jual (Rp)</label>
+            <input type="number" id="newItemPrice" value="18000" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('addItemModal')">Batal</button>
+        <button type="button" class="btn-primary" onclick="simpanMenuBaru()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STRUK -->
   <div class="modal-backdrop" id="receiptModal">
     <div class="modal-box modal-sm">
       <div class="modal-header">
         <h3>Struk Transaksi</h3>
-        <button class="close-modal" onclick="closeModal('receiptModal')">&times;</button>
+        <button type="button" class="close-modal" onclick="closeModal('receiptModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="receipt-paper" id="receiptContent"></div>
+        <div class="receipt-box" id="receiptContent"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn-outline" onclick="shareReceiptWA()">
-          <i class="fa-brands fa-whatsapp"></i> Kirim WA
-        </button>
-        <button class="btn-primary" onclick="window.print()">
-          <i class="fa-solid fa-print"></i> Cetak Struk
-        </button>
+        <button type="button" class="btn-primary w-100" onclick="window.print()">Cetak Struk</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL TAMBAH / EDIT PRODUK -->
-  <div class="modal-backdrop" id="productModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3 id="productModalTitle">Tambah Produk Baru</h3>
-        <button class="close-modal" onclick="closeModal('productModal')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="prodId" />
-        <div class="form-row-2">
-          <div class="form-group">
-            <label>Nama Produk</label>
-            <input type="text" id="prodName" placeholder="Contoh: Salad Salmon Teriyaki" />
-          </div>
-          <div class="form-group">
-            <label>Barcode / SKU</label>
-            <input type="text" id="prodBarcode" placeholder="899123456" />
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label>Kategori</label>
-            <select id="prodCategory">
-              <option value="Makanan">Makanan</option>
-              <option value="Minuman">Minuman</option>
-              <option value="Sembako">Sembako</option>
-              <option value="Snack">Snack</option>
-              <option value="Produk Segar">Produk Segar</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Satuan</label>
-            <select id="prodUnit">
-              <option value="pcs">Pcs</option>
-              <option value="porsi">Porsi</option>
-              <option value="lusin">Lusin</option>
-              <option value="gram">Gram</option>
-              <option value="kg">Kg</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label>Harga Modal (Rp)</label>
-            <input type="number" id="prodCost" placeholder="20000" />
-          </div>
-          <div class="form-group">
-            <label>Harga Jual (Rp)</label>
-            <input type="number" id="prodPrice" placeholder="35000" />
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label>Stok Awal</label>
-            <input type="number" id="prodStock" placeholder="25" />
-          </div>
-          <div class="form-group">
-            <label>Tanggal Kedaluwarsa</label>
-            <input type="date" id="prodExpiry" />
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-outline" onclick="closeModal('productModal')">Batal</button>
-        <button class="btn-primary" onclick="saveProduct()">Simpan Produk</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PELANGGAN -->
-  <div class="modal-backdrop" id="customerModal">
-    <div class="modal-box modal-sm">
-      <div class="modal-header">
-        <h3>Tambah Pelanggan / Member</h3>
-        <button class="close-modal" onclick="closeModal('customerModal')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Nama Lengkap</label>
-          <input type="text" id="custName" placeholder="Nama Pelanggan" />
-        </div>
-        <div class="form-group">
-          <label>No. WhatsApp / HP</label>
-          <input type="text" id="custPhone" placeholder="0812..." />
-        </div>
-        <div class="form-group">
-          <label>Diskon Khusus Member (%)</label>
-          <input type="number" id="custDiscount" value="5" min="0" max="50" />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-outline" onclick="closeModal('customerModal')">Batal</button>
-        <button class="btn-primary" onclick="saveCustomer()">Simpan Member</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PENGELUARAN -->
-  <div class="modal-backdrop" id="expenseModal">
-    <div class="modal-box modal-sm">
-      <div class="modal-header">
-        <h3>Catat Pengeluaran</h3>
-        <button class="close-modal" onclick="closeModal('expenseModal')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Keterangan Pengeluaran</label>
-          <input type="text" id="expTitle" placeholder="Contoh: Beli Bahan Baku / Listrik" />
-        </div>
-        <div class="form-group">
-          <label>Nominal (Rp)</label>
-          <input type="number" id="expAmount" placeholder="150000" />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-outline" onclick="closeModal('expenseModal')">Batal</button>
-        <button class="btn-primary" onclick="saveExpense()">Simpan Pengeluaran</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL KARYAWAN -->
-  <div class="modal-backdrop" id="staffModal">
-    <div class="modal-box modal-sm">
-      <div class="modal-header">
-        <h3>Tambah Karyawan</h3>
-        <button class="close-modal" onclick="closeModal('staffModal')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Nama Karyawan</label>
-          <input type="text" id="staffName" placeholder="Nama Staf" />
-        </div>
-        <div class="form-group">
-          <label>Peran / Hak Akses</label>
-          <select id="staffRole">
-            <option value="Kasir">Kasir (Transaksi & Stok Terbatas)</option>
-            <option value="Supervisor">Supervisor (Void & Laporan)</option>
-            <option value="Admin Toko">Admin Toko (Akses Penuh)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Jadwal Shift</label>
-          <select id="staffShift">
-            <option value="Shift Pagi (08:00 - 16:00)">Shift Pagi (08:00 - 16:00)</option>
-            <option value="Shift Sore (15:00 - 23:00)">Shift Sore (15:00 - 23:00)</option>
-          </select>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-outline" onclick="closeModal('staffModal')">Batal</button>
-        <button class="btn-primary" onclick="saveStaff()">Simpan Staf</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL SHIFT & BUKA/TUTUP KAS -->
-  <div class="modal-backdrop" id="shiftModal">
-    <div class="modal-box modal-sm">
-      <div class="modal-header">
-        <h3>Manajemen Shift & Laci Kas</h3>
-        <button class="close-modal" onclick="closeModal('shiftModal')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Kasir Bertugas</label>
-          <select id="activeCashierSelect"></select>
-        </div>
-        <div class="form-group">
-          <label>Modal Kas Awal Laci (Rp)</label>
-          <input type="number" id="shiftStartingCash" value="500000" />
-        </div>
-        <div class="shift-recap-box">
-          <div><span>Status Shift:</span> <strong id="shiftStatusLabel">Aktif (Buka)</strong></div>
-          <div><span>Penjualan Tunai Shift Ini:</span> <strong id="shiftCashSales">Rp 0</strong></div>
-          <div><span>Estimasi Uang di Laci:</span> <strong id="shiftExpectedCash">Rp 500.000</strong></div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-outline" onclick="clockInOutStaff()">Absen Masuk/Pulang</button>
-        <button class="btn-primary" onclick="toggleShiftState()" id="btnToggleShift">Tutup Shift</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL QR MENU MEJA -->
-  <div class="modal-backdrop" id="qrMenuModal">
-    <div class="modal-box modal-sm">
-      <div class="modal-header">
-        <h3>QR Menu Meja Pelanggan</h3>
-        <button class="close-modal" onclick="closeModal('qrMenuModal')">&times;</button>
-      </div>
-      <div class="modal-body text-center">
-        <div class="qris-preview-box">
-          <i class="fa-solid fa-qrcode fa-6x text-green"></i>
-          <h4 class="mt-12">Meja #01 - SmartPOS Order</h4>
-          <p class="text-muted">Pelanggan dapat memindai QR ini untuk melihat katalog & memesan langsung ke kasir.</p>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-primary w-100" onclick="closeModal('qrMenuModal')">Selesai</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="script.js"></script>
