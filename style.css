@@ -25,6 +25,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Bebas efek kotak saat klik/sentuh */
 button,
 input,
 select,
@@ -44,7 +45,9 @@ button:active,
 .nav-pill:focus,
 .nav-pill:active,
 .pay-method:focus,
-.pay-method:active {
+.pay-method:active,
+.dropdown-trigger:focus,
+.dropdown-trigger:active {
   outline: none;
   box-shadow: none;
 }
@@ -93,6 +96,7 @@ body {
   display: flex;
   align-items: center;
   gap: 11px;
+  cursor: pointer;
 }
 
 .avatar {
@@ -131,13 +135,18 @@ body {
   height: 42px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
   font-size: 16px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  z-index: 10;
+}
+
+.icon-btn:active {
+  transform: scale(0.93);
 }
 
 .cart-badge {
@@ -165,6 +174,17 @@ body {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.header-cart-link {
+  background: rgba(255, 255, 255, 0.16);
+  border: none;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 .search-container {
@@ -215,7 +235,7 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ==================== HOME: TABEL BESAR & 3 TABEL DI DALAM ==================== */
+/* ==================== HOME ==================== */
 .big-table-box {
   background: var(--surface);
   border-radius: var(--radius-lg);
@@ -242,29 +262,23 @@ body {
   background: var(--green-soft);
   border: 1px solid var(--sage-card);
   border-radius: var(--radius-md);
-  padding: 16px 8px;
+  padding: 15px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   color: var(--green-dark);
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
-  transition: transform 0.14s ease, background-color 0.2s ease;
 }
 
 .sub-table-card i {
-  font-size: 22px;
+  font-size: 21px;
   color: var(--green-primary);
 }
 
-.sub-table-card:active {
-  transform: scale(0.96);
-}
-
-/* Tabel kedua dibuat lebih kecil sesuai permintaan */
 .three-sub-grid.small-cards .sub-table-card.mini-card {
   background: #f7faf8;
   border-color: var(--border-color);
@@ -279,7 +293,7 @@ body {
   color: var(--green-olive);
 }
 
-/* ==================== KASIR: WAJIB 2 KOTAK PER BARIS DI MOBILE ==================== */
+/* ==================== KASIR: 2 KOTAK PER BARIS DI MOBILE ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: 1fr;
@@ -324,7 +338,7 @@ body {
   background: var(--green-olive);
   color: #ffffff;
   border: none;
-  padding: 8px 14px;
+  padding: 8px 13px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -332,7 +346,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Di mobile: tepat 2 kotak per baris, rapi, tidak boleh lebih */
 .product-grid-2col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -342,7 +355,7 @@ body {
 .product-card {
   background: var(--surface);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 11px;
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-soft);
   display: flex;
@@ -352,15 +365,24 @@ body {
 }
 
 .prod-thumb {
-  height: 86px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-sm);
   background: var(--green-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 30px;
   color: var(--green-primary);
   margin-bottom: 9px;
+  overflow: hidden;
+}
+
+.prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .prod-title {
@@ -404,16 +426,12 @@ body {
   justify-content: center;
 }
 
-.btn-add-circle:active {
-  transform: scale(0.92);
-}
-
-/* ==================== KERANJANG ==================== */
+/* ==================== KERANJANG (BISA DIBUKA KAPAN SAJA) ==================== */
 .cart-panel {
   position: fixed;
   inset: 0;
   background: var(--bg-app);
-  z-index: 1100;
+  z-index: 1150;
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
@@ -552,7 +570,7 @@ body {
   color: var(--text-main);
 }
 
-/* ==================== TRANSAKSI & REKAP & AKUN ==================== */
+/* ==================== TRANSAKSI & REKAP ==================== */
 .section-top {
   display: flex;
   justify-content: space-between;
@@ -662,27 +680,197 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   padding: 10px 12px;
   background: var(--bg-app);
   border-radius: var(--radius-sm);
   font-size: 13px;
 }
 
-.empty-account-box {
-  text-align: center;
-  padding: 44px 20px;
+/* ==================== AKUN, PROFIL & DROPDOWN UPLOAD ==================== */
+.auth-switch-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--bg-app);
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.auth-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.auth-tab-btn.active {
+  background: var(--green-dark);
+  color: #ffffff;
+}
+
+.profile-card-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar-lg {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--green-dark);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-meta h3 {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.prof-store-badge {
+  display: inline-block;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin: 4px 0;
+}
+
+.profile-meta p {
+  font-size: 12px;
   color: var(--text-muted);
 }
 
-.empty-account-box i {
-  font-size: 44px;
-  color: var(--green-primary);
-  margin-bottom: 10px;
+.btn-sm-logout {
+  padding: 7px 14px;
+  font-size: 12px;
 }
 
-.empty-account-box h3 {
+/* DROPDOWN UPLOAD BARANG KE BAWAH */
+.dropdown-upload-box {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+.dropdown-trigger {
+  width: 100%;
+  background: var(--surface);
+  border: none;
+  padding: 15px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dropdown-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dropdown-trigger-left i {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.dropdown-trigger-left strong {
+  display: block;
+  font-size: 15px;
   color: var(--text-main);
-  margin-bottom: 6px;
+}
+
+.dropdown-trigger-left span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.dropdown-arrow {
+  color: var(--green-dark);
+  transition: transform 0.25s ease;
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.dropdown-content {
+  display: none;
+  padding: 14px 16px 18px;
+  border-top: 1px solid var(--border-color);
+  background: #fbfdfc;
+}
+
+.dropdown-content.open {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+.hint-text {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.square-preview-wrap {
+  width: 140px;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 2px solid var(--green-primary);
+  margin-top: 8px;
+}
+
+.square-preview-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.my-prod-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--green-soft);
+  flex-shrink: 0;
 }
 
 /* ==================== TAB BAR BAWAH ==================== */
@@ -736,7 +924,7 @@ body {
   font-weight: 700;
 }
 
-/* ==================== BUTTONS, MODALS, TOAST ==================== */
+/* ==================== BUTTONS, FORMS, MODALS ==================== */
 .btn-primary {
   background: var(--green-dark);
   color: #ffffff;
@@ -746,6 +934,10 @@ body {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .btn-outline {
@@ -790,6 +982,7 @@ body {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   font-size: 14px;
+  background: #ffffff;
 }
 
 .form-row-2 {
@@ -806,7 +999,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 14px;
-  z-index: 1200;
+  z-index: 1250;
 }
 
 .modal-backdrop.open {
@@ -913,7 +1106,7 @@ body {
 
 .empty-state {
   text-align: center;
-  padding: 30px 12px;
+  padding: 32px 12px;
   color: var(--text-muted);
 }
 
@@ -948,12 +1141,12 @@ body {
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
 }
 
+.hidden { display: none !important; }
 .mt-10 { margin-top: 10px; }
 .mt-12 { margin-top: 12px; }
 .mt-14 { margin-top: 14px; }
 .w-100 { width: 100%; }
 
-/* ==================== DESKTOP / LAPTOP ==================== */
 @media (min-width: 768px) {
   .nav-pill {
     flex-direction: row;
@@ -973,11 +1166,6 @@ body {
     align-items: start;
   }
 
-  .cart-trigger-mobile,
-  .mobile-only {
-    display: none !important;
-  }
-
   .cart-panel {
     position: sticky;
     top: 16px;
@@ -987,5 +1175,9 @@ body {
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-soft);
     max-height: calc(100vh - 110px);
+  }
+
+  .cart-panel .back-circle-btn {
+    display: none;
   }
 }
