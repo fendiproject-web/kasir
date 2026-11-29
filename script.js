@@ -1,8 +1,7 @@
-// TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI SINI:
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v4';
-const ACCOUNT_KEY = 'kasir_publik_account_v4';
+const STORAGE_KEY = 'kasir_publik_state_v5';
+const ACCOUNT_KEY = 'kasir_publik_account_v5';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -11,7 +10,10 @@ let cart = [];
 let activeKasirFilter = 'Semua';
 let activeRekapMode = 'mingguan';
 let selectedPayMethod = 'Tunai';
-let croppedSquareBase64 = '';
+
+let uploadSquareBase64 = '';
+let editProfileSquareBase64 = '';
+let editProductSquareBase64 = '';
 
 function loadState() {
   try {
@@ -58,10 +60,19 @@ function showToast(msg) {
   el.className = 'toast';
   el.textContent = msg;
   wrap.appendChild(el);
-  setTimeout(() => el.remove(), 2500);
+  setTimeout(() => el.remove(), 2600);
 }
 
-// Sembunyikan header atas saat mengklik Akun jika belum login
+function getAvatarHtml(user) {
+  const avatarUrl = user.avatarId
+    ? `https://lh3.googleusercontent.com/d/${user.avatarId}`
+    : (user.avatarUrl || '');
+  if (avatarUrl) {
+    return `<img src="${avatarUrl}" alt="Foto Profil" />`;
+  }
+  return (user.storeName || 'AK').slice(0, 2).toUpperCase();
+}
+
 function updateHeaderVisibility() {
   const header = document.getElementById('mainAppHeader');
   if (!header) return;
@@ -73,8 +84,7 @@ function updateHeaderVisibility() {
   }
 
   if (currentUser) {
-    const initials = (currentUser.storeName || 'AK').slice(0, 2).toUpperCase();
-    document.getElementById('headerAvatar').textContent = initials;
+    document.getElementById('headerAvatar').innerHTML = getAvatarHtml(currentUser);
     document.getElementById('headerTitle').textContent = currentUser.storeName;
     document.getElementById('headerSubtitle').textContent = `@${currentUser.username} • ${currentUser.sellerName}`;
   } else {
@@ -142,13 +152,7 @@ function closeModal(id) {
 
 // ==================== SINKRONISASI GOOGLE SHEET ====================
 async function syncProductsFromSheet() {
-  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
-    renderKasirProducts();
-    return;
-  }
-
   try {
-    showToast('Memuat data dari Google Sheet...');
     const res = await fetch(APPS_SCRIPT_URL);
     const data = await res.json();
     if (data.status === 'success' && Array.isArray(data.products)) {
@@ -156,14 +160,13 @@ async function syncProductsFromSheet() {
       saveState();
       renderKasirProducts();
       renderAccountUI();
-      showToast('Data produk diperbarui');
     }
   } catch (err) {
     showToast('Gagal memuat dari Google Sheet');
   }
 }
 
-// ==================== KASIR (2 KOTAK PER BARIS DI HP) ====================
+// ==================== KASIR (SIMPEL TANPA NAMA TOKO) ====================
 function setKasirFilter(cat) {
   activeKasirFilter = cat;
   syncFilterButtons();
@@ -210,7 +213,7 @@ function renderKasirProducts() {
               : `<i class="fa-solid fa-image"></i>`}
           </div>
           <div class="prod-title">${item.name}</div>
-          <div class="prod-cat">${item.category}${item.storeName ? ' • ' + item.storeName : ''}</div>
+          <div class="prod-cat">${item.category}</div>
         </div>
         <div class="prod-bottom">
           <span class="prod-price">${formatRp(item.price)}</span>
@@ -356,14 +359,12 @@ async function selesaikanTransaksi() {
   renderRekap();
   bukaStruk(trx.id);
 
-  if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
-    try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'saveTransaction', transaction: trx })
-      });
-    } catch (e) {}
-  }
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'saveTransaction', transaction: trx })
+    });
+  } catch (e) {}
 }
 
 function bukaStruk(trxId) {
@@ -452,7 +453,7 @@ function renderRekap() {
     : `<div class="stack-row"><span>Belum ada data</span><strong>Rp 0</strong></div>`;
 }
 
-// ==================== AKUN & DROPDOWN UPLOAD BARANG (1:1) ====================
+// ==================== AKUN, EDIT PROFIL & KELOLA BARANG ====================
 function switchAuthMode(mode) {
   const isReg = mode === 'register';
   document.getElementById('btnShowRegister').classList.toggle('active', isReg);
@@ -478,45 +479,36 @@ async function handleRegister(e) {
 
   const btn = document.getElementById('btnRegisterSubmit');
   btn.disabled = true;
-  btn.textContent = 'Menyimpan Akun...';
+  btn.textContent = 'Memeriksa & Menyimpan...';
 
-  if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
-    try {
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'register',
-          storeName,
-          sellerName,
-          username,
-          wa,
-          email,
-          password
-        })
-      });
-      const data = await res.json();
-      btn.disabled = false;
-      btn.textContent = 'Buat Akun Sekarang';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'register',
+        storeName,
+        sellerName,
+        username,
+        wa,
+        email,
+        password
+      })
+    });
+    const data = await res.json();
+    btn.disabled = false;
+    btn.textContent = 'Buat Akun Sekarang';
 
-      if (data.status === 'success') {
-        saveAccount(data.account);
-        showToast('Akun berhasil dibuat!');
-      } else {
-        showToast(data.message || 'Gagal membuat akun');
-      }
-      return;
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Buat Akun Sekarang';
-      showToast('Koneksi Apps Script gagal');
-      return;
+    if (data.status === 'success') {
+      saveAccount(data.account);
+      showToast('Akun berhasil dibuat!');
+    } else {
+      showToast(data.message || 'Username sudah digunakan!');
     }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Buat Akun Sekarang';
+    showToast('Gagal terhubung ke Apps Script');
   }
-
-  btn.disabled = false;
-  btn.textContent = 'Buat Akun Sekarang';
-  saveAccount({ id: 'USR-' + Date.now(), storeName, sellerName, username, wa, email });
-  showToast('Akun dibuat');
 }
 
 async function handleLogin(e) {
@@ -528,34 +520,26 @@ async function handleLogin(e) {
   btn.disabled = true;
   btn.textContent = 'Memproses...';
 
-  if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
-    try {
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'login', loginId, password })
-      });
-      const data = await res.json();
-      btn.disabled = false;
-      btn.textContent = 'Masuk ke Akun';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'login', loginId, password })
+    });
+    const data = await res.json();
+    btn.disabled = false;
+    btn.textContent = 'Masuk ke Akun';
 
-      if (data.status === 'success') {
-        saveAccount(data.account);
-        showToast('Berhasil masuk!');
-      } else {
-        showToast(data.message || 'Login gagal');
-      }
-      return;
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Masuk ke Akun';
-      showToast('Koneksi Apps Script gagal');
-      return;
+    if (data.status === 'success') {
+      saveAccount(data.account);
+      showToast('Berhasil masuk!');
+    } else {
+      showToast(data.message || 'Login gagal');
     }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Masuk ke Akun';
+    showToast('Gagal terhubung ke Apps Script');
   }
-
-  btn.disabled = false;
-  btn.textContent = 'Masuk ke Akun';
-  showToast('Isi URL Web App Apps Script untuk login');
 }
 
 function handleLogout() {
@@ -577,14 +561,14 @@ function renderAccountUI() {
   authSec.classList.add('hidden');
   profSec.classList.remove('hidden');
 
-  const initials = (currentUser.storeName || 'AK').slice(0, 2).toUpperCase();
-  document.getElementById('profAvatar').textContent = initials;
+  document.getElementById('profAvatar').innerHTML = getAvatarHtml(currentUser);
   document.getElementById('profSellerName').textContent = currentUser.sellerName;
   document.getElementById('profStoreName').textContent = currentUser.storeName;
   document.getElementById('profUsername').textContent = `@${currentUser.username} • WA: ${currentUser.wa}`;
 
-  const myItems = state.items.filter(i => i.username === currentUser.username);
+  const myItems = state.items.filter(i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase());
   const myListBox = document.getElementById('myUploadedList');
+
   if (!myItems.length) {
     myListBox.innerHTML = `<div class="stack-row"><span>Belum ada barang yang diupload</span></div>`;
   } else {
@@ -592,28 +576,105 @@ function renderAccountUI() {
       const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
       return `
         <div class="stack-row">
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
             ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" />` : ''}
-            <div>
-              <strong>${item.name}</strong>
-              <div style="font-size:11px;color:var(--text-muted);">${formatRp(item.price)}</div>
+            <div style="min-width:0;">
+              <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${formatRp(item.price)} • ${item.category}</div>
             </div>
           </div>
-          <span class="badge-pill">${item.category}</span>
+          <div class="item-action-group">
+            <button type="button" class="btn-icon-edit" onclick="openEditProductModal('${item.id}')" title="Edit Barang">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button type="button" class="btn-icon-del" onclick="deleteProductItem('${item.id}')" title="Hapus Barang">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
         </div>
       `;
     }).join('');
   }
 }
 
-function toggleUploadDropdown() {
-  const content = document.getElementById('uploadDropdownContent');
-  const arrow = document.getElementById('uploadDropdownArrow');
-  content.classList.toggle('open');
-  arrow.classList.toggle('open');
+// ==================== EDIT PROFIL + FOTO GALERI ====================
+function openEditProfileModal() {
+  if (!currentUser) return;
+  editProfileSquareBase64 = '';
+  document.getElementById('editProfPhoto').value = '';
+  document.getElementById('editProfStoreName').value = currentUser.storeName || '';
+  document.getElementById('editProfSellerName').value = currentUser.sellerName || '';
+  document.getElementById('editProfUsername').value = currentUser.username || '';
+  document.getElementById('editProfWa').value = currentUser.wa || '';
+
+  const wrap = document.getElementById('editProfPreviewWrap');
+  const img = document.getElementById('editProfPreviewImg');
+  const existingUrl = currentUser.avatarId
+    ? `https://lh3.googleusercontent.com/d/${currentUser.avatarId}`
+    : (currentUser.avatarUrl || '');
+
+  if (existingUrl) {
+    img.src = existingUrl;
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
+
+  openModal('editProfileModal');
 }
 
-function previewAndValidateSquareImage(event) {
+async function handleSaveProfile(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const storeName = document.getElementById('editProfStoreName').value.trim();
+  const sellerName = document.getElementById('editProfSellerName').value.trim();
+  const username = document.getElementById('editProfUsername').value.trim().toLowerCase();
+  const wa = document.getElementById('editProfWa').value.trim();
+
+  const btn = document.getElementById('btnSaveProfile');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'updateProfile',
+        id: currentUser.id,
+        storeName,
+        sellerName,
+        username,
+        wa,
+        avatarBase64: editProfileSquareBase64
+      })
+    });
+    const data = await res.json();
+    btn.disabled = false;
+    btn.textContent = 'Simpan Profil';
+
+    if (data.status === 'success') {
+      saveAccount(data.account);
+      await syncProductsFromSheet();
+      closeModal('editProfileModal');
+      showToast('Profil berhasil diperbarui');
+    } else {
+      showToast(data.message || 'Username sudah digunakan!');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Profil';
+    showToast('Gagal menyimpan profil');
+  }
+}
+
+// ==================== DROPDOWN UPLOAD, EDIT & HAPUS BARANG ====================
+function toggleUploadDropdown() {
+  document.getElementById('uploadDropdownContent').classList.toggle('open');
+  document.getElementById('uploadDropdownArrow').classList.toggle('open');
+}
+
+function previewSquareImage(event, wrapId, imgId, targetType) {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -622,7 +683,7 @@ function previewAndValidateSquareImage(event) {
     const img = new Image();
     img.onload = function () {
       const size = Math.min(img.width, img.height);
-      const targetSize = Math.min(size, 800);
+      const targetSize = Math.min(size, 640); // ringan untuk hemat kuota Drive
       const canvas = document.createElement('canvas');
       canvas.width = targetSize;
       canvas.height = targetSize;
@@ -632,12 +693,16 @@ function previewAndValidateSquareImage(event) {
       const offsetY = (img.height - size) / 2;
 
       ctx.drawImage(img, offsetX, offsetY, size, size, 0, 0, targetSize, targetSize);
-      croppedSquareBase64 = canvas.toDataURL('image/jpeg', 0.85);
+      const base64Result = canvas.toDataURL('image/jpeg', 0.8);
 
-      const previewWrap = document.getElementById('squarePreviewWrap');
-      const previewImg = document.getElementById('squarePreviewImg');
-      previewImg.src = croppedSquareBase64;
-      previewWrap.classList.remove('hidden');
+      if (targetType === 'upload') uploadSquareBase64 = base64Result;
+      else if (targetType === 'profile') editProfileSquareBase64 = base64Result;
+      else if (targetType === 'editProduct') editProductSquareBase64 = base64Result;
+
+      const wrap = document.getElementById(wrapId);
+      const previewImg = document.getElementById(imgId);
+      previewImg.src = base64Result;
+      wrap.classList.remove('hidden');
     };
     img.src = e.target.result;
   };
@@ -650,7 +715,7 @@ async function handleUploadProduct(e) {
     showToast('Silakan buat akun atau masuk dulu');
     return;
   }
-  if (!croppedSquareBase64) {
+  if (!uploadSquareBase64) {
     showToast('Pilih foto barang 1:1 terlebih dahulu');
     return;
   }
@@ -663,64 +728,135 @@ async function handleUploadProduct(e) {
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengupload...';
 
-  if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
-    try {
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'uploadProduct',
-          username: currentUser.username,
-          storeName: currentUser.storeName,
-          name,
-          price,
-          category,
-          mimeType: 'image/jpeg',
-          imageBase64: croppedSquareBase64
-        })
-      });
-      const data = await res.json();
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'uploadProduct',
+        username: currentUser.username,
+        storeName: currentUser.storeName,
+        name,
+        price,
+        category,
+        imageBase64: uploadSquareBase64
+      })
+    });
+    const data = await res.json();
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
 
-      if (data.status === 'success') {
-        state.items.unshift(data.product);
-        saveState();
-        document.getElementById('uploadProductForm').reset();
-        document.getElementById('squarePreviewWrap').classList.add('hidden');
-        croppedSquareBase64 = '';
-        renderKasirProducts();
-        renderAccountUI();
-        showToast('Barang terupload ke Drive & Sheet');
-      } else {
-        showToast(data.message || 'Gagal upload');
-      }
-      return;
-    } catch (err) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
-      showToast('Gagal terhubung ke Apps Script');
-      return;
+    if (data.status === 'success') {
+      state.items.unshift(data.product);
+      saveState();
+      document.getElementById('uploadProductForm').reset();
+      document.getElementById('squarePreviewWrap').classList.add('hidden');
+      uploadSquareBase64 = '';
+      renderKasirProducts();
+      renderAccountUI();
+      showToast('Barang terupload ke Drive & Sheet');
+    } else {
+      showToast(data.message || 'Gagal upload');
     }
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
+    showToast('Gagal terhubung ke Apps Script');
+  }
+}
+
+function openEditProductModal(prodId) {
+  const item = state.items.find(i => String(i.id) === String(prodId));
+  if (!item) return;
+
+  editProductSquareBase64 = '';
+  document.getElementById('editProdPhoto').value = '';
+  document.getElementById('editProdId').value = item.id;
+  document.getElementById('editProdName').value = item.name;
+  document.getElementById('editProdPrice').value = item.price;
+  document.getElementById('editProdCategory').value = item.category || 'Makanan';
+
+  const wrap = document.getElementById('editProdPreviewWrap');
+  const img = document.getElementById('editProdPreviewImg');
+  const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
+  if (imgUrl) {
+    img.src = imgUrl;
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
   }
 
-  btn.disabled = false;
-  btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
-  state.items.unshift({
-    id: 'PRD-' + Date.now(),
-    username: currentUser.username,
-    storeName: currentUser.storeName,
-    name,
-    price,
-    category,
-    imageUrl: croppedSquareBase64
-  });
-  saveState();
-  document.getElementById('uploadProductForm').reset();
-  document.getElementById('squarePreviewWrap').classList.add('hidden');
-  croppedSquareBase64 = '';
-  renderKasirProducts();
-  renderAccountUI();
-  showToast('Barang tersimpan');
+  openModal('editProductModal');
+}
+
+async function handleSaveEditedProduct(e) {
+  e.preventDefault();
+  const id = document.getElementById('editProdId').value;
+  const name = document.getElementById('editProdName').value.trim();
+  const price = Number(document.getElementById('editProdPrice').value) || 0;
+  const category = document.getElementById('editProdCategory').value;
+
+  const btn = document.getElementById('btnSaveEditedProd');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'updateProduct',
+        id,
+        name,
+        price,
+        category,
+        imageBase64: editProductSquareBase64
+      })
+    });
+    const data = await res.json();
+    btn.disabled = false;
+    btn.textContent = 'Simpan Perubahan';
+
+    if (data.status === 'success') {
+      const idx = state.items.findIndex(i => String(i.id) === String(id));
+      if (idx !== -1) state.items[idx] = data.product;
+      saveState();
+      closeModal('editProductModal');
+      renderKasirProducts();
+      renderAccountUI();
+      showToast('Barang berhasil diedit');
+    } else {
+      showToast(data.message || 'Gagal mengedit barang');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Perubahan';
+    showToast('Gagal terhubung ke Apps Script');
+  }
+}
+
+async function deleteProductItem(prodId) {
+  if (!confirm('Hapus barang ini dari toko dan Google Drive?')) return;
+
+  showToast('Menghapus barang...');
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteProduct', id: prodId })
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+      state.items = state.items.filter(i => String(i.id) !== String(prodId));
+      cart = cart.filter(c => String(c.id) !== String(prodId));
+      saveState();
+      renderCart();
+      renderKasirProducts();
+      renderAccountUI();
+      showToast('Barang dihapus');
+    } else {
+      showToast(data.message || 'Gagal menghapus barang');
+    }
+  } catch (err) {
+    showToast('Gagal terhubung ke Apps Script');
+  }
 }
 
 // ==================== INIT ====================
