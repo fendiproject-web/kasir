@@ -1,18 +1,12 @@
 // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI SINI:
 const APPS_SCRIPT_URL = 'PASTE_WEB_APP_URL_APPS_SCRIPT_ANDA_DI_SINI';
 
-const STORAGE_KEY = 'kasir_publik_state_v3';
-const ACCOUNT_KEY = 'kasir_publik_account_v3';
-
-const defaultItems = [
-  { id: 'PRD-1', name: 'Salad Salmon Teriyaki', category: 'Makanan', price: 35000, imageUrl: '', storeName: 'Menu Toko' },
-  { id: 'PRD-2', name: 'Burger Beef Cheese', category: 'Makanan', price: 22000, imageUrl: '', storeName: 'Menu Toko' },
-  { id: 'PRD-3', name: 'Nasi Goreng Spesial', category: 'Makanan', price: 20000, imageUrl: '', storeName: 'Menu Toko' },
-  { id: 'PRD-4', name: 'Matcha Latte Dingin', category: 'Semua', price: 18000, imageUrl: '', storeName: 'Menu Toko' }
-];
+const STORAGE_KEY = 'kasir_publik_state_v4';
+const ACCOUNT_KEY = 'kasir_publik_account_v4';
 
 let state = loadState();
 let currentUser = loadAccount();
+let activeTabName = 'home';
 let cart = [];
 let activeKasirFilter = 'Semua';
 let activeRekapMode = 'mingguan';
@@ -22,9 +16,9 @@ let croppedSquareBase64 = '';
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : { items: [...defaultItems], transactions: [] };
+    return raw ? JSON.parse(raw) : { items: [], transactions: [] };
   } catch (e) {
-    return { items: [...defaultItems], transactions: [] };
+    return { items: [], transactions: [] };
   }
 }
 
@@ -49,6 +43,7 @@ function saveAccount(acc) {
     if (acc) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(acc));
     else localStorage.removeItem(ACCOUNT_KEY);
   } catch (e) {}
+  updateHeaderVisibility();
   renderAccountUI();
 }
 
@@ -63,11 +58,36 @@ function showToast(msg) {
   el.className = 'toast';
   el.textContent = msg;
   wrap.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// Sembunyikan header atas saat mengklik Akun jika belum login
+function updateHeaderVisibility() {
+  const header = document.getElementById('mainAppHeader');
+  if (!header) return;
+
+  if (activeTabName === 'akun' && !currentUser) {
+    header.classList.add('header-hidden-for-auth');
+  } else {
+    header.classList.remove('header-hidden-for-auth');
+  }
+
+  if (currentUser) {
+    const initials = (currentUser.storeName || 'AK').slice(0, 2).toUpperCase();
+    document.getElementById('headerAvatar').textContent = initials;
+    document.getElementById('headerTitle').textContent = currentUser.storeName;
+    document.getElementById('headerSubtitle').textContent = `@${currentUser.username} • ${currentUser.sellerName}`;
+  } else {
+    document.getElementById('headerAvatar').innerHTML = '<i class="fa-regular fa-user"></i>';
+    document.getElementById('headerTitle').textContent = 'Belum Masuk Akun';
+    document.getElementById('headerSubtitle').textContent = 'Silakan buat akun atau login di menu Akun';
+  }
 }
 
 // ==================== NAVIGASI & KERANJANG ====================
 function switchTab(tabName) {
+  activeTabName = tabName;
+
   document.querySelectorAll('.tab-view').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
 
@@ -80,6 +100,7 @@ function switchTab(tabName) {
   const cartPanel = document.getElementById('cartPanel');
   if (cartPanel) cartPanel.classList.remove('open');
 
+  updateHeaderVisibility();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   if (tabName === 'kasir') {
@@ -94,7 +115,6 @@ function switchTab(tabName) {
   }
 }
 
-// Keranjang tetap bisa dibuka/dipencet kapan saja meskipun belum ada barang yang di-plus
 function toggleCartDrawer() {
   const panel = document.getElementById('cartPanel');
   if (!panel) return;
@@ -128,20 +148,18 @@ async function syncProductsFromSheet() {
   }
 
   try {
-    showToast('Memuat produk dari Google Sheet...');
+    showToast('Memuat data dari Google Sheet...');
     const res = await fetch(APPS_SCRIPT_URL);
     const data = await res.json();
     if (data.status === 'success' && Array.isArray(data.products)) {
-      if (data.products.length > 0) {
-        state.items = data.products;
-        saveState();
-      }
+      state.items = data.products;
+      saveState();
       renderKasirProducts();
       renderAccountUI();
-      showToast('Data produk tersinkronisasi!');
+      showToast('Data produk diperbarui');
     }
   } catch (err) {
-    showToast('Gagal memuat dari Sheet (cek URL Apps Script)');
+    showToast('Gagal memuat dari Google Sheet');
   }
 }
 
@@ -169,7 +187,12 @@ function renderKasirProducts() {
   });
 
   if (!list.length) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><p>Belum ada menu tersedia</p></div>`;
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column: 1 / -1;">
+        <i class="fa-solid fa-box-open"></i>
+        <p>Belum ada barang. Upload barang di tab Akun.</p>
+      </div>
+    `;
     return;
   }
 
@@ -184,7 +207,7 @@ function renderKasirProducts() {
           <div class="prod-thumb">
             ${imgUrl
               ? `<img src="${imgUrl}" alt="${item.name}" loading="lazy" />`
-              : `<i class="fa-solid fa-utensils"></i>`}
+              : `<i class="fa-solid fa-image"></i>`}
           </div>
           <div class="prod-title">${item.name}</div>
           <div class="prod-cat">${item.category}${item.storeName ? ' • ' + item.storeName : ''}</div>
@@ -252,7 +275,7 @@ function renderCart() {
 
   const box = document.getElementById('cartItemsContainer');
   if (!cart.length) {
-    box.innerHTML = `<div class="empty-state"><i class="fa-solid fa-basket-shopping"></i><p>Keranjang masih kosong. Silakan pilih menu.</p></div>`;
+    box.innerHTML = `<div class="empty-state"><i class="fa-solid fa-basket-shopping"></i><p>Keranjang masih kosong.</p></div>`;
   } else {
     box.innerHTML = cart.map(item => `
       <div class="cart-item-card">
@@ -333,7 +356,6 @@ async function selesaikanTransaksi() {
   renderRekap();
   bukaStruk(trx.id);
 
-  // Kirim transaksi ke Google Sheet jika URL sudah diisi
   if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
     try {
       await fetch(APPS_SCRIPT_URL, {
@@ -430,7 +452,7 @@ function renderRekap() {
     : `<div class="stack-row"><span>Belum ada data</span><strong>Rp 0</strong></div>`;
 }
 
-// ==================== AKUN PUBLIK & DROPDOWN UPLOAD BARANG (FOTO 1:1 -> GOOGLE DRIVE) ====================
+// ==================== AKUN & DROPDOWN UPLOAD BARANG (1:1) ====================
 function switchAuthMode(mode) {
   const isReg = mode === 'register';
   document.getElementById('btnShowRegister').classList.toggle('active', isReg);
@@ -491,11 +513,10 @@ async function handleRegister(e) {
     }
   }
 
-  // Fallback lokal bila URL Apps Script belum ditempel
   btn.disabled = false;
   btn.textContent = 'Buat Akun Sekarang';
   saveAccount({ id: 'USR-' + Date.now(), storeName, sellerName, username, wa, email });
-  showToast('Akun dibuat (Mode Lokal)');
+  showToast('Akun dibuat');
 }
 
 async function handleLogin(e) {
@@ -534,12 +555,12 @@ async function handleLogin(e) {
 
   btn.disabled = false;
   btn.textContent = 'Masuk ke Akun';
-  showToast('Tempel URL Apps Script terlebih dahulu untuk login dari Sheet');
+  showToast('Isi URL Web App Apps Script untuk login');
 }
 
 function handleLogout() {
   saveAccount(null);
-  showToast('Anda telah keluar dari akun');
+  showToast('Keluar dari akun');
 }
 
 function renderAccountUI() {
@@ -550,20 +571,13 @@ function renderAccountUI() {
   if (!currentUser) {
     authSec.classList.remove('hidden');
     profSec.classList.add('hidden');
-    document.getElementById('headerAvatar').textContent = 'KP';
-    document.getElementById('headerTitle').textContent = 'Halo, Kasir & Toko';
-    document.getElementById('headerSubtitle').textContent = 'Mode Kasir • Siap Melayani';
     return;
   }
 
   authSec.classList.add('hidden');
   profSec.classList.remove('hidden');
 
-  const initials = (currentUser.storeName || 'TK').slice(0, 2).toUpperCase();
-  document.getElementById('headerAvatar').textContent = initials;
-  document.getElementById('headerTitle').textContent = currentUser.storeName;
-  document.getElementById('headerSubtitle').textContent = `@${currentUser.username} • ${currentUser.sellerName}`;
-
+  const initials = (currentUser.storeName || 'AK').slice(0, 2).toUpperCase();
   document.getElementById('profAvatar').textContent = initials;
   document.getElementById('profSellerName').textContent = currentUser.sellerName;
   document.getElementById('profStoreName').textContent = currentUser.storeName;
@@ -572,7 +586,7 @@ function renderAccountUI() {
   const myItems = state.items.filter(i => i.username === currentUser.username);
   const myListBox = document.getElementById('myUploadedList');
   if (!myItems.length) {
-    myListBox.innerHTML = `<div class="stack-row"><span>Belum ada barang yang Anda upload</span></div>`;
+    myListBox.innerHTML = `<div class="stack-row"><span>Belum ada barang yang diupload</span></div>`;
   } else {
     myListBox.innerHTML = myItems.map(item => {
       const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
@@ -592,7 +606,6 @@ function renderAccountUI() {
   }
 }
 
-// DROPDOWN UPLOAD BARANG KE BAWAH
 function toggleUploadDropdown() {
   const content = document.getElementById('uploadDropdownContent');
   const arrow = document.getElementById('uploadDropdownArrow');
@@ -600,7 +613,6 @@ function toggleUploadDropdown() {
   arrow.classList.toggle('open');
 }
 
-// VALIDASI & AUTO-CROP FOTO KE RASIO 1:1 (KOTAK)
 function previewAndValidateSquareImage(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -610,7 +622,7 @@ function previewAndValidateSquareImage(event) {
     const img = new Image();
     img.onload = function () {
       const size = Math.min(img.width, img.height);
-      const targetSize = Math.min(size, 800); // resolusi tajam tapi ringan diupload
+      const targetSize = Math.min(size, 800);
       const canvas = document.createElement('canvas');
       canvas.width = targetSize;
       canvas.height = targetSize;
@@ -626,10 +638,6 @@ function previewAndValidateSquareImage(event) {
       const previewImg = document.getElementById('squarePreviewImg');
       previewImg.src = croppedSquareBase64;
       previewWrap.classList.remove('hidden');
-
-      if (img.width !== img.height) {
-        showToast('Foto otomatis dipotong presisi ke rasio 1:1');
-      }
     };
     img.src = e.target.result;
   };
@@ -639,11 +647,11 @@ function previewAndValidateSquareImage(event) {
 async function handleUploadProduct(e) {
   e.preventDefault();
   if (!currentUser) {
-    showToast('Silakan buat akun atau masuk terlebih dahulu');
+    showToast('Silakan buat akun atau masuk dulu');
     return;
   }
   if (!croppedSquareBase64) {
-    showToast('Pilih foto barang rasio 1:1 terlebih dahulu!');
+    showToast('Pilih foto barang 1:1 terlebih dahulu');
     return;
   }
 
@@ -653,7 +661,7 @@ async function handleUploadProduct(e) {
 
   const btn = document.getElementById('btnUploadSubmit');
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengupload ke Google Drive...';
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengupload...';
 
   if (APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_WEB_APP')) {
     try {
@@ -672,7 +680,7 @@ async function handleUploadProduct(e) {
       });
       const data = await res.json();
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload ke Google Drive &amp; Sheet';
+      btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
 
       if (data.status === 'success') {
         state.items.unshift(data.product);
@@ -682,22 +690,21 @@ async function handleUploadProduct(e) {
         croppedSquareBase64 = '';
         renderKasirProducts();
         renderAccountUI();
-        showToast('Berhasil! Foto tersimpan di Drive & ID masuk ke Sheet');
+        showToast('Barang terupload ke Drive & Sheet');
       } else {
-        showToast(data.message || 'Gagal upload produk');
+        showToast(data.message || 'Gagal upload');
       }
       return;
     } catch (err) {
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload ke Google Drive &amp; Sheet';
+      btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
       showToast('Gagal terhubung ke Apps Script');
       return;
     }
   }
 
-  // Fallback lokal
   btn.disabled = false;
-  btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload ke Google Drive &amp; Sheet';
+  btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
   state.items.unshift({
     id: 'PRD-' + Date.now(),
     username: currentUser.username,
@@ -713,11 +720,12 @@ async function handleUploadProduct(e) {
   croppedSquareBase64 = '';
   renderKasirProducts();
   renderAccountUI();
-  showToast('Produk tersimpan (Mode Lokal)');
+  showToast('Barang tersimpan');
 }
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
+  updateHeaderVisibility();
   renderKasirProducts();
   renderCart();
   renderTransaksiTable();
