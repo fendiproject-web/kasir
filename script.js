@@ -1,4 +1,3 @@
-// ==================== DATA AWAL & STATE APLIKASI ====================
 const STORAGE_KEY = 'smartpos_data_v1';
 
 const defaultData = {
@@ -41,7 +40,14 @@ const defaultData = {
   ]
 };
 
-let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+let appData = null;
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  appData = saved ? JSON.parse(saved) : structuredClone(defaultData);
+} catch (err) {
+  appData = structuredClone(defaultData);
+}
+
 let cart = [];
 let selectedCategory = 'Semua';
 let promoDiscountPercent = 0;
@@ -49,50 +55,88 @@ let selectedPaymentMethod = 'Tunai';
 let lastReceiptData = null;
 
 function saveData() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  } catch (e) {
+    console.warn('Storage error:', e);
+  }
 }
 
-// ==================== FORMATTER ====================
 function formatRp(num) {
-  return 'Rp ' + Math.round(num || 0).toLocaleString('id-ID');
+  return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
 }
 
 function showToast(msg) {
   const container = document.getElementById('toastContainer');
+  if (!container) return;
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 2800);
+  setTimeout(() => el.remove(), 2600);
 }
 
-// ==================== NAVIGASI TAB & DRAWER ====================
+// ==================== NAVIGASI TAB BAWAH ====================
 function switchTab(tabName) {
+  const targetSection = document.getElementById(`tab-${tabName}`);
+  if (!targetSection) return;
+
   document.querySelectorAll('.tab-view').forEach(sec => sec.classList.remove('active'));
   document.querySelectorAll('.nav-pill').forEach(btn => btn.classList.remove('active'));
 
-  document.getElementById(`tab-${tabName}`).classList.add('active');
+  targetSection.classList.add('active');
   const activeNav = document.querySelector(`.nav-pill[data-tab="${tabName}"]`);
   if (activeNav) activeNav.classList.add('active');
 
-  if (tabName === 'products') renderInventoryTable();
-  if (tabName === 'reports') renderReports('today');
-  if (tabName === 'customers') renderCustomers();
-  if (tabName === 'staff') renderStaff();
-  if (tabName === 'settings') loadSettingsForm();
+  // Tutup drawer keranjang bila pindah tab di HP
+  const cartPanel = document.getElementById('cartPanel');
+  if (cartPanel) cartPanel.classList.remove('open');
+
+  // Scroll ke atas agar rapi di HP
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (tabName === 'pos') {
+    renderCategories();
+    renderProducts();
+    updateDashboardBanners();
+  } else if (tabName === 'products') {
+    renderInventoryTable();
+  } else if (tabName === 'reports') {
+    renderReports('today');
+  } else if (tabName === 'customers') {
+    renderCustomers();
+  } else if (tabName === 'staff') {
+    renderStaff();
+  } else if (tabName === 'settings') {
+    loadSettingsForm();
+  }
+}
+
+function bindBottomNavEvents() {
+  document.querySelectorAll('.nav-pill').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const tab = btn.getAttribute('data-tab');
+      if (tab) switchTab(tab);
+    });
+  });
 }
 
 function toggleCartDrawer() {
-  document.getElementById('cartPanel').classList.toggle('open');
+  const panel = document.getElementById('cartPanel');
+  if (panel) panel.classList.toggle('open');
 }
 
 function openModal(id) {
-  document.getElementById(id).classList.add('open');
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  modal.classList.add('open');
   if (id === 'shiftModal') updateShiftModalUI();
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.remove('open');
+  const modal = document.getElementById(id);
+  if (modal) modal.classList.remove('open');
 }
 
 // ==================== POS: KATEGORI, PRODUK & KERANJANG ====================
@@ -107,8 +151,10 @@ function renderCategories() {
   ];
 
   const container = document.getElementById('categoryList');
+  if (!container) return;
+
   container.innerHTML = categories.map(cat => `
-    <button class="cat-chip ${selectedCategory === cat.name ? 'active' : ''}" onclick="selectCategory('${cat.name}')">
+    <button type="button" class="cat-chip ${selectedCategory === cat.name ? 'active' : ''}" onclick="selectCategory('${cat.name}')">
       <i class="fa-solid ${cat.icon}"></i>
       <span>${cat.name}</span>
     </button>
@@ -122,12 +168,12 @@ function selectCategory(cat) {
 }
 
 function handleSearch() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  // Jika cocok persis dengan barcode, langsung tambah ke keranjang
+  const input = document.getElementById('searchInput');
+  const q = input ? input.value.trim().toLowerCase() : '';
   const exactBarcode = appData.products.find(p => p.barcode.toLowerCase() === q && q.length >= 5);
   if (exactBarcode) {
     addToCart(exactBarcode.id);
-    document.getElementById('searchInput').value = '';
+    input.value = '';
     showToast(`Barcode terdeteksi: ${exactBarcode.name}`);
     renderProducts();
     return;
@@ -136,24 +182,28 @@ function handleSearch() {
 }
 
 function simulateBarcodeScan() {
-  if (appData.products.length === 0) return;
+  if (!appData.products.length) return;
   const randomProd = appData.products[Math.floor(Math.random() * appData.products.length)];
   addToCart(randomProd.id);
   showToast(`Scan Barcode (${randomProd.barcode}): +1 ${randomProd.name}`);
 }
 
 function renderProducts() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const input = document.getElementById('searchInput');
+  const q = input ? input.value.trim().toLowerCase() : '';
   const filtered = appData.products.filter(p => {
     const matchCat = selectedCategory === 'Semua' || p.category === selectedCategory;
     const matchQuery = p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q);
     return matchCat && matchQuery;
   });
 
-  document.getElementById('productCountLabel').textContent = `${filtered.length} Item`;
+  const countLabel = document.getElementById('productCountLabel');
+  if (countLabel) countLabel.textContent = `${filtered.length} Item`;
 
   const grid = document.getElementById('productGrid');
-  if (filtered.length === 0) {
+  if (!grid) return;
+
+  if (!filtered.length) {
     grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1"><i class="fa-solid fa-box-open"></i><p>Produk tidak ditemukan</p></div>`;
     return;
   }
@@ -170,7 +220,7 @@ function renderProducts() {
       </div>
       <div class="prod-footer">
         <span class="prod-price">${formatRp(p.price)}</span>
-        <button class="btn-add-circle" onclick="addToCart(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}>
+        <button type="button" class="btn-add-circle" onclick="addToCart(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}>
           <i class="fa-solid fa-plus"></i>
         </button>
       </div>
@@ -203,6 +253,7 @@ function addToCart(productId) {
   }
 
   renderCart();
+  showToast(`+${product.name} masuk keranjang`);
 }
 
 function updateCartQty(productId, delta) {
@@ -227,7 +278,8 @@ function updateCartQty(productId, delta) {
 function clearCart() {
   cart = [];
   promoDiscountPercent = 0;
-  document.getElementById('promoCodeInput').value = '';
+  const promoInput = document.getElementById('promoCodeInput');
+  if (promoInput) promoInput.value = '';
   renderCart();
 }
 
@@ -248,7 +300,8 @@ function applyPromoCode() {
 
 function calculateCartNumbers() {
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const custId = document.getElementById('cartCustomerSelect').value;
+  const custSelect = document.getElementById('cartCustomerSelect');
+  const custId = custSelect ? custSelect.value : '';
   const customer = appData.customers.find(c => c.id == custId);
 
   const memberDiscPercent = customer ? customer.discount : 0;
@@ -275,10 +328,13 @@ function updateCartTotals() {
 
 function renderCart() {
   const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
-  document.getElementById('mobileCartCount').textContent = totalItems;
+  const badge = document.getElementById('mobileCartCount');
+  if (badge) badge.textContent = totalItems;
 
   const container = document.getElementById('cartItemsContainer');
-  if (cart.length === 0) {
+  if (!container) return;
+
+  if (!cart.length) {
     container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-basket-shopping"></i><p>Belum ada produk dipilih</p></div>`;
   } else {
     container.innerHTML = cart.map(item => `
@@ -288,9 +344,9 @@ function renderCart() {
           <span>${formatRp(item.price)} x ${item.qty} = ${formatRp(item.price * item.qty)}</span>
         </div>
         <div class="qty-controls">
-          <button class="qty-btn" onclick="updateCartQty(${item.id}, -1)">-</button>
+          <button type="button" class="qty-btn" onclick="updateCartQty(${item.id}, -1)">-</button>
           <strong>${item.qty}</strong>
-          <button class="qty-btn plus" onclick="updateCartQty(${item.id}, 1)">+</button>
+          <button type="button" class="qty-btn plus" onclick="updateCartQty(${item.id}, 1)">+</button>
         </div>
       </div>
     `).join('');
@@ -301,7 +357,7 @@ function renderCart() {
 
 // ==================== CHECKOUT & PEMBAYARAN ====================
 function openCheckoutModal() {
-  if (cart.length === 0) {
+  if (!cart.length) {
     showToast('Pilih minimal 1 produk terlebih dahulu!');
     return;
   }
@@ -328,11 +384,9 @@ function selectPaymentMethod(method, btnEl) {
   } else {
     cashSec.classList.add('hidden');
     digSec.classList.remove('hidden');
-    if (method === 'Piutang / Kasbon') {
-      note.textContent = 'Transaksi akan dicatat sebagai piutang pelanggan. Pastikan nama member sudah dipilih.';
-    } else {
-      note.textContent = `Silakan proses pembayaran via ${method} sebelum mencetak struk.`;
-    }
+    note.textContent = method === 'Piutang / Kasbon'
+      ? 'Transaksi akan dicatat sebagai piutang pelanggan. Pastikan nama member sudah dipilih.'
+      : `Silakan proses pembayaran via ${method} sebelum mencetak struk.`;
   }
 }
 
@@ -373,7 +427,6 @@ function processTransaction() {
     return;
   }
 
-  // Kurangi stok produk & hitung HPP
   let totalCost = 0;
   cart.forEach(item => {
     const prod = appData.products.find(p => p.id === item.id);
@@ -383,7 +436,6 @@ function processTransaction() {
     }
   });
 
-  // Update data pelanggan
   if (customer) {
     customer.totalSpent += grandTotal;
     customer.points += Math.floor(grandTotal / 10000);
@@ -418,10 +470,6 @@ function processTransaction() {
   renderProducts();
   updateDashboardBanners();
   showReceipt(trx);
-
-  if (selectedPaymentMethod === 'Tunai' && appData.settings.drawer) {
-    showToast('Laci uang (Cash Drawer) terbuka!');
-  }
 }
 
 function showReceipt(trx) {
@@ -488,8 +536,8 @@ function renderInventoryTable() {
         <td><span class="badge ${p.stock <= 5 ? 'badge-danger' : 'badge-success'}">${p.stock} ${p.unit}</span></td>
         <td><span class="badge ${daysToExp <= 7 ? 'badge-warning' : 'badge-success'}">${p.expiry || '-'}</span></td>
         <td>
-          <button class="btn-outline-sm" onclick="openProductFormModal(${p.id})"><i class="fa-solid fa-pen"></i></button>
-          <button class="btn-outline-sm" style="color:var(--danger)" onclick="deleteProduct(${p.id})"><i class="fa-solid fa-trash"></i></button>
+          <button type="button" class="btn-outline-sm" onclick="openProductFormModal(${p.id})"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="btn-outline-sm" style="color:var(--danger)" onclick="deleteProduct(${p.id})"><i class="fa-solid fa-trash"></i></button>
         </td>
       </tr>
     `;
@@ -598,7 +646,6 @@ function renderReports(period = 'today') {
   document.getElementById('repExpense').textContent = formatRp(totalExpense);
   document.getElementById('repReceivable').textContent = formatRp(totalReceivable);
 
-  // Hitung produk terlaris
   const productSalesMap = {};
   filteredTrx.forEach(t => {
     t.items.forEach(i => {
@@ -611,7 +658,6 @@ function renderReports(period = 'today') {
     ? topProducts.map(([name, qty]) => `<div class="list-item-row"><strong>${name}</strong><span class="badge badge-success">${qty} terjual</span></div>`).join('')
     : '<p class="text-muted">Belum ada data penjualan pada periode ini.</p>';
 
-  // Daftar pengeluaran
   document.getElementById('expenseList').innerHTML = appData.expenses.map(e => `
     <div class="list-item-row">
       <span>${e.title}</span>
@@ -619,7 +665,6 @@ function renderReports(period = 'today') {
     </div>
   `).join('');
 
-  // Riwayat transaksi
   const tbody = document.getElementById('transactionHistoryBody');
   tbody.innerHTML = filteredTrx.length
     ? filteredTrx.map(t => `
@@ -630,10 +675,15 @@ function renderReports(period = 'today') {
         <td>${t.method}</td>
         <td><strong>${formatRp(t.total)}</strong></td>
         <td><span class="badge ${t.status === 'Lunas' ? 'badge-success' : 'badge-danger'}">${t.status}</span></td>
-        <td><button class="btn-outline-sm" onclick='showReceipt(${JSON.stringify(t)})'>Struk</button></td>
+        <td><button type="button" class="btn-outline-sm" onclick="openReceiptById('${t.id}')">Struk</button></td>
       </tr>
     `).join('')
     : `<tr><td colspan="7" class="text-center text-muted">Belum ada transaksi</td></tr>`;
+}
+
+function openReceiptById(trxId) {
+  const trx = appData.transactions.find(t => t.id === trxId);
+  if (trx) showReceipt(trx);
 }
 
 function saveExpense() {
@@ -653,10 +703,14 @@ function saveExpense() {
 // ==================== PELANGGAN (CRM) ====================
 function renderCustomers() {
   const select = document.getElementById('cartCustomerSelect');
-  select.innerHTML = `<option value="">Pelanggan Umum (Walk-in)</option>` +
-    appData.customers.map(c => `<option value="${c.id}">${c.name} (Disc ${c.discount}% • Poin ${c.points})</option>`).join('');
+  if (select) {
+    select.innerHTML = `<option value="">Pelanggan Umum (Walk-in)</option>` +
+      appData.customers.map(c => `<option value="${c.id}">${c.name} (Disc ${c.discount}% • Poin ${c.points})</option>`).join('');
+  }
 
   const grid = document.getElementById('customerGrid');
+  if (!grid) return;
+
   grid.innerHTML = appData.customers.map(c => `
     <div class="cust-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -674,7 +728,7 @@ function renderCustomers() {
         <span>Catatan Piutang</span>
         <strong class="${c.debt > 0 ? 'text-red' : 'text-green'}">${formatRp(c.debt)}</strong>
       </div>
-      ${c.debt > 0 ? `<button class="btn-outline-sm w-100 mt-12" onclick="settleCustomerDebt(${c.id})">Lunasi Piutang</button>` : ''}
+      ${c.debt > 0 ? `<button type="button" class="btn-outline-sm w-100 mt-12" onclick="settleCustomerDebt(${c.id})">Lunasi Piutang</button>` : ''}
     </div>
   `).join('');
 }
@@ -802,6 +856,7 @@ function saveStoreSettings() {
   appData.settings.branch = document.getElementById('setBranch').value;
   saveData();
   updateCartTotals();
+  updateDashboardBanners();
   showToast('Pengaturan toko disimpan!');
 }
 
@@ -832,13 +887,12 @@ function updateDashboardBanners() {
   document.getElementById('bannerTotalTrx').textContent = `${todayTrx.length} Transaksi`;
 }
 
-// ==================== INISIALISASI APLIKASI ====================
-function initApp() {
+// ==================== INISIALISASI ====================
+document.addEventListener('DOMContentLoaded', () => {
+  bindBottomNavEvents();
   renderCategories();
   renderProducts();
   renderCustomers();
   renderCart();
   updateDashboardBanners();
-}
-
-initApp();
+});
