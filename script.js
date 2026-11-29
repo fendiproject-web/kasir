@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v6';
-const ACCOUNT_KEY = 'kasir_publik_account_v6';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v6';
+const STORAGE_KEY = 'kasir_publik_state_v7';
+const ACCOUNT_KEY = 'kasir_publik_account_v7';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v7';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -55,9 +55,9 @@ function saveAccount(acc) {
 function loadAppearance() {
   try {
     const raw = localStorage.getItem(APPEARANCE_KEY);
-    return raw ? JSON.parse(raw) : { color: 'hijau', ui: 'default' };
+    return raw ? JSON.parse(raw) : { color: 'hijau-tua', ui: 'default' };
   } catch (e) {
-    return { color: 'hijau', ui: 'default' };
+    return { color: 'hijau-tua', ui: 'default' };
   }
 }
 
@@ -68,7 +68,7 @@ function saveAppearance() {
 }
 
 function applyAppearance() {
-  document.body.setAttribute('data-theme', appearance.color || 'hijau');
+  document.body.setAttribute('data-theme', appearance.color || 'hijau-tua');
   document.body.setAttribute('data-ui', appearance.ui || 'default');
 
   document.querySelectorAll('.swatch-btn').forEach(btn => {
@@ -209,6 +209,24 @@ async function syncProductsFromSheet() {
   } catch (err) {
     showToast('Gagal memuat dari Google Sheet');
   }
+}
+
+async function refreshCurrentSession() {
+  if (!currentUser || !currentUser.id) return;
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'login',
+        loginId: currentUser.username || currentUser.email,
+        password: currentUser._password || ''
+      })
+    });
+    const data = await res.json();
+    if (data.status === 'success' && data.account) {
+      saveAccount({ ...data.account, _password: currentUser._password });
+    }
+  } catch (e) {}
 }
 
 // ==================== KASIR ====================
@@ -498,7 +516,7 @@ function renderRekap() {
     : `<div class="stack-row"><span>Belum ada data</span><strong>Rp 0</strong></div>`;
 }
 
-// ==================== AKUN, EDIT PROFIL & KELOLA BARANG ====================
+// ==================== AKUN, SESI, EDIT PROFIL & KELOLA BARANG ====================
 function switchAuthMode(mode) {
   const isReg = mode === 'register';
   document.getElementById('btnShowRegister').classList.toggle('active', isReg);
@@ -544,8 +562,8 @@ async function handleRegister(e) {
     btn.textContent = 'Buat Akun Sekarang';
 
     if (data.status === 'success') {
-      saveAccount(data.account);
-      showToast('Akun berhasil dibuat!');
+      saveAccount({ ...data.account, _password: password });
+      showToast('Akun berhasil dibuat & sesi disimpan!');
     } else {
       showToast(data.message || 'Username sudah digunakan!');
     }
@@ -575,8 +593,8 @@ async function handleLogin(e) {
     btn.textContent = 'Masuk ke Akun';
 
     if (data.status === 'success') {
-      saveAccount(data.account);
-      showToast('Berhasil masuk!');
+      saveAccount({ ...data.account, _password: password });
+      showToast('Berhasil masuk & sesi disimpan!');
     } else {
       showToast(data.message || 'Login gagal');
     }
@@ -589,7 +607,7 @@ async function handleLogin(e) {
 
 function handleLogout() {
   saveAccount(null);
-  showToast('Keluar dari akun');
+  showToast('Sesi berakhir, keluar dari akun');
 }
 
 function renderAccountUI() {
@@ -714,7 +732,7 @@ async function handleSaveProfile(e) {
     btn.textContent = 'Simpan Profil';
 
     if (data.status === 'success') {
-      saveAccount(data.account);
+      saveAccount({ ...data.account, _password: currentUser._password });
       await syncProductsFromSheet();
       closeModal('editProfileModal');
       showToast('Profil berhasil diperbarui');
@@ -935,4 +953,5 @@ document.addEventListener('DOMContentLoaded', () => {
   renderRekap();
   renderAccountUI();
   syncProductsFromSheet();
+  refreshCurrentSession();
 });
