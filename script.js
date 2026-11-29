@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v8';
-const ACCOUNT_KEY = 'kasir_publik_account_v8';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v8';
+const STORAGE_KEY = 'kasir_publik_state_v9';
+const ACCOUNT_KEY = 'kasir_publik_account_v9';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v9';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -67,16 +67,33 @@ function saveAppearance() {
   } catch (e) {}
 }
 
+function switchColorToneGroup(tone) {
+  const isMuda = tone === 'muda';
+  document.getElementById('toneBtnTua')?.classList.toggle('active', !isMuda);
+  document.getElementById('toneBtnMuda')?.classList.toggle('active', isMuda);
+  document.getElementById('colorGroupTua')?.classList.toggle('hidden', isMuda);
+  document.getElementById('colorGroupMuda')?.classList.toggle('hidden', !isMuda);
+}
+
 function applyAppearance() {
-  document.body.setAttribute('data-theme', appearance.color || 'hijau-tua');
-  document.body.setAttribute('data-ui', appearance.ui || 'default');
+  const color = appearance.color || 'hijau-tua';
+  const ui = appearance.ui || 'default';
+
+  document.body.setAttribute('data-theme', color);
+  document.body.setAttribute('data-ui', ui);
+
+  if (color.endsWith('-muda') || color === 'putih') {
+    switchColorToneGroup('muda');
+  } else {
+    switchColorToneGroup('tua');
+  }
 
   document.querySelectorAll('.swatch-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.color === appearance.color);
+    btn.classList.toggle('active', btn.dataset.color === color);
   });
 
   document.querySelectorAll('.ui-style-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.ui === appearance.ui);
+    btn.classList.toggle('active', btn.dataset.ui === ui);
   });
 }
 
@@ -122,7 +139,7 @@ function updateHeaderVisibility() {
   const header = document.getElementById('mainAppHeader');
   if (!header) return;
 
-  if (activeTabName === 'akun' && !currentUser) {
+  if (activeTabName === 'akun') {
     header.classList.add('header-hidden-for-auth');
   } else {
     header.classList.remove('header-hidden-for-auth');
@@ -242,14 +259,11 @@ function syncFilterButtons() {
 }
 
 function renderKasirProducts() {
-  const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
   const grid = document.getElementById('kasirProductGrid');
   if (!grid) return;
 
   const list = state.items.filter(item => {
-    const matchCat = activeKasirFilter === 'Semua' ? true : item.category === 'Makanan';
-    const matchSearch = item.name.toLowerCase().includes(q);
-    return matchCat && matchSearch;
+    return activeKasirFilter === 'Semua' ? true : item.category === 'Makanan';
   });
 
   if (!list.length) {
@@ -420,6 +434,7 @@ async function selesaikanTransaksi() {
   clearCart();
   renderTransaksiTable();
   renderRekap();
+  renderAccountUI();
   bukaStruk(trx.id);
 
   try {
@@ -630,10 +645,19 @@ function renderAccountUI() {
   document.getElementById('profUsername').textContent = `@${currentUser.username} • WA: ${currentUser.wa}`;
 
   const myItems = state.items.filter(i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase());
+
+  const totalProdEl = document.getElementById('profTotalProducts');
+  const totalTrxEl = document.getElementById('profTotalTrx');
+  const countBadgeEl = document.getElementById('myProdCountBadge');
+
+  if (totalProdEl) totalProdEl.textContent = myItems.length;
+  if (totalTrxEl) totalTrxEl.textContent = state.transactions.length;
+  if (countBadgeEl) countBadgeEl.textContent = `${myItems.length} Barang`;
+
   const myListBox = document.getElementById('myUploadedList');
 
   if (!myItems.length) {
-    myListBox.innerHTML = `<div class="stack-row"><span>Belum ada barang yang diupload</span></div>`;
+    myListBox.innerHTML = `<div class="stack-row"><span>Belum ada barang yang ditambahkan</span></div>`;
   } else {
     myListBox.innerHTML = myItems.map(item => {
       const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
@@ -828,7 +852,7 @@ async function handleUploadProduct(e) {
 
   const btn = document.getElementById('btnUploadSubmit');
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengupload...';
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
 
   try {
     const res = await fetch(APPS_SCRIPT_URL, {
@@ -845,7 +869,7 @@ async function handleUploadProduct(e) {
     });
     const data = await res.json();
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
+    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang';
 
     if (data.status === 'success') {
       state.items.unshift(data.product);
@@ -865,7 +889,7 @@ async function handleUploadProduct(e) {
     }
   } catch (err) {
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
+    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang';
     showToast('Gagal terhubung ke server');
   }
 }
