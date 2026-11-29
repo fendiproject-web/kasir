@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body data-theme="hijau" data-ui="default">
   <div class="app-wrapper">
     <!-- HEADER ATAS -->
     <header class="app-header" id="mainAppHeader">
@@ -82,9 +82,63 @@
             </button>
           </div>
         </div>
+
+        <!-- PENGATURAN WARNA & GAYA UI -->
+        <div class="big-table-box mt-14">
+          <div class="big-table-title">Warna &amp; Gaya Desain UI</div>
+
+          <label class="field-lbl">Pilih Warna</label>
+          <div class="color-swatch-grid" id="colorSwatchGrid">
+            <button type="button" class="swatch-btn active" data-color="hijau" onclick="setColorTheme('hijau', this)">
+              <span class="swatch-dot" style="background:#214e34;"></span>
+              <span>Hijau Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="biru" onclick="setColorTheme('biru', this)">
+              <span class="swatch-dot" style="background:#1d4ed8;"></span>
+              <span>Biru</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="ungu" onclick="setColorTheme('ungu', this)">
+              <span class="swatch-dot" style="background:#6d28d9;"></span>
+              <span>Ungu</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="merah" onclick="setColorTheme('merah', this)">
+              <span class="swatch-dot" style="background:#be123c;"></span>
+              <span>Merah</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="oranye" onclick="setColorTheme('oranye', this)">
+              <span class="swatch-dot" style="background:#c2410c;"></span>
+              <span>Oranye</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="teal" onclick="setColorTheme('teal', this)">
+              <span class="swatch-dot" style="background:#0f766e;"></span>
+              <span>Teal</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="hitam" onclick="setColorTheme('hitam', this)">
+              <span class="swatch-dot" style="background:#18181b;"></span>
+              <span>Hitam</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="putih" onclick="setColorTheme('putih', this)">
+              <span class="swatch-dot swatch-white" style="background:#ffffff;"></span>
+              <span>Putih</span>
+            </button>
+          </div>
+
+          <label class="field-lbl mt-14">Pilih Gaya UI</label>
+          <div class="ui-style-grid" id="uiStyleGrid">
+            <button type="button" class="ui-style-btn active" data-ui="default" onclick="setUiStyle('default', this)">
+              Default
+            </button>
+            <button type="button" class="ui-style-btn" data-ui="glass" onclick="setUiStyle('glass', this)">
+              Glass
+            </button>
+            <button type="button" class="ui-style-btn" data-ui="neumorphism" onclick="setUiStyle('neumorphism', this)">
+              Neumorphism
+            </button>
+          </div>
+        </div>
       </section>
 
-      <!-- ==================== 2. KASIR (2 KOTAK PER BARIS DI HP) ==================== -->
+      <!-- ==================== 2. KASIR ==================== -->
       <section id="tab-kasir" class="tab-view">
         <div class="kasir-layout">
           <div class="kasir-catalog">
@@ -229,7 +283,6 @@
 
       <!-- ==================== 5. AKUN ==================== -->
       <section id="tab-akun" class="tab-view">
-        <!-- FORM DAFTAR / LOGIN -->
         <div id="authSection" class="card-box">
           <div class="auth-switch-bar">
             <button type="button" class="auth-tab-btn active" id="btnShowRegister" onclick="switchAuthMode('register')">
@@ -293,7 +346,6 @@
           </form>
         </div>
 
-        <!-- PROFIL & KELOLA BARANG -->
         <div id="profileSection" class="hidden">
           <div class="card-box profile-card-box">
             <div class="profile-header-row">
@@ -351,7 +403,7 @@
                 <div class="form-group">
                   <label>Upload Foto dari Galeri (Wajib Rasio 1:1)</label>
                   <input type="file" id="upProdPhoto" accept="image/*" required onchange="previewSquareImage(event, 'squarePreviewWrap', 'squarePreviewImg', 'upload')" />
-                  <small class="hint-text">Foto otomatis dipotong presisi 1:1 &amp; dikompres ringan sebelum masuk Drive.</small>
+                  <small class="hint-text">Foto otomatis dipotong 1:1 &amp; dikompres ringan sebelum masuk Drive.</small>
                 </div>
 
                 <div id="squarePreviewWrap" class="square-preview-wrap hidden">
@@ -365,7 +417,6 @@
             </div>
           </div>
 
-          <!-- DAFTAR BARANG SAYA (BISA EDIT & HAPUS) -->
           <div class="card-box mt-14">
             <h3>Barang Saya</h3>
             <div id="myUploadedList" class="stack-list mt-10"></div>
@@ -399,7 +450,7 @@
     </nav>
   </div>
 
-  <!-- MODAL EDIT PROFIL + FOTO PROFIL GALERI -->
+  <!-- MODAL EDIT PROFIL + UPLOAD & HAPUS FOTO PROFIL -->
   <div class="modal-backdrop" id="editProfileModal">
     <div class="modal-box">
       <div class="modal-header">
@@ -414,6 +465,9 @@
             <div id="editProfPreviewWrap" class="square-preview-wrap hidden">
               <img id="editProfPreviewImg" alt="Preview Foto Profil" />
             </div>
+            <button type="button" class="btn-danger-soft mt-10 hidden" id="btnRemoveAvatar" onclick="markRemoveAvatar()">
+              <i class="fa-solid fa-trash"></i> Hapus Foto Profil
+            </button>
           </div>
           <div class="form-group">
             <label>Nama Toko</label>
