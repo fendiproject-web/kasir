@@ -1,20 +1,176 @@
 :root {
-  --green-dark: #214e34;
-  --green-primary: #2d6a4f;
-  --green-olive: #6b8e23;
-  --green-lime: #8ab833;
-  --green-soft: #eef5f0;
-  --sage-card: #d9e6dc;
+  --brand-main: #214e34;
+  --brand-accent: #2d6a4f;
+  --brand-soft: #eef5f0;
+  --brand-badge: #d9e6dc;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #214e34;
+  --brand-border: #c8dcd0;
+
   --bg-app: #f4f7f5;
   --surface: #ffffff;
   --text-main: #1b2e23;
   --text-muted: #6c7f74;
   --border-color: #e2ebe5;
   --danger: #d9534f;
+
+  --card-bg: var(--surface);
+  --card-border: 1px solid var(--border-color);
+  --card-shadow: 0 6px 18px rgba(33, 78, 52, 0.07);
+  --card-blur: none;
+
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 12px;
-  --shadow-soft: 0 6px 18px rgba(33, 78, 52, 0.07);
+}
+
+/* ==================== PALET WARNA LENGKAP ==================== */
+body[data-theme="hijau"] {
+  --brand-main: #214e34;
+  --brand-accent: #2d6a4f;
+  --brand-soft: #eef5f0;
+  --brand-badge: #d9e6dc;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #214e34;
+  --brand-border: #c8dcd0;
+  --bg-app: #f4f7f5;
+}
+
+body[data-theme="biru"] {
+  --brand-main: #1d4ed8;
+  --brand-accent: #2563eb;
+  --brand-soft: #eff6ff;
+  --brand-badge: #dbeafe;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #1e3a8a;
+  --brand-border: #bfdbfe;
+  --bg-app: #f3f7fc;
+}
+
+body[data-theme="ungu"] {
+  --brand-main: #6d28d9;
+  --brand-accent: #7c3aed;
+  --brand-soft: #f5f3ff;
+  --brand-badge: #ede9fe;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #4c1d95;
+  --brand-border: #ddd6fe;
+  --bg-app: #f6f4fc;
+}
+
+body[data-theme="merah"] {
+  --brand-main: #be123c;
+  --brand-accent: #e11d48;
+  --brand-soft: #fff1f2;
+  --brand-badge: #ffe4e6;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #881337;
+  --brand-border: #fecdd3;
+  --bg-app: #fdf4f5;
+}
+
+body[data-theme="oranye"] {
+  --brand-main: #c2410c;
+  --brand-accent: #ea580c;
+  --brand-soft: #fff7ed;
+  --brand-badge: #ffedd5;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #7c2d12;
+  --brand-border: #fed7aa;
+  --bg-app: #fdf7f2;
+}
+
+body[data-theme="teal"] {
+  --brand-main: #0f766e;
+  --brand-accent: #0d9488;
+  --brand-soft: #f0fdfa;
+  --brand-badge: #ccfbf1;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #134e4a;
+  --brand-border: #99f6e4;
+  --bg-app: #f3faf9;
+}
+
+body[data-theme="hitam"] {
+  --brand-main: #18181b;
+  --brand-accent: #27272a;
+  --brand-soft: #f4f4f5;
+  --brand-badge: #e4e4e7;
+  --brand-on-dark: #ffffff;
+  --brand-on-soft: #18181b;
+  --brand-border: #d4d4d8;
+  --bg-app: #f4f4f6;
+}
+
+/* Tema Putih: teks & tombol tetap kontras gelap agar tidak putih ketemu putih */
+body[data-theme="putih"] {
+  --brand-main: #ffffff;
+  --brand-accent: #f1f5f9;
+  --brand-soft: #f8fafc;
+  --brand-badge: #e2e8f0;
+  --brand-on-dark: #0f172a;
+  --brand-on-soft: #0f172a;
+  --brand-border: #cbd5e1;
+  --bg-app: #eef2f6;
+}
+
+body[data-theme="putih"] .app-header {
+  border-bottom: 1.5px solid #cbd5e1;
+}
+
+body[data-theme="putih"] .avatar,
+body[data-theme="putih"] .icon-btn,
+body[data-theme="putih"] .header-cart-link {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+body[data-theme="putih"] .store-location-bar {
+  border-top-color: #e2e8f0;
+}
+
+body[data-theme="putih"] .bottom-nav {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+}
+
+body[data-theme="putih"] .nav-pill {
+  color: #475569;
+}
+
+body[data-theme="putih"] .nav-pill.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+/* ==================== GAYA UI (DEFAULT, GLASS, NEUMORPHISM) ==================== */
+body[data-ui="glass"] .big-table-box,
+body[data-ui="glass"] .card-box,
+body[data-ui="glass"] .product-card,
+body[data-ui="glass"] .rekap-stat,
+body[data-ui="glass"] .dropdown-upload-box,
+body[data-ui="glass"] .modal-box {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+body[data-ui="neumorphism"] .big-table-box,
+body[data-ui="neumorphism"] .card-box,
+body[data-ui="neumorphism"] .product-card,
+body[data-ui="neumorphism"] .rekap-stat,
+body[data-ui="neumorphism"] .dropdown-upload-box {
+  background: var(--bg-app);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 7px 7px 16px rgba(15, 23, 42, 0.09), -7px -7px 16px rgba(255, 255, 255, 0.9);
+}
+
+body[data-ui="neumorphism"] .sub-table-card,
+body[data-ui="neumorphism"] .swatch-btn,
+body[data-ui="neumorphism"] .ui-style-btn {
+  box-shadow: 4px 4px 10px rgba(15, 23, 42, 0.07), -4px -4px 10px rgba(255, 255, 255, 0.85);
 }
 
 * {
@@ -48,7 +204,11 @@ button:active,
 .dropdown-trigger:focus,
 .dropdown-trigger:active,
 .icon-pencil-btn:focus,
-.icon-pencil-btn:active {
+.icon-pencil-btn:active,
+.swatch-btn:focus,
+.swatch-btn:active,
+.ui-style-btn:focus,
+.ui-style-btn:active {
   outline: none;
   box-shadow: none;
 }
@@ -56,8 +216,8 @@ button:active,
 input:focus,
 select:focus {
   outline: none;
-  border-color: var(--green-primary);
-  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.14);
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 html,
@@ -68,6 +228,7 @@ body {
   padding-bottom: 98px;
   overflow-x: hidden;
   font-size: 15px;
+  transition: background-color 0.25s ease, color 0.2s ease;
 }
 
 .app-wrapper {
@@ -78,12 +239,12 @@ body {
 
 /* ==================== HEADER ==================== */
 .app-header {
-  background: linear-gradient(145deg, var(--green-dark), var(--green-primary));
-  color: #ffffff;
+  background: linear-gradient(145deg, var(--brand-main), var(--brand-accent));
+  color: var(--brand-on-dark);
   padding: 18px 16px 22px;
   border-bottom-left-radius: 26px;
   border-bottom-right-radius: 26px;
-  box-shadow: 0 8px 22px rgba(33, 78, 52, 0.16);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
 }
 
 .app-header.header-hidden-for-auth {
@@ -109,7 +270,7 @@ body {
   height: 44px;
   border-radius: 50%;
   background: #ffffff;
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -148,8 +309,8 @@ body {
   height: 42px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--brand-on-dark);
   font-size: 16px;
   cursor: pointer;
   display: inline-flex;
@@ -162,7 +323,7 @@ body {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: var(--green-lime);
+  background: #ef4444;
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;
@@ -182,13 +343,13 @@ body {
   font-size: 12px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .header-cart-link {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.2);
   border: none;
-  color: #ffffff;
+  color: var(--brand-on-dark);
   font-size: 12px;
   font-weight: 700;
   padding: 5px 11px;
@@ -217,7 +378,7 @@ body {
   border: none;
   outline: none;
   font-size: 14px;
-  color: var(--text-main);
+  color: #1e293b;
   background: transparent;
 }
 
@@ -244,19 +405,19 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ==================== HOME ==================== */
+/* ==================== HOME & WARNA / UI PICKER ==================== */
 .big-table-box {
-  background: var(--surface);
+  background: var(--card-bg);
   border-radius: var(--radius-lg);
   padding: 14px;
-  border: 1.5px solid var(--border-color);
-  box-shadow: var(--shadow-soft);
+  border: var(--card-border);
+  box-shadow: var(--card-shadow);
 }
 
 .big-table-title {
   font-size: 14px;
   font-weight: 800;
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
   margin-bottom: 12px;
   padding-left: 4px;
 }
@@ -268,8 +429,8 @@ body {
 }
 
 .sub-table-card {
-  background: var(--green-soft);
-  border: 1px solid var(--sage-card);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
   border-radius: var(--radius-md);
   padding: 15px 8px;
   display: flex;
@@ -277,7 +438,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
@@ -285,24 +446,87 @@ body {
 
 .sub-table-card i {
   font-size: 21px;
-  color: var(--green-primary);
+  color: var(--brand-on-soft);
 }
 
 .three-sub-grid.small-cards .sub-table-card.mini-card {
-  background: #f7faf8;
+  background: var(--surface);
   border-color: var(--border-color);
   padding: 11px 6px;
   gap: 5px;
   font-size: 12px;
   border-radius: var(--radius-sm);
+  color: var(--text-main);
 }
 
 .three-sub-grid.small-cards .sub-table-card.mini-card i {
   font-size: 17px;
-  color: var(--green-olive);
+  color: var(--brand-on-soft);
 }
 
-/* ==================== KASIR (2 KOTAK PER BARIS DI HP) ==================== */
+.color-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.swatch-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.swatch-btn.active {
+  border-color: var(--brand-on-soft);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+}
+
+.swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.swatch-white {
+  border: 1.5px solid #94a3b8;
+}
+
+.ui-style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ui-style-btn {
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.ui-style-btn.active {
+  border-color: var(--brand-on-soft);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+}
+
+/* ==================== KASIR ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: 1fr;
@@ -338,15 +562,15 @@ body {
 }
 
 .filter-chip.active {
-  background: var(--green-dark);
-  border-color: var(--green-dark);
-  color: #ffffff;
+  background: var(--brand-soft);
+  border-color: var(--brand-on-soft);
+  color: var(--brand-on-soft);
 }
 
 .btn-add-mini {
-  background: var(--green-olive);
-  color: #ffffff;
-  border: none;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-on-soft);
   padding: 8px 13px;
   border-radius: 999px;
   font-size: 12px;
@@ -362,11 +586,11 @@ body {
 }
 
 .product-card {
-  background: var(--surface);
+  background: var(--card-bg);
   border-radius: var(--radius-md);
   padding: 11px;
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-soft);
+  border: var(--card-border);
+  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -377,12 +601,12 @@ body {
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-sm);
-  background: var(--green-soft);
+  background: var(--brand-soft);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30px;
-  color: var(--green-primary);
+  color: var(--brand-on-soft);
   margin-bottom: 9px;
   overflow: hidden;
 }
@@ -417,7 +641,7 @@ body {
 .prod-price {
   font-size: 13px;
   font-weight: 800;
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
 }
 
 .btn-add-circle {
@@ -425,9 +649,9 @@ body {
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: none;
-  background: var(--green-dark);
-  color: #ffffff;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
   font-size: 13px;
   cursor: pointer;
   display: inline-flex;
@@ -452,14 +676,15 @@ body {
 }
 
 .cart-header {
-  background: var(--green-dark);
-  color: #ffffff;
+  background: var(--brand-main);
+  color: var(--brand-on-dark);
   padding: 15px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-bottom-left-radius: 22px;
   border-bottom-right-radius: 22px;
+  border-bottom: 1px solid var(--brand-border);
 }
 
 .cart-header h2 {
@@ -472,8 +697,8 @@ body {
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--brand-on-dark);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -497,7 +722,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--card-shadow);
 }
 
 .cart-item-info h4 {
@@ -508,7 +733,7 @@ body {
 .cart-item-info span {
   font-size: 12px;
   font-weight: 700;
-  color: var(--green-primary);
+  color: var(--brand-on-soft);
 }
 
 .qty-controls {
@@ -521,17 +746,15 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--green-soft);
-  color: var(--green-dark);
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
   font-weight: 700;
   cursor: pointer;
 }
 
 .qty-btn.plus {
-  background: var(--green-dark);
-  color: #ffffff;
-  border-color: var(--green-dark);
+  font-weight: 800;
 }
 
 .cart-summary {
@@ -594,8 +817,8 @@ body {
 }
 
 .badge-pill {
-  background: var(--sage-card);
-  color: var(--green-dark);
+  background: var(--brand-badge);
+  color: var(--brand-on-soft);
   font-size: 12px;
   font-weight: 700;
   padding: 5px 12px;
@@ -603,11 +826,11 @@ body {
 }
 
 .card-box {
-  background: var(--surface);
+  background: var(--card-bg);
   border-radius: var(--radius-md);
   padding: 15px;
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-soft);
+  border: var(--card-border);
+  box-shadow: var(--card-shadow);
 }
 
 .table-wrap {
@@ -648,8 +871,8 @@ body {
 }
 
 .rekap-tab.active {
-  background: var(--green-dark);
-  color: #ffffff;
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
 }
 
 .rekap-grid-2 {
@@ -659,11 +882,12 @@ body {
 }
 
 .rekap-stat {
-  background: var(--surface);
+  background: var(--card-bg);
   border-radius: var(--radius-md);
   padding: 14px;
-  border-left: 4px solid var(--green-primary);
-  box-shadow: var(--shadow-soft);
+  border: var(--card-border);
+  border-left: 4px solid var(--brand-on-soft);
+  box-shadow: var(--card-shadow);
 }
 
 .rekap-stat span {
@@ -676,7 +900,7 @@ body {
 .rekap-stat strong {
   font-size: 16px;
   font-weight: 800;
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
 }
 
 .stack-list {
@@ -696,7 +920,7 @@ body {
   font-size: 13px;
 }
 
-/* ==================== AKUN, PROFIL, EDIT & HAPUS BARANG ==================== */
+/* ==================== AKUN, PROFIL, EDIT & HAPUS ==================== */
 .auth-switch-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -718,8 +942,8 @@ body {
 }
 
 .auth-tab-btn.active {
-  background: var(--green-dark);
-  color: #ffffff;
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
 }
 
 .profile-card-box {
@@ -740,8 +964,9 @@ body {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--green-dark);
-  color: #ffffff;
+  background: var(--brand-soft);
+  border: 1.5px solid var(--brand-border);
+  color: var(--brand-on-soft);
   font-weight: 800;
   font-size: 18px;
   display: flex;
@@ -765,8 +990,8 @@ body {
 
 .prof-store-badge {
   display: inline-block;
-  background: var(--green-soft);
-  color: var(--green-dark);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
   font-size: 12px;
   font-weight: 700;
   padding: 3px 10px;
@@ -789,9 +1014,9 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1.5px solid var(--green-dark);
-  background: var(--green-soft);
-  color: var(--green-dark);
+  border: 1.5px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
   font-size: 13px;
   cursor: pointer;
   display: inline-flex;
@@ -804,17 +1029,31 @@ body {
   font-size: 12px;
 }
 
+.btn-danger-soft {
+  background: #fdeaea;
+  color: var(--danger);
+  border: 1px solid #f5c2c2;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .dropdown-upload-box {
-  background: var(--surface);
+  background: var(--card-bg);
   border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-color);
-  box-shadow: var(--shadow-soft);
+  border: var(--card-border);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 
 .dropdown-trigger {
   width: 100%;
-  background: var(--surface);
+  background: transparent;
   border: none;
   padding: 15px 16px;
   display: flex;
@@ -835,8 +1074,8 @@ body {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green-dark);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -857,7 +1096,7 @@ body {
 }
 
 .dropdown-arrow {
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
   transition: transform 0.25s ease;
 }
 
@@ -869,7 +1108,7 @@ body {
   display: none;
   padding: 14px 16px 18px;
   border-top: 1px solid var(--border-color);
-  background: #fbfdfc;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .dropdown-content.open {
@@ -889,7 +1128,7 @@ body {
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  border: 2px solid var(--green-primary);
+  border: 2px solid var(--brand-on-soft);
   margin-top: 8px;
 }
 
@@ -905,7 +1144,7 @@ body {
   height: 46px;
   border-radius: 10px;
   object-fit: cover;
-  background: var(--green-soft);
+  background: var(--brand-soft);
   flex-shrink: 0;
 }
 
@@ -930,8 +1169,8 @@ body {
 }
 
 .btn-icon-edit {
-  background: var(--sage-card);
-  color: var(--green-dark);
+  background: var(--brand-badge);
+  color: var(--brand-on-soft);
 }
 
 .btn-icon-del {
@@ -947,14 +1186,14 @@ body {
   transform: translateX(-50%);
   width: calc(100% - 16px);
   max-width: 680px;
-  background: var(--green-dark);
+  background: var(--brand-main);
   padding: 6px 8px;
   border-radius: 999px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 2px;
-  box-shadow: 0 10px 26px rgba(33, 78, 52, 0.34);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
   z-index: 950;
 }
 
@@ -963,7 +1202,8 @@ body {
   min-width: 0;
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--brand-on-dark);
+  opacity: 0.78;
   padding: 8px 4px;
   border-radius: 999px;
   display: inline-flex;
@@ -986,19 +1226,20 @@ body {
 
 .nav-pill.active {
   background: #ffffff;
-  color: var(--green-dark);
+  color: #0f172a;
+  opacity: 1;
   font-weight: 700;
 }
 
 /* ==================== BUTTONS, FORMS, MODALS ==================== */
 .btn-primary {
-  background: var(--green-dark);
-  color: #ffffff;
-  border: none;
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+  border: 1.5px solid var(--brand-border);
   padding: 11px 16px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1007,9 +1248,9 @@ body {
 }
 
 .btn-outline {
-  background: transparent;
-  color: var(--green-dark);
-  border: 1.5px solid var(--green-dark);
+  background: var(--surface);
+  color: var(--text-main);
+  border: 1.5px solid var(--border-color);
   padding: 10px 15px;
   border-radius: 999px;
   font-size: 13px;
@@ -1018,9 +1259,9 @@ body {
 }
 
 .btn-mini {
-  background: var(--green-soft);
-  color: var(--green-dark);
-  border: none;
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+  border: 1px solid var(--brand-border);
   padding: 5px 10px;
   border-radius: 999px;
   font-size: 11px;
@@ -1038,6 +1279,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   margin-bottom: 5px;
+  color: var(--text-main);
 }
 
 .form-group input,
@@ -1049,6 +1291,7 @@ body {
   border: 1px solid var(--border-color);
   font-size: 14px;
   background: #ffffff;
+  color: #1e293b;
 }
 
 .form-row-2 {
@@ -1060,7 +1303,7 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 35, 24, 0.56);
+  background: rgba(15, 23, 42, 0.56);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1087,18 +1330,19 @@ body {
 }
 
 .modal-header {
-  background: var(--green-dark);
-  color: #ffffff;
+  background: var(--brand-main);
+  color: var(--brand-on-dark);
   padding: 14px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  border-bottom: 1px solid var(--brand-border);
 }
 
 .close-modal {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.2);
   border: none;
-  color: #ffffff;
+  color: var(--brand-on-dark);
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -1119,7 +1363,7 @@ body {
 }
 
 .pay-highlight {
-  background: var(--green-soft);
+  background: var(--brand-soft);
   padding: 12px;
   border-radius: var(--radius-md);
   text-align: center;
@@ -1127,7 +1371,7 @@ body {
 }
 
 .pay-highlight h2 {
-  color: var(--green-dark);
+  color: var(--brand-on-soft);
   font-size: 22px;
 }
 
@@ -1144,13 +1388,14 @@ body {
   padding: 9px 6px;
   font-size: 12px;
   font-weight: 700;
+  color: var(--text-main);
   cursor: pointer;
 }
 
 .pay-method.active {
-  background: var(--green-dark);
-  color: #ffffff;
-  border-color: var(--green-dark);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+  border-color: var(--brand-on-soft);
 }
 
 .kembalian-row {
@@ -1170,6 +1415,7 @@ body {
   font-family: 'Courier New', monospace;
   font-size: 12px;
   line-height: 1.45;
+  color: #1e293b;
 }
 
 .empty-state {
@@ -1199,7 +1445,7 @@ body {
 }
 
 .toast {
-  background: var(--green-dark);
+  background: #0f172a;
   color: #ffffff;
   padding: 10px 16px;
   border-radius: 999px;
@@ -1226,6 +1472,10 @@ body {
   .rekap-grid-2 {
     grid-template-columns: repeat(4, 1fr);
   }
+
+  .color-swatch-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -1241,7 +1491,7 @@ body {
     transform: none !important;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--card-shadow);
     max-height: calc(100vh - 110px);
   }
 
