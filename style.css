@@ -25,7 +25,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Bebas efek kotak saat klik/sentuh */
 button,
 input,
 select,
@@ -83,6 +82,10 @@ body {
   border-bottom-left-radius: 26px;
   border-bottom-right-radius: 26px;
   box-shadow: 0 8px 22px rgba(33, 78, 52, 0.16);
+}
+
+.app-header.header-hidden-for-auth {
+  display: none;
 }
 
 .header-top {
@@ -143,10 +146,6 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 10;
-}
-
-.icon-btn:active {
-  transform: scale(0.93);
 }
 
 .cart-badge {
@@ -426,7 +425,7 @@ body {
   justify-content: center;
 }
 
-/* ==================== KERANJANG (BISA DIBUKA KAPAN SAJA) ==================== */
+/* ==================== KERANJANG ==================== */
 .cart-panel {
   position: fixed;
   inset: 0;
@@ -767,7 +766,6 @@ body {
   font-size: 12px;
 }
 
-/* DROPDOWN UPLOAD BARANG KE BAWAH */
 .dropdown-upload-box {
   background: var(--surface);
   border-radius: var(--radius-md);
@@ -1106,12 +1104,12 @@ body {
 
 .empty-state {
   text-align: center;
-  padding: 32px 12px;
+  padding: 36px 14px;
   color: var(--text-muted);
 }
 
 .empty-state i {
-  font-size: 32px;
+  font-size: 34px;
   margin-bottom: 8px;
   opacity: 0.45;
 }
