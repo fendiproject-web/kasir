@@ -12,7 +12,7 @@
 </head>
 <body>
   <div class="app-wrapper">
-    <!-- HEADER ATAS (OTOMATIS SEMBUNYI SAAT DI TAB AKUN JIKA BELUM LOGIN) -->
+    <!-- HEADER ATAS -->
     <header class="app-header" id="mainAppHeader">
       <div class="header-top">
         <div class="user-profile" id="headerProfileArea" onclick="switchTab('akun')">
@@ -39,7 +39,7 @@
 
       <div class="search-container">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" id="searchInput" placeholder="Cari barang yang sudah diupload..." oninput="renderKasirProducts()" />
+        <input type="text" id="searchInput" placeholder="Cari barang..." oninput="renderKasirProducts()" />
       </div>
     </header>
 
@@ -229,6 +229,7 @@
 
       <!-- ==================== 5. AKUN ==================== -->
       <section id="tab-akun" class="tab-view">
+        <!-- FORM DAFTAR / LOGIN -->
         <div id="authSection" class="card-box">
           <div class="auth-switch-bar">
             <button type="button" class="auth-tab-btn active" id="btnShowRegister" onclick="switchAuthMode('register')">
@@ -260,7 +261,7 @@
             </div>
             <div class="form-group">
               <label>Email</label>
-              <input type="email" id="regEmail" placeholder="email@contoh.com" required />
+              <input type="email" id="regEmail" placeholder="email@gmail.com" required />
             </div>
             <div class="form-row-2">
               <div class="form-group">
@@ -292,6 +293,7 @@
           </form>
         </div>
 
+        <!-- PROFIL & KELOLA BARANG -->
         <div id="profileSection" class="hidden">
           <div class="card-box profile-card-box">
             <div class="profile-header-row">
@@ -302,11 +304,17 @@
                 <p id="profUsername"></p>
               </div>
             </div>
-            <button type="button" class="btn-outline btn-sm-logout" onclick="handleLogout()">
-              Keluar
-            </button>
+            <div class="profile-action-btns">
+              <button type="button" class="icon-pencil-btn" onclick="openEditProfileModal()" title="Edit Profil">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" class="btn-outline btn-sm-logout" onclick="handleLogout()">
+                Keluar
+              </button>
+            </div>
           </div>
 
+          <!-- DROPDOWN UPLOAD BARANG -->
           <div class="dropdown-upload-box mt-14">
             <button type="button" class="dropdown-trigger" id="uploadDropdownTrigger" onclick="toggleUploadDropdown()">
               <div class="dropdown-trigger-left">
@@ -341,9 +349,9 @@
                 </div>
 
                 <div class="form-group">
-                  <label>Upload Foto (Wajib Rasio 1:1)</label>
-                  <input type="file" id="upProdPhoto" accept="image/*" required onchange="previewAndValidateSquareImage(event)" />
-                  <small class="hint-text">Foto otomatis disesuaikan ke rasio 1:1 dan disimpan ke Google Drive (ID tersimpan di Google Sheet).</small>
+                  <label>Upload Foto dari Galeri (Wajib Rasio 1:1)</label>
+                  <input type="file" id="upProdPhoto" accept="image/*" required onchange="previewSquareImage(event, 'squarePreviewWrap', 'squarePreviewImg', 'upload')" />
+                  <small class="hint-text">Foto otomatis dipotong presisi 1:1 &amp; dikompres ringan sebelum masuk Drive.</small>
                 </div>
 
                 <div id="squarePreviewWrap" class="square-preview-wrap hidden">
@@ -357,8 +365,9 @@
             </div>
           </div>
 
+          <!-- DAFTAR BARANG SAYA (BISA EDIT & HAPUS) -->
           <div class="card-box mt-14">
-            <h3>Barang Saya yang Diupload</h3>
+            <h3>Barang Saya</h3>
             <div id="myUploadedList" class="stack-list mt-10"></div>
           </div>
         </div>
@@ -388,6 +397,92 @@
         <span>Akun</span>
       </button>
     </nav>
+  </div>
+
+  <!-- MODAL EDIT PROFIL + FOTO PROFIL GALERI -->
+  <div class="modal-backdrop" id="editProfileModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Edit Profil</h3>
+        <button type="button" class="close-modal" onclick="closeModal('editProfileModal')">&times;</button>
+      </div>
+      <form onsubmit="handleSaveProfile(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Foto Profil dari Galeri (1:1)</label>
+            <input type="file" id="editProfPhoto" accept="image/*" onchange="previewSquareImage(event, 'editProfPreviewWrap', 'editProfPreviewImg', 'profile')" />
+            <div id="editProfPreviewWrap" class="square-preview-wrap hidden">
+              <img id="editProfPreviewImg" alt="Preview Foto Profil" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Nama Toko</label>
+            <input type="text" id="editProfStoreName" required />
+          </div>
+          <div class="form-group">
+            <label>Nama Penjual</label>
+            <input type="text" id="editProfSellerName" required />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="editProfUsername" required />
+            </div>
+            <div class="form-group">
+              <label>Nomor WA</label>
+              <input type="tel" id="editProfWa" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModal('editProfileModal')">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSaveProfile">Simpan Profil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT BARANG -->
+  <div class="modal-backdrop" id="editProductModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Edit Barang</h3>
+        <button type="button" class="close-modal" onclick="closeModal('editProductModal')">&times;</button>
+      </div>
+      <form onsubmit="handleSaveEditedProduct(event)">
+        <div class="modal-body">
+          <input type="hidden" id="editProdId" />
+          <div class="form-group">
+            <label>Nama Barang</label>
+            <input type="text" id="editProdName" required />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Harga (Rp)</label>
+              <input type="number" id="editProdPrice" min="1" required />
+            </div>
+            <div class="form-group">
+              <label>Kategori</label>
+              <select id="editProdCategory">
+                <option value="Makanan">Makanan</option>
+                <option value="Semua">Semua</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ganti Foto dari Galeri (Opsional, 1:1)</label>
+            <input type="file" id="editProdPhoto" accept="image/*" onchange="previewSquareImage(event, 'editProdPreviewWrap', 'editProdPreviewImg', 'editProduct')" />
+            <div id="editProdPreviewWrap" class="square-preview-wrap hidden">
+              <img id="editProdPreviewImg" alt="Preview Edit Barang" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModal('editProductModal')">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSaveEditedProd">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL PEMBAYARAN -->
