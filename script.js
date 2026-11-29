@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v7';
-const ACCOUNT_KEY = 'kasir_publik_account_v7';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v7';
+const STORAGE_KEY = 'kasir_publik_state_v8';
+const ACCOUNT_KEY = 'kasir_publik_account_v8';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v8';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -195,7 +195,7 @@ function closeModal(id) {
   if (m) m.classList.remove('open');
 }
 
-// ==================== SINKRONISASI GOOGLE SHEET ====================
+// ==================== SINKRONISASI DATA ====================
 async function syncProductsFromSheet() {
   try {
     const res = await fetch(APPS_SCRIPT_URL);
@@ -207,7 +207,7 @@ async function syncProductsFromSheet() {
       renderAccountUI();
     }
   } catch (err) {
-    showToast('Gagal memuat dari Google Sheet');
+    showToast('Gagal memuat data');
   }
 }
 
@@ -570,7 +570,7 @@ async function handleRegister(e) {
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Buat Akun Sekarang';
-    showToast('Gagal terhubung ke Apps Script');
+    showToast('Gagal terhubung ke server');
   }
 }
 
@@ -601,7 +601,7 @@ async function handleLogin(e) {
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Masuk ke Akun';
-    showToast('Gagal terhubung ke Apps Script');
+    showToast('Gagal terhubung ke server');
   }
 }
 
@@ -667,6 +667,9 @@ function openEditProfileModal() {
   removeAvatarFlag = false;
 
   document.getElementById('editProfPhoto').value = '';
+  const profLabel = document.getElementById('editProfFileName');
+  if (profLabel) profLabel.textContent = 'Pilih Foto Profil Baru';
+
   document.getElementById('editProfStoreName').value = currentUser.storeName || '';
   document.getElementById('editProfSellerName').value = currentUser.sellerName || '';
   document.getElementById('editProfUsername').value = currentUser.username || '';
@@ -695,6 +698,8 @@ function markRemoveAvatar() {
   removeAvatarFlag = true;
   editProfileSquareBase64 = '';
   document.getElementById('editProfPhoto').value = '';
+  const profLabel = document.getElementById('editProfFileName');
+  if (profLabel) profLabel.textContent = 'Pilih Foto Profil Baru';
   document.getElementById('editProfPreviewWrap').classList.add('hidden');
   document.getElementById('btnRemoveAvatar').classList.add('hidden');
   showToast('Foto profil akan dihapus saat disimpan');
@@ -755,6 +760,19 @@ function toggleUploadDropdown() {
 function previewSquareImage(event, wrapId, imgId, targetType) {
   const file = event.target.files[0];
   if (!file) return;
+
+  if (targetType === 'upload') {
+    const labelEl = document.getElementById('upProdFileName');
+    const dzEl = document.getElementById('upProdDropzone');
+    if (labelEl) labelEl.textContent = file.name;
+    if (dzEl) dzEl.classList.add('has-file');
+  } else if (targetType === 'profile') {
+    const labelEl = document.getElementById('editProfFileName');
+    if (labelEl) labelEl.textContent = file.name;
+  } else if (targetType === 'editProduct') {
+    const labelEl = document.getElementById('editProdFileName');
+    if (labelEl) labelEl.textContent = file.name;
+  }
 
   const reader = new FileReader();
   reader.onload = function (e) {
@@ -834,17 +852,21 @@ async function handleUploadProduct(e) {
       saveState();
       document.getElementById('uploadProductForm').reset();
       document.getElementById('squarePreviewWrap').classList.add('hidden');
+      const upLabel = document.getElementById('upProdFileName');
+      const upDz = document.getElementById('upProdDropzone');
+      if (upLabel) upLabel.textContent = 'Pilih Foto Barang';
+      if (upDz) upDz.classList.remove('has-file');
       uploadSquareBase64 = '';
       renderKasirProducts();
       renderAccountUI();
-      showToast('Barang terupload ke Drive & Sheet');
+      showToast('Barang Berhasil Di Tambahkan');
     } else {
       showToast(data.message || 'Gagal upload');
     }
   } catch (err) {
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-upload"></i> Upload Barang';
-    showToast('Gagal terhubung ke Apps Script');
+    showToast('Gagal terhubung ke server');
   }
 }
 
@@ -854,6 +876,9 @@ function openEditProductModal(prodId) {
 
   editProductSquareBase64 = '';
   document.getElementById('editProdPhoto').value = '';
+  const editLabel = document.getElementById('editProdFileName');
+  if (editLabel) editLabel.textContent = 'Ganti Foto Barang';
+
   document.getElementById('editProdId').value = item.id;
   document.getElementById('editProdName').value = item.name;
   document.getElementById('editProdPrice').value = item.price;
@@ -913,12 +938,12 @@ async function handleSaveEditedProduct(e) {
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Simpan Perubahan';
-    showToast('Gagal terhubung ke Apps Script');
+    showToast('Gagal terhubung ke server');
   }
 }
 
 async function deleteProductItem(prodId) {
-  if (!confirm('Hapus barang ini dari toko dan Google Drive?')) return;
+  if (!confirm('Hapus barang ini?')) return;
 
   showToast('Menghapus barang...');
   try {
@@ -939,7 +964,7 @@ async function deleteProductItem(prodId) {
       showToast(data.message || 'Gagal menghapus barang');
     }
   } catch (err) {
-    showToast('Gagal terhubung ke Apps Script');
+    showToast('Gagal terhubung ke server');
   }
 }
 
