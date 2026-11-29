@@ -12,18 +12,17 @@
 </head>
 <body>
   <div class="app-wrapper">
-    <!-- HEADER ATAS TETAP -->
-    <header class="app-header">
+    <!-- HEADER ATAS (OTOMATIS SEMBUNYI SAAT DI TAB AKUN JIKA BELUM LOGIN) -->
+    <header class="app-header" id="mainAppHeader">
       <div class="header-top">
-        <div class="user-profile" onclick="switchTab('akun')">
-          <div class="avatar" id="headerAvatar">KP</div>
+        <div class="user-profile" id="headerProfileArea" onclick="switchTab('akun')">
+          <div class="avatar" id="headerAvatar"><i class="fa-regular fa-user"></i></div>
           <div class="user-info">
-            <h1 id="headerTitle">Halo, Kasir &amp; Toko</h1>
-            <p id="headerSubtitle">Mode Kasir • Siap Melayani</p>
+            <h1 id="headerTitle">Belum Masuk Akun</h1>
+            <p id="headerSubtitle">Silakan buat akun atau login di menu Akun</p>
           </div>
         </div>
         <div class="header-actions">
-          <!-- KERANJANG SELALU BISA DIPENCET WALAUPUN BELUM DI-PLUS -->
           <button type="button" class="icon-btn cart-trigger-mobile" id="btnOpenCart" onclick="toggleCartDrawer()" title="Buka Keranjang">
             <i class="fa-solid fa-bag-shopping"></i>
             <span class="cart-badge" id="mobileCartCount">0</span>
@@ -32,7 +31,7 @@
       </div>
 
       <div class="store-location-bar">
-        <span><i class="fa-solid fa-store"></i> Menu: <strong>Semua &amp; Makanan</strong></span>
+        <span><i class="fa-solid fa-store"></i> Katalog: <strong>Semua &amp; Makanan</strong></span>
         <button type="button" class="header-cart-link" onclick="toggleCartDrawer()" id="headerCartTotalText">
           Keranjang: Rp 0
         </button>
@@ -40,7 +39,7 @@
 
       <div class="search-container">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" id="searchInput" placeholder="Cari menu atau makanan..." oninput="renderKasirProducts()" />
+        <input type="text" id="searchInput" placeholder="Cari barang yang sudah diupload..." oninput="renderKasirProducts()" />
       </div>
     </header>
 
@@ -48,7 +47,6 @@
     <main class="main-container">
       <!-- ==================== 1. HOME ==================== -->
       <section id="tab-home" class="tab-view active">
-        <!-- TABEL BESAR 1: SEMUA, MAKANAN, TRANSAKSI -->
         <div class="big-table-box">
           <div class="big-table-title">Menu Utama</div>
           <div class="three-sub-grid">
@@ -67,7 +65,6 @@
           </div>
         </div>
 
-        <!-- TABEL BESAR 2: TIKTOK, WHATSAPP, DONASI (TABEL KECIL) -->
         <div class="big-table-box mt-14">
           <div class="big-table-title">Kanal &amp; Lainnya</div>
           <div class="three-sub-grid small-cards">
@@ -105,11 +102,9 @@
               </button>
             </div>
 
-            <!-- WAJIB 2 KOTAK PER BARIS DI MOBILE -->
             <div class="product-grid-2col" id="kasirProductGrid"></div>
           </div>
 
-          <!-- PANEL KERANJANG (BISA DIBUKA KAPAN SAJA WALAUPUN KOSONG) -->
           <aside class="cart-panel" id="cartPanel">
             <div class="cart-header">
               <button type="button" class="back-circle-btn" onclick="toggleCartDrawer()" title="Tutup Keranjang">
@@ -124,7 +119,7 @@
             <div class="cart-items" id="cartItemsContainer">
               <div class="empty-state">
                 <i class="fa-solid fa-basket-shopping"></i>
-                <p>Keranjang masih kosong. Silakan pilih menu.</p>
+                <p>Keranjang masih kosong.</p>
               </div>
             </div>
 
@@ -193,7 +188,7 @@
         </div>
       </section>
 
-      <!-- ==================== 4. REKAP (MINGGUAN & BULANAN) ==================== -->
+      <!-- ==================== 4. REKAP ==================== -->
       <section id="tab-rekap" class="tab-view">
         <div class="section-top">
           <h2>Rekap Hasil</h2>
@@ -232,9 +227,8 @@
         </div>
       </section>
 
-      <!-- ==================== 5. AKUN (DAFTAR/LOGIN PUBLIK & DROPDOWN UPLOAD BARANG 1:1) ==================== -->
+      <!-- ==================== 5. AKUN ==================== -->
       <section id="tab-akun" class="tab-view">
-        <!-- TAMPILAN JIKA BELUM LOGIN: FORM DAFTAR / MASUK AKUN -->
         <div id="authSection" class="card-box">
           <div class="auth-switch-bar">
             <button type="button" class="auth-tab-btn active" id="btnShowRegister" onclick="switchAuthMode('register')">
@@ -245,24 +239,23 @@
             </button>
           </div>
 
-          <!-- FORM BUAT AKUN -->
           <form id="registerForm" class="mt-12" onsubmit="handleRegister(event)">
             <div class="form-group">
               <label>Nama Toko</label>
-              <input type="text" id="regStoreName" placeholder="Contoh: Warung Makan Berkah" required />
+              <input type="text" id="regStoreName" placeholder="Masukkan nama toko" required />
             </div>
             <div class="form-group">
               <label>Nama Penjual</label>
-              <input type="text" id="regSellerName" placeholder="Nama lengkap penjual" required />
+              <input type="text" id="regSellerName" placeholder="Masukkan nama penjual" required />
             </div>
             <div class="form-row-2">
               <div class="form-group">
                 <label>Username</label>
-                <input type="text" id="regUsername" placeholder="username_toko" required />
+                <input type="text" id="regUsername" placeholder="username" required />
               </div>
               <div class="form-group">
                 <label>Nomor WA</label>
-                <input type="tel" id="regWa" placeholder="0812xxxxxxxx" required />
+                <input type="tel" id="regWa" placeholder="08xxxxxxxxxx" required />
               </div>
             </div>
             <div class="form-group">
@@ -272,7 +265,7 @@
             <div class="form-row-2">
               <div class="form-group">
                 <label>Password</label>
-                <input type="password" id="regPassword" placeholder="Minimal 6 karakter" required />
+                <input type="password" id="regPassword" placeholder="Password" required />
               </div>
               <div class="form-group">
                 <label>Konfirmasi Password</label>
@@ -284,15 +277,14 @@
             </button>
           </form>
 
-          <!-- FORM LOGIN -->
           <form id="loginForm" class="mt-12 hidden" onsubmit="handleLogin(event)">
             <div class="form-group">
               <label>Username atau Email</label>
-              <input type="text" id="loginIdentifier" placeholder="Masukkan username atau email" required />
+              <input type="text" id="loginIdentifier" placeholder="Username atau email" required />
             </div>
             <div class="form-group">
               <label>Password</label>
-              <input type="password" id="loginPassword" placeholder="Masukkan password" required />
+              <input type="password" id="loginPassword" placeholder="Password" required />
             </div>
             <button type="submit" class="btn-primary w-100" id="btnLoginSubmit">
               Masuk ke Akun
@@ -300,16 +292,14 @@
           </form>
         </div>
 
-        <!-- TAMPILAN SETELAH AKUN JADI / LOGIN -->
         <div id="profileSection" class="hidden">
-          <!-- KARTU PROFIL AKUN -->
           <div class="card-box profile-card-box">
             <div class="profile-header-row">
-              <div class="profile-avatar-lg" id="profAvatar">TK</div>
+              <div class="profile-avatar-lg" id="profAvatar">AK</div>
               <div class="profile-meta">
-                <h3 id="profSellerName">Nama Penjual</h3>
-                <div class="prof-store-badge" id="profStoreName">Nama Toko</div>
-                <p id="profUsername">@username • 0812xxx</p>
+                <h3 id="profSellerName"></h3>
+                <div class="prof-store-badge" id="profStoreName"></div>
+                <p id="profUsername"></p>
               </div>
             </div>
             <button type="button" class="btn-outline btn-sm-logout" onclick="handleLogout()">
@@ -317,31 +307,29 @@
             </button>
           </div>
 
-          <!-- TABEL DROPDOWN UPLOAD BARANG (KLIK UNTUK BUKA KE BAWAH) -->
           <div class="dropdown-upload-box mt-14">
             <button type="button" class="dropdown-trigger" id="uploadDropdownTrigger" onclick="toggleUploadDropdown()">
               <div class="dropdown-trigger-left">
                 <i class="fa-solid fa-cloud-arrow-up"></i>
                 <div>
                   <strong>Upload Barang</strong>
-                  <span>Klik untuk membuka form upload foto 1:1 ke Google Drive</span>
+                  <span>Klik untuk membuka form upload foto 1:1</span>
                 </div>
               </div>
               <i class="fa-solid fa-chevron-down dropdown-arrow" id="uploadDropdownArrow"></i>
             </button>
 
-            <!-- ISI DROPDOWN KE BAWAH -->
             <div class="dropdown-content" id="uploadDropdownContent">
               <form id="uploadProductForm" onsubmit="handleUploadProduct(event)">
                 <div class="form-group">
                   <label>Nama Barang</label>
-                  <input type="text" id="upProdName" placeholder="Contoh: Ayam Bakar Madu" required />
+                  <input type="text" id="upProdName" placeholder="Nama barang" required />
                 </div>
 
                 <div class="form-row-2">
                   <div class="form-group">
                     <label>Harga (Rp)</label>
-                    <input type="number" id="upProdPrice" placeholder="25000" min="1" required />
+                    <input type="number" id="upProdPrice" placeholder="0" min="1" required />
                   </div>
                   <div class="form-group">
                     <label>Kategori</label>
@@ -353,24 +341,22 @@
                 </div>
 
                 <div class="form-group">
-                  <label>Upload Foto (Wajib Rasio 1:1 / Kotak)</label>
+                  <label>Upload Foto (Wajib Rasio 1:1)</label>
                   <input type="file" id="upProdPhoto" accept="image/*" required onchange="previewAndValidateSquareImage(event)" />
                   <small class="hint-text">Foto otomatis disesuaikan ke rasio 1:1 dan disimpan ke Google Drive (ID tersimpan di Google Sheet).</small>
                 </div>
 
-                <!-- PREVIEW KOTAK 1:1 -->
                 <div id="squarePreviewWrap" class="square-preview-wrap hidden">
                   <img id="squarePreviewImg" alt="Preview 1:1" />
                 </div>
 
                 <button type="submit" class="btn-primary w-100 mt-10" id="btnUploadSubmit">
-                  <i class="fa-solid fa-upload"></i> Upload ke Google Drive &amp; Sheet
+                  <i class="fa-solid fa-upload"></i> Upload Barang
                 </button>
               </form>
             </div>
           </div>
 
-          <!-- DAFTAR BARANG MILIK AKUN INI -->
           <div class="card-box mt-14">
             <h3>Barang Saya yang Diupload</h3>
             <div id="myUploadedList" class="stack-list mt-10"></div>
@@ -379,7 +365,7 @@
       </section>
     </main>
 
-    <!-- TAB BAR BAWAH: HOME, KASIR, TRANSAKSI, REKAP, AKUN -->
+    <!-- TAB BAR BAWAH -->
     <nav class="bottom-nav">
       <button type="button" class="nav-pill active" data-tab="home" onclick="switchTab('home')">
         <i class="fa-solid fa-house"></i>
