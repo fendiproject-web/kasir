@@ -348,8 +348,14 @@
 
                 <div class="form-group">
                   <label>Upload Foto dari Galeri (Wajib Rasio 1:1)</label>
-                  <input type="file" id="upProdPhoto" accept="image/*" required onchange="previewSquareImage(event, 'squarePreviewWrap', 'squarePreviewImg', 'upload')" />
-                  <small class="hint-text">Foto otomatis dipotong 1:1 &amp; dikompres ringan sebelum masuk Drive.</small>
+                  <input type="file" id="upProdPhoto" class="file-input-hidden" accept="image/*" required onchange="previewSquareImage(event, 'squarePreviewWrap', 'squarePreviewImg', 'upload')" />
+                  <label for="upProdPhoto" class="custom-upload-dropzone" id="upProdDropzone">
+                    <div class="upload-dz-icon"><i class="fa-regular fa-image"></i></div>
+                    <div class="upload-dz-text">
+                      <strong id="upProdFileName">Pilih Foto Barang</strong>
+                      <span>Ketuk untuk buka galeri • Rasio otomatis 1:1</span>
+                    </div>
+                  </label>
                 </div>
 
                 <div id="squarePreviewWrap" class="square-preview-wrap hidden">
@@ -489,7 +495,14 @@
         <div class="modal-body">
           <div class="form-group">
             <label>Foto Profil dari Galeri (1:1)</label>
-            <input type="file" id="editProfPhoto" accept="image/*" onchange="previewSquareImage(event, 'editProfPreviewWrap', 'editProfPreviewImg', 'profile')" />
+            <input type="file" id="editProfPhoto" class="file-input-hidden" accept="image/*" onchange="previewSquareImage(event, 'editProfPreviewWrap', 'editProfPreviewImg', 'profile')" />
+            <label for="editProfPhoto" class="custom-upload-dropzone compact-dz">
+              <div class="upload-dz-icon"><i class="fa-solid fa-camera"></i></div>
+              <div class="upload-dz-text">
+                <strong id="editProfFileName">Pilih Foto Profil Baru</strong>
+                <span>Ketuk untuk ganti foto dari galeri</span>
+              </div>
+            </label>
             <div id="editProfPreviewWrap" class="square-preview-wrap hidden">
               <img id="editProfPreviewImg" alt="Preview Foto Profil" />
             </div>
@@ -553,7 +566,14 @@
           </div>
           <div class="form-group">
             <label>Ganti Foto dari Galeri (Opsional, 1:1)</label>
-            <input type="file" id="editProdPhoto" accept="image/*" onchange="previewSquareImage(event, 'editProdPreviewWrap', 'editProdPreviewImg', 'editProduct')" />
+            <input type="file" id="editProdPhoto" class="file-input-hidden" accept="image/*" onchange="previewSquareImage(event, 'editProdPreviewWrap', 'editProdPreviewImg', 'editProduct')" />
+            <label for="editProdPhoto" class="custom-upload-dropzone compact-dz">
+              <div class="upload-dz-icon"><i class="fa-regular fa-images"></i></div>
+              <div class="upload-dz-text">
+                <strong id="editProdFileName">Ganti Foto Barang</strong>
+                <span>Ketuk jika ingin mengganti foto</span>
+              </div>
+            </label>
             <div id="editProdPreviewWrap" class="square-preview-wrap hidden">
               <img id="editProdPreviewImg" alt="Preview Edit Barang" />
             </div>
