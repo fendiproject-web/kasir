@@ -1,10 +1,12 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v5';
-const ACCOUNT_KEY = 'kasir_publik_account_v5';
+const STORAGE_KEY = 'kasir_publik_state_v6';
+const ACCOUNT_KEY = 'kasir_publik_account_v6';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v6';
 
 let state = loadState();
 let currentUser = loadAccount();
+let appearance = loadAppearance();
 let activeTabName = 'home';
 let cart = [];
 let activeKasirFilter = 'Semua';
@@ -14,6 +16,7 @@ let selectedPayMethod = 'Tunai';
 let uploadSquareBase64 = '';
 let editProfileSquareBase64 = '';
 let editProductSquareBase64 = '';
+let removeAvatarFlag = false;
 
 function loadState() {
   try {
@@ -47,6 +50,48 @@ function saveAccount(acc) {
   } catch (e) {}
   updateHeaderVisibility();
   renderAccountUI();
+}
+
+function loadAppearance() {
+  try {
+    const raw = localStorage.getItem(APPEARANCE_KEY);
+    return raw ? JSON.parse(raw) : { color: 'hijau', ui: 'default' };
+  } catch (e) {
+    return { color: 'hijau', ui: 'default' };
+  }
+}
+
+function saveAppearance() {
+  try {
+    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+  } catch (e) {}
+}
+
+function applyAppearance() {
+  document.body.setAttribute('data-theme', appearance.color || 'hijau');
+  document.body.setAttribute('data-ui', appearance.ui || 'default');
+
+  document.querySelectorAll('.swatch-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.color === appearance.color);
+  });
+
+  document.querySelectorAll('.ui-style-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ui === appearance.ui);
+  });
+}
+
+function setColorTheme(colorName) {
+  appearance.color = colorName;
+  saveAppearance();
+  applyAppearance();
+  showToast(`Warna: ${colorName}`);
+}
+
+function setUiStyle(uiName) {
+  appearance.ui = uiName;
+  saveAppearance();
+  applyAppearance();
+  showToast(`Gaya UI: ${uiName}`);
 }
 
 function formatRp(num) {
@@ -166,7 +211,7 @@ async function syncProductsFromSheet() {
   }
 }
 
-// ==================== KASIR (SIMPEL TANPA NAMA TOKO) ====================
+// ==================== KASIR ====================
 function setKasirFilter(cat) {
   activeKasirFilter = cat;
   syncFilterButtons();
@@ -597,10 +642,12 @@ function renderAccountUI() {
   }
 }
 
-// ==================== EDIT PROFIL + FOTO GALERI ====================
+// ==================== EDIT PROFIL + UPLOAD & HAPUS FOTO PROFIL ====================
 function openEditProfileModal() {
   if (!currentUser) return;
   editProfileSquareBase64 = '';
+  removeAvatarFlag = false;
+
   document.getElementById('editProfPhoto').value = '';
   document.getElementById('editProfStoreName').value = currentUser.storeName || '';
   document.getElementById('editProfSellerName').value = currentUser.sellerName || '';
@@ -609,6 +656,7 @@ function openEditProfileModal() {
 
   const wrap = document.getElementById('editProfPreviewWrap');
   const img = document.getElementById('editProfPreviewImg');
+  const btnRemove = document.getElementById('btnRemoveAvatar');
   const existingUrl = currentUser.avatarId
     ? `https://lh3.googleusercontent.com/d/${currentUser.avatarId}`
     : (currentUser.avatarUrl || '');
@@ -616,11 +664,22 @@ function openEditProfileModal() {
   if (existingUrl) {
     img.src = existingUrl;
     wrap.classList.remove('hidden');
+    btnRemove.classList.remove('hidden');
   } else {
     wrap.classList.add('hidden');
+    btnRemove.classList.add('hidden');
   }
 
   openModal('editProfileModal');
+}
+
+function markRemoveAvatar() {
+  removeAvatarFlag = true;
+  editProfileSquareBase64 = '';
+  document.getElementById('editProfPhoto').value = '';
+  document.getElementById('editProfPreviewWrap').classList.add('hidden');
+  document.getElementById('btnRemoveAvatar').classList.add('hidden');
+  showToast('Foto profil akan dihapus saat disimpan');
 }
 
 async function handleSaveProfile(e) {
@@ -646,7 +705,8 @@ async function handleSaveProfile(e) {
         sellerName,
         username,
         wa,
-        avatarBase64: editProfileSquareBase64
+        avatarBase64: editProfileSquareBase64,
+        removeAvatar: removeAvatarFlag
       })
     });
     const data = await res.json();
@@ -683,7 +743,7 @@ function previewSquareImage(event, wrapId, imgId, targetType) {
     const img = new Image();
     img.onload = function () {
       const size = Math.min(img.width, img.height);
-      const targetSize = Math.min(size, 640); // ringan untuk hemat kuota Drive
+      const targetSize = Math.min(size, 640);
       const canvas = document.createElement('canvas');
       canvas.width = targetSize;
       canvas.height = targetSize;
@@ -695,9 +755,15 @@ function previewSquareImage(event, wrapId, imgId, targetType) {
       ctx.drawImage(img, offsetX, offsetY, size, size, 0, 0, targetSize, targetSize);
       const base64Result = canvas.toDataURL('image/jpeg', 0.8);
 
-      if (targetType === 'upload') uploadSquareBase64 = base64Result;
-      else if (targetType === 'profile') editProfileSquareBase64 = base64Result;
-      else if (targetType === 'editProduct') editProductSquareBase64 = base64Result;
+      if (targetType === 'upload') {
+        uploadSquareBase64 = base64Result;
+      } else if (targetType === 'profile') {
+        editProfileSquareBase64 = base64Result;
+        removeAvatarFlag = false;
+        document.getElementById('btnRemoveAvatar')?.classList.remove('hidden');
+      } else if (targetType === 'editProduct') {
+        editProductSquareBase64 = base64Result;
+      }
 
       const wrap = document.getElementById(wrapId);
       const previewImg = document.getElementById(imgId);
@@ -861,6 +927,7 @@ async function deleteProductItem(prodId) {
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
+  applyAppearance();
   updateHeaderVisibility();
   renderKasirProducts();
   renderCart();
