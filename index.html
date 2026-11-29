@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body data-theme="hijau" data-ui="default">
+<body data-theme="hijau-tua" data-ui="default">
   <div class="app-wrapper">
     <!-- HEADER ATAS -->
     <header class="app-header" id="mainAppHeader">
@@ -79,60 +79,6 @@
             <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('Donasi')">
               <i class="fa-solid fa-hand-holding-heart"></i>
               <span>Donasi</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- PENGATURAN WARNA & GAYA UI -->
-        <div class="big-table-box mt-14">
-          <div class="big-table-title">Warna &amp; Gaya Desain UI</div>
-
-          <label class="field-lbl">Pilih Warna</label>
-          <div class="color-swatch-grid" id="colorSwatchGrid">
-            <button type="button" class="swatch-btn active" data-color="hijau" onclick="setColorTheme('hijau', this)">
-              <span class="swatch-dot" style="background:#214e34;"></span>
-              <span>Hijau Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="biru" onclick="setColorTheme('biru', this)">
-              <span class="swatch-dot" style="background:#1d4ed8;"></span>
-              <span>Biru</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="ungu" onclick="setColorTheme('ungu', this)">
-              <span class="swatch-dot" style="background:#6d28d9;"></span>
-              <span>Ungu</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="merah" onclick="setColorTheme('merah', this)">
-              <span class="swatch-dot" style="background:#be123c;"></span>
-              <span>Merah</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="oranye" onclick="setColorTheme('oranye', this)">
-              <span class="swatch-dot" style="background:#c2410c;"></span>
-              <span>Oranye</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="teal" onclick="setColorTheme('teal', this)">
-              <span class="swatch-dot" style="background:#0f766e;"></span>
-              <span>Teal</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="hitam" onclick="setColorTheme('hitam', this)">
-              <span class="swatch-dot" style="background:#18181b;"></span>
-              <span>Hitam</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="putih" onclick="setColorTheme('putih', this)">
-              <span class="swatch-dot swatch-white" style="background:#ffffff;"></span>
-              <span>Putih</span>
-            </button>
-          </div>
-
-          <label class="field-lbl mt-14">Pilih Gaya UI</label>
-          <div class="ui-style-grid" id="uiStyleGrid">
-            <button type="button" class="ui-style-btn active" data-ui="default" onclick="setUiStyle('default', this)">
-              Default
-            </button>
-            <button type="button" class="ui-style-btn" data-ui="glass" onclick="setUiStyle('glass', this)">
-              Glass
-            </button>
-            <button type="button" class="ui-style-btn" data-ui="neumorphism" onclick="setUiStyle('neumorphism', this)">
-              Neumorphism
             </button>
           </div>
         </div>
@@ -420,6 +366,88 @@
           <div class="card-box mt-14">
             <h3>Barang Saya</h3>
             <div id="myUploadedList" class="stack-list mt-10"></div>
+          </div>
+        </div>
+
+        <!-- PENGATURAN WARNA & GAYA UI (DI TAB AKUN) -->
+        <div class="card-box mt-14" id="appearanceCardBox">
+          <h3>Warna &amp; Gaya Desain UI</h3>
+
+          <label class="field-lbl mt-12">Warna Tua / Pekat</label>
+          <div class="color-swatch-grid">
+            <button type="button" class="swatch-btn active" data-color="hijau-tua" onclick="setColorTheme('hijau-tua')">
+              <span class="swatch-dot" style="background:#1b4332;"></span>
+              <span>Hijau Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="biru-tua" onclick="setColorTheme('biru-tua')">
+              <span class="swatch-dot" style="background:#1e3a8a;"></span>
+              <span>Biru Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="ungu-tua" onclick="setColorTheme('ungu-tua')">
+              <span class="swatch-dot" style="background:#5b21b6;"></span>
+              <span>Ungu Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="merah-tua" onclick="setColorTheme('merah-tua')">
+              <span class="swatch-dot" style="background:#9f1239;"></span>
+              <span>Merah Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="oranye-tua" onclick="setColorTheme('oranye-tua')">
+              <span class="swatch-dot" style="background:#9a3412;"></span>
+              <span>Oranye Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="teal-tua" onclick="setColorTheme('teal-tua')">
+              <span class="swatch-dot" style="background:#115e59;"></span>
+              <span>Teal Tua</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="hitam" onclick="setColorTheme('hitam')">
+              <span class="swatch-dot" style="background:#18181b;"></span>
+              <span>Hitam</span>
+            </button>
+          </div>
+
+          <label class="field-lbl mt-14">Warna Muda &amp; Terang</label>
+          <div class="color-swatch-grid">
+            <button type="button" class="swatch-btn" data-color="hijau-muda" onclick="setColorTheme('hijau-muda')">
+              <span class="swatch-dot" style="background:#86efac;"></span>
+              <span>Hijau Muda</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="biru-muda" onclick="setColorTheme('biru-muda')">
+              <span class="swatch-dot" style="background:#93c5fd;"></span>
+              <span>Biru Muda</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="ungu-muda" onclick="setColorTheme('ungu-muda')">
+              <span class="swatch-dot" style="background:#d8b4fe;"></span>
+              <span>Ungu Muda</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="merah-muda" onclick="setColorTheme('merah-muda')">
+              <span class="swatch-dot" style="background:#fda4af;"></span>
+              <span>Merah Muda</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="oranye-muda" onclick="setColorTheme('oranye-muda')">
+              <span class="swatch-dot" style="background:#fdba74;"></span>
+              <span>Oranye Muda</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="teal-muda" onclick="setColorTheme('teal-muda')">
+              <span class="swatch-dot" style="background:#5eead4;"></span>
+              <span>Teal Muda</span>
+            </button>
+            <button type="button" class="swatch-btn" data-color="putih" onclick="setColorTheme('putih')">
+              <span class="swatch-dot swatch-white" style="background:#ffffff;"></span>
+              <span>Putih</span>
+            </button>
+          </div>
+
+          <label class="field-lbl mt-14">Gaya Desain UI</label>
+          <div class="ui-style-grid">
+            <button type="button" class="ui-style-btn active" data-ui="default" onclick="setUiStyle('default')">
+              Default
+            </button>
+            <button type="button" class="ui-style-btn" data-ui="glass" onclick="setUiStyle('glass')">
+              Glass
+            </button>
+            <button type="button" class="ui-style-btn" data-ui="neumorphism" onclick="setUiStyle('neumorphism')">
+              Neumorphism
+            </button>
           </div>
         </div>
       </section>
