@@ -1,5 +1,5 @@
 // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI SINI:
-const APPS_SCRIPT_URL = 'PASTE_WEB_APP_URL_APPS_SCRIPT_ANDA_DI_SINI';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
 const STORAGE_KEY = 'kasir_publik_state_v4';
 const ACCOUNT_KEY = 'kasir_publik_account_v4';
