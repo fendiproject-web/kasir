@@ -1,94 +1,89 @@
 :root {
-  --brand-main: #214e34;
+  --brand-main: #1b4332;
   --brand-accent: #2d6a4f;
   --brand-soft: #eef5f0;
-  --brand-badge: #d9e6dc;
+  --brand-badge: #d8e8de;
   --brand-on-dark: #ffffff;
-  --brand-on-soft: #214e34;
-  --brand-border: #c8dcd0;
+  --brand-on-soft: #1b4332;
+  --brand-border: #c3d9cb;
 
   --bg-app: #f4f7f5;
   --surface: #ffffff;
-  --text-main: #1b2e23;
-  --text-muted: #6c7f74;
+  --text-main: #18271e;
+  --text-muted: #64776c;
   --border-color: #e2ebe5;
   --danger: #d9534f;
-
-  --card-bg: var(--surface);
-  --card-border: 1px solid var(--border-color);
-  --card-shadow: 0 6px 18px rgba(33, 78, 52, 0.07);
-  --card-blur: none;
 
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 12px;
 }
 
-/* ==================== PALET WARNA LENGKAP ==================== */
-body[data-theme="hijau"] {
-  --brand-main: #214e34;
+/* ==================== WARNA TUA / PEKAT ==================== */
+body[data-theme="hijau-tua"] {
+  --brand-main: #1b4332;
   --brand-accent: #2d6a4f;
   --brand-soft: #eef5f0;
-  --brand-badge: #d9e6dc;
+  --brand-badge: #d8e8de;
   --brand-on-dark: #ffffff;
-  --brand-on-soft: #214e34;
-  --brand-border: #c8dcd0;
-  --bg-app: #f4f7f5;
+  --brand-on-soft: #1b4332;
+  --brand-border: #c3d9cb;
+  --bg-app: #f3f7f4;
 }
 
-body[data-theme="biru"] {
-  --brand-main: #1d4ed8;
-  --brand-accent: #2563eb;
+body[data-theme="biru-tua"] {
+  --brand-main: #1e3a8a;
+  --brand-accent: #1d4ed8;
   --brand-soft: #eff6ff;
   --brand-badge: #dbeafe;
   --brand-on-dark: #ffffff;
   --brand-on-soft: #1e3a8a;
   --brand-border: #bfdbfe;
-  --bg-app: #f3f7fc;
+  --bg-app: #f2f6fc;
 }
 
-body[data-theme="ungu"] {
-  --brand-main: #6d28d9;
-  --brand-accent: #7c3aed;
+body[data-theme="ungu-tua"] {
+  --brand-main: #5b21b6;
+  --brand-accent: #6d28d9;
   --brand-soft: #f5f3ff;
   --brand-badge: #ede9fe;
   --brand-on-dark: #ffffff;
   --brand-on-soft: #4c1d95;
   --brand-border: #ddd6fe;
-  --bg-app: #f6f4fc;
+  --bg-app: #f5f3fc;
 }
 
-body[data-theme="merah"] {
-  --brand-main: #be123c;
-  --brand-accent: #e11d48;
+body[data-theme="merah-tua"] {
+  --brand-main: #9f1239;
+  --brand-accent: #be123c;
   --brand-soft: #fff1f2;
   --brand-badge: #ffe4e6;
   --brand-on-dark: #ffffff;
   --brand-on-soft: #881337;
   --brand-border: #fecdd3;
-  --bg-app: #fdf4f5;
+  --bg-app: #fdf3f4;
 }
 
-body[data-theme="oranye"] {
-  --brand-main: #c2410c;
-  --brand-accent: #ea580c;
+body[data-theme="oranye-tua"] {
+  --brand-main: #9a3412;
+  --brand-accent: #c2410c;
   --brand-soft: #fff7ed;
   --brand-badge: #ffedd5;
   --brand-on-dark: #ffffff;
   --brand-on-soft: #7c2d12;
   --brand-border: #fed7aa;
-  --bg-app: #fdf7f2;
+  --bg-app: #fdf6f1;
 }
 
-body[data-theme="teal"] {
-  --brand-main: #0f766e;
-  --brand-accent: #0d9488;
+body[data-theme="teal-tua"] {
+  --brand-main: #115e59;
+  --brand-accent: #0f766e;
   --brand-soft: #f0fdfa;
   --brand-badge: #ccfbf1;
   --brand-on-dark: #ffffff;
   --brand-on-soft: #134e4a;
   --brand-border: #99f6e4;
-  --bg-app: #f3faf9;
+  --bg-app: #f2faf9;
 }
 
 body[data-theme="hitam"] {
@@ -102,7 +97,73 @@ body[data-theme="hitam"] {
   --bg-app: #f4f4f6;
 }
 
-/* Tema Putih: teks & tombol tetap kontras gelap agar tidak putih ketemu putih */
+/* ==================== WARNA MUDA & TERANG ==================== */
+body[data-theme="hijau-muda"] {
+  --brand-main: #86efac;
+  --brand-accent: #bbf7d0;
+  --brand-soft: #f0fdf4;
+  --brand-badge: #dcfce7;
+  --brand-on-dark: #14532d;
+  --brand-on-soft: #166534;
+  --brand-border: #86efac;
+  --bg-app: #f6fdf8;
+}
+
+body[data-theme="biru-muda"] {
+  --brand-main: #93c5fd;
+  --brand-accent: #bfdbfe;
+  --brand-soft: #eff6ff;
+  --brand-badge: #dbeafe;
+  --brand-on-dark: #1e3a8a;
+  --brand-on-soft: #1d4ed8;
+  --brand-border: #93c5fd;
+  --bg-app: #f6faff;
+}
+
+body[data-theme="ungu-muda"] {
+  --brand-main: #d8b4fe;
+  --brand-accent: #e9d5ff;
+  --brand-soft: #faf5ff;
+  --brand-badge: #f3e8ff;
+  --brand-on-dark: #4c1d95;
+  --brand-on-soft: #6b21a8;
+  --brand-border: #d8b4fe;
+  --bg-app: #fbf8ff;
+}
+
+body[data-theme="merah-muda"] {
+  --brand-main: #fda4af;
+  --brand-accent: #fecdd3;
+  --brand-soft: #fff1f2;
+  --brand-badge: #ffe4e6;
+  --brand-on-dark: #881337;
+  --brand-on-soft: #be123c;
+  --brand-border: #fda4af;
+  --bg-app: #fff8f9;
+}
+
+body[data-theme="oranye-muda"] {
+  --brand-main: #fdba74;
+  --brand-accent: #fed7aa;
+  --brand-soft: #fff7ed;
+  --brand-badge: #ffedd5;
+  --brand-on-dark: #7c2d12;
+  --brand-on-soft: #c2410c;
+  --brand-border: #fdba74;
+  --bg-app: #fffaf5;
+}
+
+body[data-theme="teal-muda"] {
+  --brand-main: #5eead4;
+  --brand-accent: #99f6e4;
+  --brand-soft: #f0fdfa;
+  --brand-badge: #ccfbf1;
+  --brand-on-dark: #134e4a;
+  --brand-on-soft: #0f766e;
+  --brand-border: #5eead4;
+  --bg-app: #f5fefd;
+}
+
 body[data-theme="putih"] {
   --brand-main: #ffffff;
   --brand-accent: #f1f5f9;
@@ -118,43 +179,55 @@ body[data-theme="putih"] .app-header {
   border-bottom: 1.5px solid #cbd5e1;
 }
 
-body[data-theme="putih"] .avatar,
-body[data-theme="putih"] .icon-btn,
-body[data-theme="putih"] .header-cart-link {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-body[data-theme="putih"] .store-location-bar {
-  border-top-color: #e2e8f0;
-}
-
 body[data-theme="putih"] .bottom-nav {
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
 }
 
-body[data-theme="putih"] .nav-pill {
-  color: #475569;
-}
-
-body[data-theme="putih"] .nav-pill.active {
-  background: #0f172a;
-  color: #ffffff;
-}
-
 /* ==================== GAYA UI (DEFAULT, GLASS, NEUMORPHISM) ==================== */
+body[data-ui="glass"] {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.24), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.26), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(52, 211, 153, 0.22), transparent 42%),
+    var(--bg-app);
+}
+
+body[data-ui="glass"] .app-header,
+body[data-ui="glass"] .bottom-nav,
 body[data-ui="glass"] .big-table-box,
 body[data-ui="glass"] .card-box,
 body[data-ui="glass"] .product-card,
 body[data-ui="glass"] .rekap-stat,
 body[data-ui="glass"] .dropdown-upload-box,
 body[data-ui="glass"] .modal-box {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.48) !important;
+  backdrop-filter: blur(18px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+body[data-ui="glass"] .app-header,
+body[data-ui="glass"] .bottom-nav {
+  color: var(--brand-on-soft) !important;
+}
+
+body[data-ui="glass"] .nav-pill {
+  color: var(--brand-on-soft) !important;
+}
+
+body[data-ui="glass"] .nav-pill.active {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--brand-on-soft) !important;
+}
+
+body[data-ui="glass"] .sub-table-card,
+body[data-ui="glass"] .swatch-btn,
+body[data-ui="glass"] .ui-style-btn {
+  background: rgba(255, 255, 255, 0.52) !important;
+  backdrop-filter: blur(10px) !important;
+  border-color: rgba(255, 255, 255, 0.8) !important;
 }
 
 body[data-ui="neumorphism"] .big-table-box,
@@ -162,15 +235,24 @@ body[data-ui="neumorphism"] .card-box,
 body[data-ui="neumorphism"] .product-card,
 body[data-ui="neumorphism"] .rekap-stat,
 body[data-ui="neumorphism"] .dropdown-upload-box {
-  background: var(--bg-app);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 7px 7px 16px rgba(15, 23, 42, 0.09), -7px -7px 16px rgba(255, 255, 255, 0.9);
+  background: var(--bg-app) !important;
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  box-shadow: 9px 9px 18px rgba(15, 23, 42, 0.11), -9px -9px 18px rgba(255, 255, 255, 0.92) !important;
 }
 
 body[data-ui="neumorphism"] .sub-table-card,
 body[data-ui="neumorphism"] .swatch-btn,
-body[data-ui="neumorphism"] .ui-style-btn {
-  box-shadow: 4px 4px 10px rgba(15, 23, 42, 0.07), -4px -4px 10px rgba(255, 255, 255, 0.85);
+body[data-ui="neumorphism"] .ui-style-btn,
+body[data-ui="neumorphism"] .btn-primary,
+body[data-ui="neumorphism"] .btn-outline {
+  background: var(--bg-app) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 5px 5px 12px rgba(15, 23, 42, 0.09), -5px -5px 12px rgba(255, 255, 255, 0.88) !important;
+}
+
+body[data-ui="neumorphism"] .swatch-btn.active,
+body[data-ui="neumorphism"] .ui-style-btn.active {
+  box-shadow: inset 4px 4px 9px rgba(15, 23, 42, 0.12), inset -4px -4px 9px rgba(255, 255, 255, 0.85) !important;
 }
 
 * {
@@ -216,8 +298,7 @@ button:active,
 input:focus,
 select:focus {
   outline: none;
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--brand-on-soft);
 }
 
 html,
@@ -278,6 +359,7 @@ body {
   font-size: 15px;
   flex-shrink: 0;
   overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .avatar img {
@@ -309,7 +391,7 @@ body {
   height: 42px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.35);
   color: var(--brand-on-dark);
   font-size: 16px;
   cursor: pointer;
@@ -343,11 +425,11 @@ body {
   font-size: 12px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(15, 23, 42, 0.12);
 }
 
 .header-cart-link {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.35);
   border: none;
   color: var(--brand-on-dark);
   font-size: 12px;
@@ -407,11 +489,11 @@ body {
 
 /* ==================== HOME & WARNA / UI PICKER ==================== */
 .big-table-box {
-  background: var(--card-bg);
+  background: var(--surface);
   border-radius: var(--radius-lg);
   padding: 14px;
-  border: var(--card-border);
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
 .big-table-title {
@@ -586,11 +668,11 @@ body {
 }
 
 .product-card {
-  background: var(--card-bg);
+  background: var(--surface);
   border-radius: var(--radius-md);
   padding: 11px;
-  border: var(--card-border);
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -697,7 +779,7 @@ body {
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   color: var(--brand-on-dark);
   cursor: pointer;
   display: inline-flex;
@@ -722,7 +804,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  box-shadow: var(--card-shadow);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
 .cart-item-info h4 {
@@ -826,11 +908,11 @@ body {
 }
 
 .card-box {
-  background: var(--card-bg);
+  background: var(--surface);
   border-radius: var(--radius-md);
   padding: 15px;
-  border: var(--card-border);
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
 .table-wrap {
@@ -882,12 +964,12 @@ body {
 }
 
 .rekap-stat {
-  background: var(--card-bg);
+  background: var(--surface);
   border-radius: var(--radius-md);
   padding: 14px;
-  border: var(--card-border);
+  border: 1px solid var(--border-color);
   border-left: 4px solid var(--brand-on-soft);
-  box-shadow: var(--card-shadow);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
 .rekap-stat span {
@@ -1044,10 +1126,10 @@ body {
 }
 
 .dropdown-upload-box {
-  background: var(--card-bg);
+  background: var(--surface);
   border-radius: var(--radius-md);
-  border: var(--card-border);
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   overflow: hidden;
 }
 
@@ -1340,7 +1422,7 @@ body {
 }
 
 .close-modal {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   border: none;
   color: var(--brand-on-dark);
   width: 32px;
@@ -1491,7 +1573,7 @@ body {
     transform: none !important;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
-    box-shadow: var(--card-shadow);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
     max-height: calc(100vh - 110px);
   }
 
