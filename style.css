@@ -202,7 +202,6 @@ body[data-ui="glass"] .bottom-nav,
 body[data-ui="glass"] .big-table-box,
 body[data-ui="glass"] .card-box,
 body[data-ui="glass"] .product-card,
-body[data-ui="glass"] .catalog-engraved-stage,
 body[data-ui="glass"] .rekap-kpi-card,
 body[data-ui="glass"] .trx-mini-card,
 body[data-ui="glass"] .trx-item-card,
@@ -248,7 +247,6 @@ body[data-ui="glass"] .cat-dropdown-card {
 body[data-ui="neumorphism"] .big-table-box,
 body[data-ui="neumorphism"] .card-box,
 body[data-ui="neumorphism"] .product-card,
-body[data-ui="neumorphism"] .catalog-engraved-stage,
 body[data-ui="neumorphism"] .rekap-kpi-card,
 body[data-ui="neumorphism"] .trx-mini-card,
 body[data-ui="neumorphism"] .trx-item-card,
@@ -325,8 +323,9 @@ body {
   background-color: var(--bg-app);
   color: var(--text-main);
   min-height: 100vh;
-  padding-bottom: 98px;
-  overflow-x: hidden;
+  padding-bottom: 92px;
+  overflow-x: clip;
+  overscroll-behavior: none;
   font-size: 15px;
   transition: background-color 0.25s ease, color 0.2s ease;
 }
@@ -335,7 +334,8 @@ body {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior: none;
 }
 
 /* ==================== HEADER & ICON STRIP ==================== */
@@ -504,7 +504,8 @@ body {
   padding: 16px 14px;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior: none;
 }
 
 .tab-view {
@@ -512,6 +513,7 @@ body {
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  overscroll-behavior: none;
 }
 
 .tab-view.active {
@@ -590,7 +592,7 @@ body {
   color: var(--brand-on-soft);
 }
 
-/* ==================== KASIR + UKIRAN MOTIF PRODUK ==================== */
+/* ==================== KASIR (TANPA BACKGROUND BLOK DI BELAKANG PRODUK) ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -691,33 +693,6 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-/* Area background katalog produk dengan ukiran geometris & titik */
-.catalog-engraved-stage {
-  position: relative;
-  border-radius: 22px;
-  padding: 12px;
-  border: 1.5px solid var(--brand-border);
-  background-color: var(--brand-soft);
-  background-image:
-    radial-gradient(circle at 12px 12px, color-mix(in srgb, var(--brand-on-soft) 13%, transparent) 1.5px, transparent 1.5px),
-    repeating-linear-gradient(
-      45deg,
-      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 0px,
-      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 1px,
-      transparent 1px,
-      transparent 14px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 0px,
-      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 1px,
-      transparent 1px,
-      transparent 14px
-    );
-  background-size: 24px 24px, 20px 20px, 20px 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 22px rgba(15, 23, 42, 0.06);
 }
 
 .product-grid-2col {
@@ -1813,7 +1788,7 @@ body {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .auth-shell-card {
@@ -2651,6 +2626,7 @@ body {
   overflow: hidden;
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-box.modal-sm {
