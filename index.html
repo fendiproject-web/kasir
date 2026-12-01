@@ -31,7 +31,7 @@
       </div>
 
       <div class="store-location-bar">
-        <span><i class="fa-solid fa-store"></i> Katalog: <strong>Semua &amp; Makanan</strong></span>
+        <span><i class="fa-solid fa-store"></i> Katalog: <strong>Semua, Makanan, Jajan &amp; Minuman</strong></span>
         <button type="button" class="header-cart-link" onclick="toggleCartDrawer()" id="headerCartTotalText">
           Keranjang: Rp 0
         </button>
@@ -53,9 +53,21 @@
               <i class="fa-solid fa-utensils"></i>
               <span>Makanan</span>
             </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Jajan')">
+              <i class="fa-solid fa-cookie-bite"></i>
+              <span>Jajan</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Minuman')">
+              <i class="fa-solid fa-mug-hot"></i>
+              <span>Minuman</span>
+            </button>
             <button type="button" class="sub-table-card" onclick="switchTab('transaksi')">
               <i class="fa-solid fa-receipt"></i>
               <span>Transaksi</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="switchTab('rekap')">
+              <i class="fa-solid fa-chart-column"></i>
+              <span>Rekap</span>
             </button>
           </div>
         </div>
@@ -63,18 +75,18 @@
         <div class="big-table-box mt-14">
           <div class="big-table-title">Kanal &amp; Lainnya</div>
           <div class="three-sub-grid small-cards">
-            <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('TikTok')">
+            <a class="sub-table-card mini-card" href="https://tiktok.com/@fenditiktok__" target="_blank" rel="noopener noreferrer">
               <i class="fa-brands fa-tiktok"></i>
               <span>TikTok</span>
-            </button>
-            <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('WhatsApp')">
+            </a>
+            <a class="sub-table-card mini-card" href="https://wa.me/6285854325988" target="_blank" rel="noopener noreferrer">
               <i class="fa-brands fa-whatsapp"></i>
               <span>WhatsApp</span>
-            </button>
-            <button type="button" class="sub-table-card mini-card" onclick="handleKanalKosong('Donasi')">
+            </a>
+            <a class="sub-table-card mini-card" href="https://saweria.co/fendimadura" target="_blank" rel="noopener noreferrer">
               <i class="fa-solid fa-hand-holding-heart"></i>
               <span>Donasi</span>
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -84,12 +96,18 @@
         <div class="kasir-layout">
           <div class="kasir-catalog">
             <div class="filter-bar-row">
-              <div class="two-filter-tabs">
+              <div class="category-filter-scroll" id="categoryFilterScroll">
                 <button type="button" class="filter-chip active" id="filterBtnSemua" onclick="setKasirFilter('Semua')">
                   Semua
                 </button>
                 <button type="button" class="filter-chip" id="filterBtnMakanan" onclick="setKasirFilter('Makanan')">
                   Makanan
+                </button>
+                <button type="button" class="filter-chip" id="filterBtnJajan" onclick="setKasirFilter('Jajan')">
+                  Jajan
+                </button>
+                <button type="button" class="filter-chip" id="filterBtnMinuman" onclick="setKasirFilter('Minuman')">
+                  Minuman
                 </button>
               </div>
               <button type="button" class="btn-add-mini" onclick="syncProductsFromSheet()">
@@ -188,7 +206,10 @@
         <div class="section-top">
           <h2>Rekap Hasil</h2>
           <div class="rekap-switch">
-            <button type="button" class="rekap-tab active" id="rekapBtnMingguan" onclick="setRekapMode('mingguan')">
+            <button type="button" class="rekap-tab active" id="rekapBtnHarian" onclick="setRekapMode('harian')">
+              Harian
+            </button>
+            <button type="button" class="rekap-tab" id="rekapBtnMingguan" onclick="setRekapMode('mingguan')">
               Mingguan
             </button>
             <button type="button" class="rekap-tab" id="rekapBtnBulanan" onclick="setRekapMode('bulanan')">
@@ -199,7 +220,7 @@
 
         <div class="rekap-grid-2">
           <div class="rekap-stat">
-            <span>Total Omzet (<span id="rekapPeriodeLabel">Mingguan</span>)</span>
+            <span>Total Omzet (<span id="rekapPeriodeLabel">Harian</span>)</span>
             <strong id="rekapOmzet">Rp 0</strong>
           </div>
           <div class="rekap-stat">
@@ -405,6 +426,8 @@
                     <label>Kategori</label>
                     <select id="upProdCategory">
                       <option value="Makanan">Makanan</option>
+                      <option value="Jajan">Jajan</option>
+                      <option value="Minuman">Minuman</option>
                       <option value="Semua">Semua</option>
                     </select>
                   </div>
@@ -544,28 +567,31 @@
       </section>
     </main>
 
-    <!-- TAB BAR BAWAH -->
-    <nav class="bottom-nav">
-      <button type="button" class="nav-pill active" data-tab="home" onclick="switchTab('home')">
-        <i class="fa-solid fa-house"></i>
-        <span>Home</span>
-      </button>
-      <button type="button" class="nav-pill" data-tab="kasir" onclick="switchTab('kasir')">
-        <i class="fa-solid fa-cash-register"></i>
-        <span>Kasir</span>
-      </button>
-      <button type="button" class="nav-pill" data-tab="transaksi" onclick="switchTab('transaksi')">
-        <i class="fa-solid fa-receipt"></i>
-        <span>Transaksi</span>
-      </button>
-      <button type="button" class="nav-pill" data-tab="rekap" onclick="switchTab('rekap')">
-        <i class="fa-solid fa-chart-column"></i>
-        <span>Rekap</span>
-      </button>
-      <button type="button" class="nav-pill" data-tab="akun" onclick="switchTab('akun')">
-        <i class="fa-solid fa-user"></i>
-        <span>Akun</span>
-      </button>
+    <!-- TAB BAR BAWAH (BISA DIGESER + ANIMASI SLIDING PILL) -->
+    <nav class="bottom-nav" id="bottomNav">
+      <div class="bottom-nav-track" id="bottomNavTrack">
+        <span class="nav-active-glider" id="navActiveGlider"></span>
+        <button type="button" class="nav-pill active" data-tab="home" onclick="switchTab('home')">
+          <i class="fa-solid fa-house"></i>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-pill" data-tab="kasir" onclick="switchTab('kasir')">
+          <i class="fa-solid fa-cash-register"></i>
+          <span>Kasir</span>
+        </button>
+        <button type="button" class="nav-pill" data-tab="transaksi" onclick="switchTab('transaksi')">
+          <i class="fa-solid fa-receipt"></i>
+          <span>Transaksi</span>
+        </button>
+        <button type="button" class="nav-pill" data-tab="rekap" onclick="switchTab('rekap')">
+          <i class="fa-solid fa-chart-column"></i>
+          <span>Rekap</span>
+        </button>
+        <button type="button" class="nav-pill" data-tab="akun" onclick="switchTab('akun')">
+          <i class="fa-solid fa-user"></i>
+          <span>Akun</span>
+        </button>
+      </div>
     </nav>
   </div>
 
@@ -645,6 +671,8 @@
               <label>Kategori</label>
               <select id="editProdCategory">
                 <option value="Makanan">Makanan</option>
+                <option value="Jajan">Jajan</option>
+                <option value="Minuman">Minuman</option>
                 <option value="Semua">Semua</option>
               </select>
             </div>
