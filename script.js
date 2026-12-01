@@ -133,6 +133,13 @@ function formatRp(num) {
   return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
 }
 
+function formatDashedPhone(rawPhone) {
+  const cleaned = String(rawPhone || '').replace(/[^0-9]/g, '');
+  if (!cleaned) return '';
+  const chunks = cleaned.match(/.{1,4}/g);
+  return chunks ? chunks.join('-') : cleaned;
+}
+
 function showToast(msg) {
   const wrap = document.getElementById('toastContainer');
   if (!wrap) return;
@@ -335,6 +342,12 @@ function stopCameraBarcodeDetection() {
 function closeBarcodeScannerModal() {
   stopCameraBarcodeDetection();
   closeModal('barcodeScannerModal');
+  if (activeTabName === 'akun') {
+    requestAnimationFrame(() => {
+      renderAccountUI();
+      updateNavGlider();
+    });
+  }
 }
 
 function submitManualBarcode() {
@@ -367,6 +380,13 @@ function handleDetectedBarcode(code) {
     const editInput = document.getElementById('editProdBarcode');
     if (editInput) editInput.value = code;
     showToast(`Barcode terisi: ${code}`);
+  }
+
+  if (activeTabName === 'akun') {
+    requestAnimationFrame(() => {
+      renderAccountUI();
+      updateNavGlider();
+    });
   }
 }
 
@@ -549,7 +569,7 @@ function renderCart() {
   updateCartSummary();
 }
 
-// ==================== CHECKOUT & STRUK MINI 58MM ====================
+// ==================== CHECKOUT & STRUK TERMAL 58MM ====================
 function openCheckoutModal() {
   if (!cart.length) {
     showToast('Keranjang masih kosong');
@@ -635,7 +655,7 @@ function bukaStruk(trxId) {
   if (!trx) return;
 
   const storeName = currentUser?.storeName || 'TOKO KASIR';
-  const storeWa = currentUser?.wa ? `WA: ${currentUser.wa}` : '';
+  const dashedPhone = formatDashedPhone(currentUser?.wa || '');
 
   const rows = trx.items.map(i => `
     <div class="mp-item-title">${i.name}</div>
@@ -659,7 +679,6 @@ function bukaStruk(trxId) {
   document.getElementById('receiptContent').innerHTML = `
     <div class="mp-center">
       <div class="mp-title">${storeName}</div>
-      ${storeWa ? `<div class="mp-meta">${storeWa}</div>` : ''}
     </div>
     <div class="mp-line"></div>
     <div class="mp-row">
@@ -695,7 +714,8 @@ function bukaStruk(trxId) {
     </div>
     ${cashLines}
     <div class="mp-line"></div>
-    <div class="mp-foot">Terima kasih</div>
+    <div class="mp-foot">Terima kasih udah membeli di ${storeName}, dan kapan saja saya siap melayani.</div>
+    ${dashedPhone ? `<div class="mp-phone">${dashedPhone}</div>` : ''}
   `;
   openModal('receiptModal');
 }
@@ -704,7 +724,7 @@ function printMiniReceipt() {
   const slipEl = document.getElementById('receiptContent');
   if (!slipEl) return;
 
-  const printWin = window.open('', '_blank', 'width=320,height=520');
+  const printWin = window.open('', '_blank', 'width=260,height=520');
   if (!printWin) {
     window.print();
     return;
@@ -716,7 +736,7 @@ function printMiniReceipt() {
     <html lang="id">
     <head>
       <meta charset="UTF-8" />
-      <title>Struk Mini 58mm</title>
+      <title>Struk Termal 58mm</title>
       <style>
         @page { size: 58mm auto; margin: 0; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -725,18 +745,18 @@ function printMiniReceipt() {
           background: #ffffff;
           color: #111827;
           font-family: 'Courier New', Courier, monospace;
-          font-size: 10px;
+          font-size: 9.5px;
           line-height: 1.35;
-          padding: 4mm 3mm;
+          padding: 3mm 4mm;
         }
         .mp-center { text-align: center; }
-        .mp-title { font-size: 12px; font-weight: 800; text-transform: uppercase; }
-        .mp-meta { font-size: 9px; color: #374151; }
+        .mp-title { font-size: 11px; font-weight: 800; text-transform: uppercase; }
         .mp-line { border-top: 1px dashed #6b7280; margin: 5px 0; }
-        .mp-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; font-size: 9.5px; }
-        .mp-item-title { font-weight: 700; font-size: 10px; margin-top: 3px; word-break: break-word; }
-        .mp-total-row { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; margin: 3px 0; }
-        .mp-foot { text-align: center; font-size: 9px; color: #374151; margin-top: 3px; }
+        .mp-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; font-size: 9px; }
+        .mp-item-title { font-weight: 700; font-size: 9.5px; margin-top: 3px; word-break: break-word; }
+        .mp-total-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin: 3px 0; }
+        .mp-foot { text-align: center; font-size: 8.5px; color: #262e3a; margin-top: 4px; line-height: 1.38; }
+        .mp-phone { text-align: center; font-size: 9.5px; font-weight: 800; color: #111827; margin-top: 3px; letter-spacing: 0.3px; }
       </style>
     </head>
     <body>
