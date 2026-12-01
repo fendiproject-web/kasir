@@ -329,7 +329,7 @@ body {
   margin: 0 auto;
 }
 
-/* ==================== HEADER ==================== */
+/* ==================== HEADER & ICON STRIP ==================== */
 .app-header {
   background: linear-gradient(145deg, var(--brand-main), var(--brand-accent));
   color: var(--brand-on-dark);
@@ -440,6 +440,31 @@ body {
   gap: 8px;
 }
 
+.header-icon-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.header-quick-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.28);
+  color: var(--brand-on-dark);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.header-quick-icon:active {
+  transform: scale(0.92);
+}
+
 .header-cart-link {
   background: rgba(255, 255, 255, 0.35);
   border: none;
@@ -536,11 +561,16 @@ body {
   color: var(--brand-on-soft);
 }
 
-/* ==================== KASIR RAPI + SCAN BARCODE ==================== */
+/* ==================== KASIR RAPI + GESER MULUS ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
+}
+
+.kasir-catalog {
+  min-width: 0;
+  width: 100%;
 }
 
 .kasir-toolbar {
@@ -554,6 +584,8 @@ body {
   border-radius: 18px;
   border: 1px solid var(--border-color);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  width: 100%;
+  max-width: 100%;
 }
 
 .category-filter-scroll {
@@ -561,9 +593,12 @@ body {
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  padding: 2px 0;
 }
 
 .category-filter-scroll::-webkit-scrollbar {
@@ -610,6 +645,7 @@ body {
   align-items: center;
   gap: 5px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-add-mini {
