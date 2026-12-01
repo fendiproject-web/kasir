@@ -220,10 +220,13 @@
         </div>
       </section>
 
-      <!-- ==================== 4. REKAP ==================== -->
+      <!-- ==================== 4. REKAP MODERN & RAPI ==================== -->
       <section id="tab-rekap" class="tab-view">
-        <div class="section-top">
-          <h2>Rekap Hasil</h2>
+        <div class="rekap-hero-bar">
+          <div class="rekap-hero-text">
+            <span class="rekap-kicker">Laporan Performa Toko</span>
+            <h2>Rekap Hasil</h2>
+          </div>
           <div class="rekap-switch">
             <button type="button" class="rekap-tab active" id="rekapBtnHarian" onclick="setRekapMode('harian')">
               Harian
@@ -237,28 +240,49 @@
           </div>
         </div>
 
-        <div class="rekap-grid-2">
-          <div class="rekap-stat">
-            <span>Total Omzet (<span id="rekapPeriodeLabel">Harian</span>)</span>
-            <strong id="rekapOmzet">Rp 0</strong>
+        <div class="rekap-featured-banner mt-12">
+          <div class="rekap-featured-top">
+            <span class="rekap-featured-label">Total Omzet (<span id="rekapPeriodeLabel">Harian</span>)</span>
+            <span class="rekap-period-chip" id="rekapPeriodeChip">Hari Ini</span>
           </div>
-          <div class="rekap-stat">
-            <span>Laba Bersih</span>
-            <strong id="rekapLaba">Rp 0</strong>
-          </div>
-          <div class="rekap-stat">
-            <span>Jumlah Transaksi</span>
-            <strong id="rekapJumlahTrx">0</strong>
-          </div>
-          <div class="rekap-stat">
-            <span>Piutang / Belum Lunas</span>
-            <strong id="rekapPiutang">Rp 0</strong>
+          <strong class="rekap-featured-amount" id="rekapOmzet">Rp 0</strong>
+          <div class="rekap-featured-sub">
+            <span><i class="fa-solid fa-coins"></i> Laba Bersih: <strong id="rekapLaba">Rp 0</strong></span>
+            <span><i class="fa-solid fa-receipt"></i> <strong id="rekapJumlahTrx">0</strong> Transaksi</span>
           </div>
         </div>
 
-        <div class="card-box mt-14">
-          <h3>Ringkasan Metode Pembayaran</h3>
-          <div id="rekapMetodeList" class="stack-list mt-10"></div>
+        <div class="rekap-kpi-grid mt-12">
+          <div class="rekap-kpi-card">
+            <div class="rekap-kpi-icon icon-profit">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+            </div>
+            <div class="rekap-kpi-info">
+              <span>Rata-Rata / Trx</span>
+              <strong id="rekapRataTrx">Rp 0</strong>
+            </div>
+          </div>
+
+          <div class="rekap-kpi-card">
+            <div class="rekap-kpi-icon icon-debt">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <div class="rekap-kpi-info">
+              <span>Piutang Aktif</span>
+              <strong id="rekapPiutang">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-box mt-14 rekap-method-card">
+          <div class="card-section-head">
+            <div class="card-head-title">
+              <i class="fa-solid fa-wallet"></i>
+              <h3>Ringkasan Metode Pembayaran</h3>
+            </div>
+            <span class="badge-pill" id="rekapMetodeCount">0 Metode</span>
+          </div>
+          <div id="rekapMetodeList" class="rekap-method-list mt-12"></div>
         </div>
       </section>
 
@@ -812,19 +836,19 @@
     </div>
   </div>
 
-  <!-- MODAL STRUK KASIR RAPI (1 LEMBAR KERTAS STRUK) -->
+  <!-- MODAL STRUK PRINTER MINI (58MM THERMAL RECEIPT) -->
   <div class="modal-backdrop" id="receiptModal">
     <div class="modal-box modal-sm receipt-modal-box">
       <div class="modal-header no-print">
-        <h3>Struk Kasir</h3>
+        <h3>Struk Mini 58mm</h3>
         <button type="button" class="close-modal" onclick="closeModal('receiptModal')">&times;</button>
       </div>
       <div class="modal-body receipt-modal-body">
-        <div class="thermal-receipt-paper" id="receiptContent"></div>
+        <div class="mini-printer-slip" id="receiptContent"></div>
       </div>
       <div class="modal-footer no-print">
-        <button type="button" class="btn-primary w-100" onclick="window.print()">
-          <i class="fa-solid fa-print"></i> Cetak Struk
+        <button type="button" class="btn-primary w-100" onclick="printMiniReceipt()">
+          <i class="fa-solid fa-print"></i> Cetak Struk Mini
         </button>
       </div>
     </div>
