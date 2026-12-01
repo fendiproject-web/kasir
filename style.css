@@ -184,6 +184,10 @@ body[data-theme="putih"] .bottom-nav {
   border: 1.5px solid #cbd5e1;
 }
 
+body[data-theme="putih"] .nav-active-glider {
+  background: #e2e8f0;
+}
+
 /* ==================== GAYA UI (DEFAULT, GLASS, NEUMORPHISM) ==================== */
 body[data-ui="glass"] {
   background:
@@ -221,6 +225,10 @@ body[data-ui="glass"] .nav-pill {
 
 body[data-ui="glass"] .nav-pill.active {
   color: #0f172a !important;
+}
+
+body[data-ui="glass"] .nav-active-glider {
+  background: rgba(255, 255, 255, 0.9) !important;
 }
 
 body[data-ui="glass"] .sub-table-card,
@@ -455,12 +463,12 @@ body {
 
 .tab-view.active {
   display: block;
-  animation: tabSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tabFadeLift 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes tabSlideIn {
-  from { opacity: 0; transform: translateY(8px) scale(0.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes tabFadeLift {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ==================== HOME ==================== */
@@ -1393,7 +1401,7 @@ body {
 
 .dropdown-content.open {
   display: block;
-  animation: tabSlideIn 0.22s ease;
+  animation: tabFadeLift 0.2s ease;
 }
 
 .file-input-hidden {
@@ -1535,7 +1543,7 @@ body {
   gap: 6px;
 }
 
-/* ==================== TAB BAR BAWAH (BISA DIGESER + ANIMASI SLIDING) ==================== */
+/* ==================== TAB BAR BAWAH TETAP + KOTAK SLIDING ANIMASI ==================== */
 .bottom-nav {
   position: fixed;
   bottom: 10px;
@@ -1548,23 +1556,15 @@ body {
   border-radius: 999px;
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
   z-index: 950;
-  overflow: hidden;
 }
 
-.bottom-nav-track {
+.bottom-nav-inner {
   position: relative;
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.bottom-nav-track::-webkit-scrollbar {
-  display: none;
+  width: 100%;
+  gap: 2px;
 }
 
 .nav-active-glider {
@@ -1574,8 +1574,8 @@ body {
   height: 100%;
   background: #ffffff;
   border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  transition: transform 0.34s cubic-bezier(0.34, 1.32, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.32, 0.64, 1);
   pointer-events: none;
   z-index: 1;
 }
@@ -1583,13 +1583,13 @@ body {
 .nav-pill {
   position: relative;
   z-index: 2;
-  flex: 0 0 auto;
-  min-width: 78px;
+  flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--brand-on-dark);
-  opacity: 0.8;
-  padding: 8px 12px;
+  opacity: 0.82;
+  padding: 8px 4px;
   border-radius: 999px;
   display: inline-flex;
   flex-direction: column;
@@ -1599,16 +1599,16 @@ body {
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.22s ease, opacity 0.22s ease, transform 0.16s ease;
+  transition: color 0.2s ease, opacity 0.2s ease, transform 0.16s ease;
 }
 
 .nav-pill:active {
-  transform: scale(0.94);
+  transform: scale(0.93);
 }
 
 .nav-pill i {
   font-size: 15px;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.26s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .nav-pill span {
@@ -1622,7 +1622,7 @@ body {
 }
 
 .nav-pill.active i {
-  transform: translateY(-1px) scale(1.08);
+  transform: translateY(-1px) scale(1.1);
 }
 
 /* ==================== BUTTONS, FORMS, MODALS ==================== */
@@ -1856,13 +1856,7 @@ body {
 .w-100 { width: 100%; }
 
 @media (min-width: 768px) {
-  .bottom-nav-track {
-    justify-content: space-between;
-  }
-
   .nav-pill {
-    flex: 1;
-    min-width: 0;
     flex-direction: row;
     gap: 6px;
     font-size: 12px;
