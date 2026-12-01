@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v11';
-const ACCOUNT_KEY = 'kasir_publik_account_v11';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v11';
+const STORAGE_KEY = 'kasir_publik_state_v12';
+const ACCOUNT_KEY = 'kasir_publik_account_v12';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v12';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -17,6 +17,12 @@ let uploadSquareBase64 = '';
 let editProfileSquareBase64 = '';
 let editProductSquareBase64 = '';
 let removeAvatarFlag = false;
+
+// Scanner state
+let scannerTargetMode = 'kasir'; // 'kasir' | 'upload' | 'editProduct'
+let scannerStream = null;
+let scannerAnimId = null;
+let scannerActive = false;
 
 function loadState() {
   try {
@@ -224,6 +230,136 @@ function closeModal(id) {
   if (m) m.classList.remove('open');
 }
 
+// ==================== BARCODE SCANNER (KAMERA + MANUAL) ====================
+async function openBarcodeScanner(targetMode) {
+  scannerTargetMode = targetMode;
+  const titleEl = document.getElementById('scannerModalTitle');
+  const statusEl = document.getElementById('scannerStatusText');
+  const manualInput = document.getElementById('manualBarcodeInput');
+
+  if (manualInput) manualInput.value = '';
+  if (titleEl) {
+    titleEl.textContent = targetMode === 'kasir'
+      ? 'Scan Barcode Kasir'
+      : 'Scan Barcode Barang';
+  }
+  if (statusEl) {
+    statusEl.textContent = 'Menyiapkan kamera...';
+  }
+
+  openModal('barcodeScannerModal');
+  await startCameraBarcodeDetection();
+}
+
+async function startCameraBarcodeDetection() {
+  stopCameraBarcodeDetection();
+  scannerActive = true;
+
+  const videoEl = document.getElementById('barcodeVideo');
+  const statusEl = document.getElementById('scannerStatusText');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (statusEl) statusEl.textContent = 'Kamera tidak tersedia di perangkat ini. Masukkan kode barcode secara manual.';
+    return;
+  }
+
+  try {
+    scannerStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    if (videoEl) {
+      videoEl.srcObject = scannerStream;
+      await videoEl.play();
+    }
+
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector({
+        formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code']
+      });
+      if (statusEl) statusEl.textContent = 'Arahkan barcode ke bingkai hijau...';
+
+      const scanFrame = async () => {
+        if (!scannerActive || !videoEl || videoEl.readyState < 2) {
+          if (scannerActive) scannerAnimId = requestAnimationFrame(scanFrame);
+          return;
+        }
+        try {
+          const codes = await detector.detect(videoEl);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            const rawCode = String(codes[0].rawValue).trim();
+            handleDetectedBarcode(rawCode);
+            return;
+          }
+        } catch (e) {}
+        if (scannerActive) scannerAnimId = requestAnimationFrame(scanFrame);
+      };
+
+      scannerAnimId = requestAnimationFrame(scanFrame);
+    } else {
+      if (statusEl) {
+        statusEl.textContent = 'Scanner otomatis tidak didukung browser ini. Ketik atau scan kode barcode di kolom bawah.';
+      }
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = 'Izin kamera ditolak/tidak aktif. Kamu tetap bisa isi atau scan barcode manual di bawah.';
+    }
+  }
+}
+
+function stopCameraBarcodeDetection() {
+  scannerActive = false;
+  if (scannerAnimId) {
+    cancelAnimationFrame(scannerAnimId);
+    scannerAnimId = null;
+  }
+  if (scannerStream) {
+    scannerStream.getTracks().forEach(t => t.stop());
+    scannerStream = null;
+  }
+  const videoEl = document.getElementById('barcodeVideo');
+  if (videoEl) videoEl.srcObject = null;
+}
+
+function closeBarcodeScannerModal() {
+  stopCameraBarcodeDetection();
+  closeModal('barcodeScannerModal');
+}
+
+function submitManualBarcode() {
+  const val = String(document.getElementById('manualBarcodeInput')?.value || '').trim();
+  if (!val) {
+    showToast('Masukkan nomor barcode dulu');
+    return;
+  }
+  handleDetectedBarcode(val);
+}
+
+function handleDetectedBarcode(code) {
+  closeBarcodeScannerModal();
+
+  if (scannerTargetMode === 'kasir') {
+    const matched = state.items.find(
+      item => String(item.barcode || '').trim().toLowerCase() === code.toLowerCase()
+    );
+    if (matched) {
+      addToCart(matched.id);
+      showToast(`Ditemukan: ${matched.name}`);
+    } else {
+      showToast(`Barcode ${code} tidak ditemukan`);
+    }
+  } else if (scannerTargetMode === 'upload') {
+    const upInput = document.getElementById('upProdBarcode');
+    if (upInput) upInput.value = code;
+    showToast(`Barcode terisi: ${code}`);
+  } else if (scannerTargetMode === 'editProduct') {
+    const editInput = document.getElementById('editProdBarcode');
+    if (editInput) editInput.value = code;
+    showToast(`Barcode terisi: ${code}`);
+  }
+}
+
 // ==================== SINKRONISASI DATA ====================
 async function syncProductsFromSheet() {
   try {
@@ -304,10 +440,13 @@ function renderKasirProducts() {
               ? `<img src="${imgUrl}" alt="${item.name}" loading="lazy" />`
               : `<i class="fa-solid fa-image"></i>`}
           </div>
+          <div class="prod-meta-row">
+            <span class="prod-cat">${item.category}</span>
+            ${item.barcode ? `<span class="prod-barcode-tag"><i class="fa-solid fa-barcode"></i> ${item.barcode}</span>` : ''}
+          </div>
           <div class="prod-title">${item.name}</div>
-          <div class="prod-cat">${item.category}</div>
         </div>
-        <div class="prod-bottom">
+        <div class="prod-bottom mt-10">
           <span class="prod-price">${formatRp(item.price)}</span>
           <button type="button" class="btn-add-circle" onclick="addToCart('${item.id}')">
             <i class="fa-solid fa-plus"></i>
@@ -586,7 +725,7 @@ async function handleRegister(e) {
 
   const btn = document.getElementById('btnRegisterSubmit');
   btn.disabled = true;
-  btn.textContent = 'Memeriksa & Menyimpan...';
+  btn.textContent = 'Membuat Akun & Folder...';
 
   try {
     const res = await fetch(APPS_SCRIPT_URL, {
@@ -607,7 +746,7 @@ async function handleRegister(e) {
 
     if (data.status === 'success') {
       saveAccount({ ...data.account, _password: password });
-      showToast('Akun berhasil dibuat & sesi disimpan!');
+      showToast(`Akun dibuat & folder ${username} siap di Drive!`);
     } else {
       showToast(data.message || 'Username sudah digunakan!');
     }
@@ -677,10 +816,12 @@ function renderAccountUI() {
 
   const totalProdEl = document.getElementById('profTotalProducts');
   const totalTrxEl = document.getElementById('profTotalTrx');
+  const folderEl = document.getElementById('profFolderName');
   const countBadgeEl = document.getElementById('myProdCountBadge');
 
   if (totalProdEl) totalProdEl.textContent = myItems.length;
   if (totalTrxEl) totalTrxEl.textContent = state.transactions.length;
+  if (folderEl) folderEl.textContent = currentUser.username;
   if (countBadgeEl) countBadgeEl.textContent = `${myItems.length} Barang`;
 
   const myListBox = document.getElementById('myUploadedList');
@@ -696,7 +837,7 @@ function renderAccountUI() {
             ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" />` : ''}
             <div style="min-width:0;">
               <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</strong>
-              <div style="font-size:11px;color:var(--text-muted);">${formatRp(item.price)} • ${item.category}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${formatRp(item.price)} • ${item.category}${item.barcode ? ` • ${item.barcode}` : ''}</div>
             </div>
           </div>
           <div class="item-action-group">
@@ -878,6 +1019,7 @@ async function handleUploadProduct(e) {
   const name = document.getElementById('upProdName').value.trim();
   const price = Number(document.getElementById('upProdPrice').value) || 0;
   const category = document.getElementById('upProdCategory').value;
+  const barcode = document.getElementById('upProdBarcode').value.trim();
 
   const btn = document.getElementById('btnUploadSubmit');
   btn.disabled = true;
@@ -893,6 +1035,7 @@ async function handleUploadProduct(e) {
         name,
         price,
         category,
+        barcode,
         imageBase64: uploadSquareBase64
       })
     });
@@ -936,6 +1079,7 @@ function openEditProductModal(prodId) {
   document.getElementById('editProdName').value = item.name;
   document.getElementById('editProdPrice').value = item.price;
   document.getElementById('editProdCategory').value = item.category || 'Makanan';
+  document.getElementById('editProdBarcode').value = item.barcode || '';
 
   const wrap = document.getElementById('editProdPreviewWrap');
   const img = document.getElementById('editProdPreviewImg');
@@ -956,6 +1100,7 @@ async function handleSaveEditedProduct(e) {
   const name = document.getElementById('editProdName').value.trim();
   const price = Number(document.getElementById('editProdPrice').value) || 0;
   const category = document.getElementById('editProdCategory').value;
+  const barcode = document.getElementById('editProdBarcode').value.trim();
 
   const btn = document.getElementById('btnSaveEditedProd');
   btn.disabled = true;
@@ -970,6 +1115,7 @@ async function handleSaveEditedProduct(e) {
         name,
         price,
         category,
+        barcode,
         imageBase64: editProductSquareBase64
       })
     });
