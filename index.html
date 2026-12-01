@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kasir &amp; Toko</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -104,7 +104,7 @@
         </div>
       </section>
 
-      <!-- ==================== 2. KASIR (TANPA BACKGROUND BLOK DI BELAKANG PRODUK) ==================== -->
+      <!-- ==================== 2. KASIR ==================== -->
       <section id="tab-kasir" class="tab-view">
         <div class="kasir-layout">
           <div class="kasir-catalog">
@@ -143,7 +143,7 @@
                 <i class="fa-solid fa-chevron-left"></i>
               </button>
               <h2>Keranjang Kasir</h2>
-              <button type="button" class="clear-cart-btn" onclick="clearCart()" title="Kosongkan">
+              <button type="button" class="clear-cart-btn" onclick="confirmClearCart()" title="Kosongkan">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
@@ -386,7 +386,7 @@
                   <label>Nomor WA</label>
                   <div class="input-icon-wrap">
                     <i class="fa-brands fa-whatsapp"></i>
-                    <input type="tel" id="regWa" placeholder="087800000000" required />
+                    <input type="tel" id="regWa" value="0" placeholder="087800000000" required />
                   </div>
                 </div>
               </div>
@@ -722,6 +722,27 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- MODAL KONFIRMASI MODERN & ANGGUN (PENGGANTI DIALOG BROWSER) -->
+  <div class="modal-backdrop" id="confirmDialogModal">
+    <div class="modal-box confirm-dialog-box">
+      <div class="confirm-dialog-body">
+        <div class="confirm-icon-badge" id="confirmDialogIcon">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 class="confirm-dialog-title" id="confirmDialogTitle">Konfirmasi</h3>
+        <p class="confirm-dialog-desc" id="confirmDialogMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+        <div class="confirm-dialog-actions">
+          <button type="button" class="btn-outline confirm-btn-cancel" id="btnConfirmCancel" onclick="closeConfirmDialog()">
+            Batal
+          </button>
+          <button type="button" class="confirm-btn-danger" id="btnConfirmProceed">
+            <i class="fa-solid fa-trash-can"></i> Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL SCAN BARCODE (KASIR & UPLOAD/EDIT) -->
