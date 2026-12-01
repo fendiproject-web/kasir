@@ -1,7 +1,7 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v21';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v21';
+const STORAGE_KEY = 'kasir_publik_state_v22';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v22';
 const ACCOUNT_KEY = 'kasir_publik_account_v19';
 const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
@@ -11,7 +11,7 @@ const MONTH_NAMES_ID = [
 ];
 
 let state = loadState();
-let currentUser = loadAccount();
+let currentUser = normalizeUserAccount(loadAccount());
 let appearance = loadAppearance();
 let activeTabName = 'home';
 let cart = [];
@@ -42,6 +42,63 @@ let scannerTargetMode = 'kasir';
 let scannerStream = null;
 let scannerAnimId = null;
 let scannerActive = false;
+
+// ==================== NORMALISASI NOMOR WA (SELALU DIAWALI 0) ====================
+function normalizeWaLeadingZero(rawPhone) {
+  let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+  if (!digits) return '085788074348';
+  if (digits.startsWith('62')) {
+    digits = '0' + digits.slice(2);
+  } else if (!digits.startsWith('0')) {
+    digits = '0' + digits;
+  }
+  digits = digits.replace(/^0+/, '0');
+  return digits.length >= 2 ? digits : '085788074348';
+}
+
+function formatDashedPhone(rawPhone) {
+  const normalized = normalizeWaLeadingZero(rawPhone);
+  const chunks = normalized.match(/.{1,4}/g);
+  return chunks ? chunks.join('-') : normalized;
+}
+
+function attachLeadingZeroWaInputs() {
+  ['regWa', 'editProfWa'].forEach(id => {
+    const input = document.getElementById(id);
+    if (!input) return;
+
+    const ensureZero = () => {
+      let digits = String(input.value || '').replace(/[^0-9]/g, '');
+      if (!digits) {
+        input.value = '0';
+        return;
+      }
+      if (digits.startsWith('62')) {
+        digits = '0' + digits.slice(2);
+      } else if (!digits.startsWith('0')) {
+        digits = '0' + digits;
+      }
+      digits = digits.replace(/^0+/, '0');
+      input.value = digits;
+    };
+
+    input.addEventListener('focus', () => {
+      if (!String(input.value || '').trim()) {
+        input.value = '0';
+      }
+    });
+    input.addEventListener('input', ensureZero);
+    input.addEventListener('blur', ensureZero);
+  });
+}
+
+function normalizeUserAccount(acc) {
+  if (!acc || typeof acc !== 'object') return null;
+  return {
+    ...acc,
+    wa: normalizeWaLeadingZero(acc.wa)
+  };
+}
 
 // ==================== PENYIMPANAN LOKAL & MIGRASI DATA LAMA ====================
 function recoverLegacyLocalData() {
@@ -136,9 +193,9 @@ function loadAccount() {
 }
 
 function saveAccount(acc) {
-  currentUser = acc;
+  currentUser = normalizeUserAccount(acc);
   try {
-    if (acc) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(acc));
+    if (currentUser) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(currentUser));
     else localStorage.removeItem(ACCOUNT_KEY);
   } catch (e) {}
   updateHeaderVisibility();
@@ -209,16 +266,6 @@ function setUiStyle(uiName) {
 
 function formatRp(num) {
   return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
-}
-
-function formatDashedPhone(rawPhone) {
-  let cleaned = String(rawPhone || '').replace(/[^0-9]/g, '');
-  if (!cleaned) return '0878-0000-0000';
-  if (cleaned.startsWith('62')) {
-    cleaned = '0' + cleaned.slice(2);
-  }
-  const chunks = cleaned.match(/.{1,4}/g);
-  return chunks ? chunks.join('-') : cleaned;
 }
 
 function showToast(msg) {
@@ -377,7 +424,7 @@ async function startCameraBarcodeDetection() {
       const detector = new BarcodeDetector({
         formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code']
       });
-      if (statusEl) statusEl.textContent = 'Arahkan barcode ke bingkai hijau...';
+      if (statusEl) statusEl.textContent = 'Arahkan barcode ke bingkai...';
 
       const scanFrame = async () => {
         if (!scannerActive || !videoEl || videoEl.readyState < 2) {
@@ -1179,7 +1226,7 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-// ==================== FILTER PERIODE ====================
+// ==================== FILTER PERIODE & TRANSAKSI ANGGUN ====================
 function filterTransactionsByPeriod(transactions, mode, monthIndex) {
   const now = new Date();
   const targetMonth = Number(monthIndex);
@@ -1226,6 +1273,16 @@ function setTrxMode(mode) {
 function setTrxMonth(monthVal) {
   activeTrxMonth = Number(monthVal);
   renderTransaksiCards();
+}
+
+function deleteLocalTransaction(trxId) {
+  if (!confirm('Hapus catatan transaksi ini dari tampilan lokal?')) return;
+  state.transactions = state.transactions.filter(t => String(t.id) !== String(trxId));
+  saveState();
+  renderTransaksiCards();
+  renderRekap();
+  renderAccountUI();
+  showToast('Transaksi dihapus');
 }
 
 function renderTransaksiCards() {
@@ -1277,24 +1334,39 @@ function renderTransaksiCards() {
     const itemCount = Array.isArray(t.items)
       ? t.items.reduce((s, it) => s + (Number(it.qty) || 1), 0)
       : 0;
+    const itemSummary = Array.isArray(t.items) && t.items.length > 0
+      ? t.items.map(it => `${it.name} (${it.qty}x)`).join(' • ')
+      : '';
 
     return `
-      <div class="trx-item-card">
+      <div class="trx-item-card ${isDebt ? 'is-debt-card' : ''}">
         <div class="trx-item-top">
           <div class="trx-id-group">
             <span class="trx-icon-box"><i class="fa-solid ${getMethodIconClass(t.method)}"></i></span>
             <div>
               <strong class="trx-id-code">${t.id}</strong>
-              <span class="trx-meta-sub">${jamStr} • ${t.method}${itemCount > 0 ? ` • ${itemCount} item` : ''}</span>
+              <span class="trx-meta-sub">${jamStr}${itemCount > 0 ? ` • ${itemCount} item` : ''}</span>
             </div>
           </div>
-          <span class="trx-status-pill ${isDebt ? 'is-debt' : ''}">${t.status}</span>
+          <div class="trx-badges-right">
+            <span class="trx-method-chip">${t.method}</span>
+            <span class="trx-status-pill ${isDebt ? 'is-debt' : ''}">${t.status}</span>
+          </div>
         </div>
+        ${itemSummary ? `<div class="trx-items-preview">${itemSummary}</div>` : ''}
         <div class="trx-item-bottom">
-          <strong class="trx-total-amount">${formatRp(t.total)}</strong>
-          <button type="button" class="btn-trx-receipt" onclick="bukaStruk('${t.id}')">
-            <i class="fa-solid fa-receipt"></i> Struk
-          </button>
+          <div class="trx-total-wrap">
+            <span class="trx-total-caption">Nominal Transaksi</span>
+            <strong class="trx-total-amount">${formatRp(t.total)}</strong>
+          </div>
+          <div class="trx-card-actions">
+            <button type="button" class="btn-trx-receipt" onclick="bukaStruk('${t.id}')">
+              <i class="fa-solid fa-receipt"></i> Struk
+            </button>
+            <button type="button" class="btn-trx-del" onclick="deleteLocalTransaction('${t.id}')" title="Hapus Transaksi">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -1402,6 +1474,10 @@ function switchAuthMode(mode) {
   document.getElementById('btnShowLogin').classList.toggle('active', !isReg);
   document.getElementById('registerForm').classList.toggle('hidden', !isReg);
   document.getElementById('loginForm').classList.toggle('hidden', isReg);
+  if (isReg) {
+    const regWa = document.getElementById('regWa');
+    if (regWa && !String(regWa.value || '').trim()) regWa.value = '0';
+  }
 }
 
 async function handleRegister(e) {
@@ -1409,10 +1485,12 @@ async function handleRegister(e) {
   const storeName = document.getElementById('regStoreName').value.trim();
   const sellerName = document.getElementById('regSellerName').value.trim();
   const username = document.getElementById('regUsername').value.trim().toLowerCase();
-  const wa = document.getElementById('regWa').value.trim();
+  const wa = normalizeWaLeadingZero(document.getElementById('regWa').value);
   const email = document.getElementById('regEmail').value.trim().toLowerCase();
   const password = document.getElementById('regPassword').value;
   const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+  document.getElementById('regWa').value = wa;
 
   if (password !== confirmPassword) {
     showToast('Password dan konfirmasi password tidak cocok!');
@@ -1441,7 +1519,7 @@ async function handleRegister(e) {
     btn.textContent = 'Buat Akun Sekarang';
 
     if (data.status === 'success') {
-      saveAccount({ ...data.account, _password: password });
+      saveAccount({ ...data.account, wa, _password: password });
       await syncAllDataFromSheet(false);
       showToast(`Akun dibuat & folder ${username} siap di Drive!`);
     } else {
@@ -1561,10 +1639,11 @@ function renderAccountUI() {
   authSec.classList.add('hidden');
   profSec.classList.remove('hidden');
 
+  const displayWa = normalizeWaLeadingZero(currentUser.wa);
   document.getElementById('profAvatar').innerHTML = getAvatarHtml(currentUser);
   document.getElementById('profSellerName').textContent = currentUser.sellerName;
   document.getElementById('profStoreName').textContent = currentUser.storeName;
-  document.getElementById('profUsername').textContent = `@${currentUser.username} • WA: ${currentUser.wa}`;
+  document.getElementById('profUsername').textContent = `@${currentUser.username} • WA: ${displayWa}`;
 
   const myItems = state.items.filter(
     i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase()
@@ -1659,7 +1738,7 @@ function openEditProfileModal() {
   document.getElementById('editProfStoreName').value = currentUser.storeName || '';
   document.getElementById('editProfSellerName').value = currentUser.sellerName || '';
   document.getElementById('editProfUsername').value = currentUser.username || '';
-  document.getElementById('editProfWa').value = currentUser.wa || '';
+  document.getElementById('editProfWa').value = normalizeWaLeadingZero(currentUser.wa);
 
   const wrap = document.getElementById('editProfPreviewWrap');
   const img = document.getElementById('editProfPreviewImg');
@@ -1698,7 +1777,9 @@ async function handleSaveProfile(e) {
   const storeName = document.getElementById('editProfStoreName').value.trim();
   const sellerName = document.getElementById('editProfSellerName').value.trim();
   const username = document.getElementById('editProfUsername').value.trim().toLowerCase();
-  const wa = document.getElementById('editProfWa').value.trim();
+  const wa = normalizeWaLeadingZero(document.getElementById('editProfWa').value);
+
+  document.getElementById('editProfWa').value = wa;
 
   const btn = document.getElementById('btnSaveProfile');
   btn.disabled = true;
@@ -1723,7 +1804,7 @@ async function handleSaveProfile(e) {
     btn.textContent = 'Simpan Profil';
 
     if (data.status === 'success') {
-      saveAccount({ ...data.account, _password: currentUser._password });
+      saveAccount({ ...data.account, wa, _password: currentUser._password });
       await syncAllDataFromSheet(false);
       closeModal('editProfileModal');
       showToast('Profil berhasil diperbarui');
@@ -1980,6 +2061,7 @@ document.addEventListener('DOMContentLoaded', () => {
   activeTrxMonth = nowMonth;
   activeRekapMonth = nowMonth;
 
+  attachLeadingZeroWaInputs();
   applyAppearance();
   updateHeaderVisibility();
   syncPeriodControlsUI();
