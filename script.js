@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v10';
-const ACCOUNT_KEY = 'kasir_publik_account_v10';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v10';
+const STORAGE_KEY = 'kasir_publik_state_v11';
+const ACCOUNT_KEY = 'kasir_publik_account_v11';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v11';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -159,65 +159,15 @@ function updateHeaderVisibility() {
   }
 }
 
-// ==================== ANIMASI SLIDING TAB BAR ====================
+// ==================== ANIMASI KOTAK KECIL BERGESER SAAT KLIK TAB ====================
 function updateNavGlider() {
-  const track = document.getElementById('bottomNavTrack');
+  const inner = document.getElementById('bottomNavInner');
   const glider = document.getElementById('navActiveGlider');
   const activePill = document.querySelector('.nav-pill.active');
-  if (!track || !glider || !activePill) return;
+  if (!inner || !glider || !activePill) return;
 
   glider.style.width = `${activePill.offsetWidth}px`;
   glider.style.transform = `translateX(${activePill.offsetLeft}px)`;
-
-  const targetScrollLeft = activePill.offsetLeft - (track.clientWidth - activePill.offsetWidth) / 2;
-  track.scrollTo({
-    left: Math.max(0, targetScrollLeft),
-    behavior: 'smooth'
-  });
-}
-
-function initDragScrollBottomNav() {
-  const track = document.getElementById('bottomNavTrack');
-  if (!track) return;
-
-  let isDown = false;
-  let startX = 0;
-  let scrollLeftStart = 0;
-  let dragged = false;
-
-  track.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    isDown = true;
-    dragged = false;
-    startX = e.pageX - track.offsetLeft;
-    scrollLeftStart = track.scrollLeft;
-  });
-
-  track.addEventListener('pointermove', (e) => {
-    if (!isDown) return;
-    const x = e.pageX - track.offsetLeft;
-    const walk = (x - startX) * 1.3;
-    if (Math.abs(walk) > 4) dragged = true;
-    track.scrollLeft = scrollLeftStart - walk;
-  });
-
-  track.addEventListener('pointerup', () => {
-    isDown = false;
-    if (dragged) {
-      setTimeout(() => { dragged = false; }, 50);
-    }
-  });
-
-  track.addEventListener('pointerleave', () => {
-    isDown = false;
-  });
-
-  track.addEventListener('click', (e) => {
-    if (dragged) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
 }
 
 // ==================== NAVIGASI & KERANJANG ====================
@@ -1073,7 +1023,6 @@ async function deleteProductItem(prodId) {
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
-  initDragScrollBottomNav();
   applyAppearance();
   updateHeaderVisibility();
   renderKasirProducts();
@@ -1083,5 +1032,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAccountUI();
   syncProductsFromSheet();
   refreshCurrentSession();
+  setTimeout(updateNavGlider, 60);
   window.addEventListener('resize', updateNavGlider);
 });
