@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v9';
-const ACCOUNT_KEY = 'kasir_publik_account_v9';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v9';
+const STORAGE_KEY = 'kasir_publik_state_v10';
+const ACCOUNT_KEY = 'kasir_publik_account_v10';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v10';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -10,7 +10,7 @@ let appearance = loadAppearance();
 let activeTabName = 'home';
 let cart = [];
 let activeKasirFilter = 'Semua';
-let activeRekapMode = 'mingguan';
+let activeRekapMode = 'harian';
 let selectedPayMethod = 'Tunai';
 
 let uploadSquareBase64 = '';
@@ -50,6 +50,7 @@ function saveAccount(acc) {
   } catch (e) {}
   updateHeaderVisibility();
   renderAccountUI();
+  updateNavGlider();
 }
 
 function loadAppearance() {
@@ -95,13 +96,15 @@ function applyAppearance() {
   document.querySelectorAll('.ui-style-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.ui === ui);
   });
+
+  requestAnimationFrame(updateNavGlider);
 }
 
 function setColorTheme(colorName) {
   appearance.color = colorName;
   saveAppearance();
   applyAppearance();
-  showToast(`Warna: ${colorName}`);
+  showToast(`Tema warna: ${colorName}`);
 }
 
 function setUiStyle(uiName) {
@@ -156,6 +159,67 @@ function updateHeaderVisibility() {
   }
 }
 
+// ==================== ANIMASI SLIDING TAB BAR ====================
+function updateNavGlider() {
+  const track = document.getElementById('bottomNavTrack');
+  const glider = document.getElementById('navActiveGlider');
+  const activePill = document.querySelector('.nav-pill.active');
+  if (!track || !glider || !activePill) return;
+
+  glider.style.width = `${activePill.offsetWidth}px`;
+  glider.style.transform = `translateX(${activePill.offsetLeft}px)`;
+
+  const targetScrollLeft = activePill.offsetLeft - (track.clientWidth - activePill.offsetWidth) / 2;
+  track.scrollTo({
+    left: Math.max(0, targetScrollLeft),
+    behavior: 'smooth'
+  });
+}
+
+function initDragScrollBottomNav() {
+  const track = document.getElementById('bottomNavTrack');
+  if (!track) return;
+
+  let isDown = false;
+  let startX = 0;
+  let scrollLeftStart = 0;
+  let dragged = false;
+
+  track.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    isDown = true;
+    dragged = false;
+    startX = e.pageX - track.offsetLeft;
+    scrollLeftStart = track.scrollLeft;
+  });
+
+  track.addEventListener('pointermove', (e) => {
+    if (!isDown) return;
+    const x = e.pageX - track.offsetLeft;
+    const walk = (x - startX) * 1.3;
+    if (Math.abs(walk) > 4) dragged = true;
+    track.scrollLeft = scrollLeftStart - walk;
+  });
+
+  track.addEventListener('pointerup', () => {
+    isDown = false;
+    if (dragged) {
+      setTimeout(() => { dragged = false; }, 50);
+    }
+  });
+
+  track.addEventListener('pointerleave', () => {
+    isDown = false;
+  });
+
+  track.addEventListener('click', (e) => {
+    if (dragged) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+
 // ==================== NAVIGASI & KERANJANG ====================
 function switchTab(tabName) {
   activeTabName = tabName;
@@ -168,6 +232,8 @@ function switchTab(tabName) {
 
   const pill = document.querySelector(`.nav-pill[data-tab="${tabName}"]`);
   if (pill) pill.classList.add('active');
+
+  updateNavGlider();
 
   const cartPanel = document.getElementById('cartPanel');
   if (cartPanel) cartPanel.classList.remove('open');
@@ -196,10 +262,6 @@ function toggleCartDrawer() {
 function goToKasirCategory(cat) {
   activeKasirFilter = cat;
   switchTab('kasir');
-}
-
-function handleKanalKosong(namaKanal) {
-  showToast(`${namaKanal} belum diisi`);
 }
 
 function openModal(id) {
@@ -256,6 +318,8 @@ function setKasirFilter(cat) {
 function syncFilterButtons() {
   document.getElementById('filterBtnSemua')?.classList.toggle('active', activeKasirFilter === 'Semua');
   document.getElementById('filterBtnMakanan')?.classList.toggle('active', activeKasirFilter === 'Makanan');
+  document.getElementById('filterBtnJajan')?.classList.toggle('active', activeKasirFilter === 'Jajan');
+  document.getElementById('filterBtnMinuman')?.classList.toggle('active', activeKasirFilter === 'Minuman');
 }
 
 function renderKasirProducts() {
@@ -263,14 +327,15 @@ function renderKasirProducts() {
   if (!grid) return;
 
   const list = state.items.filter(item => {
-    return activeKasirFilter === 'Semua' ? true : item.category === 'Makanan';
+    if (activeKasirFilter === 'Semua') return true;
+    return item.category === activeKasirFilter;
   });
 
   if (!list.length) {
     grid.innerHTML = `
       <div class="empty-state" style="grid-column: 1 / -1;">
         <i class="fa-solid fa-box-open"></i>
-        <p>Belum ada barang. Upload barang di tab Akun.</p>
+        <p>Belum ada barang di kategori ${activeKasirFilter}.</p>
       </div>
     `;
     return;
@@ -493,11 +558,12 @@ function renderTransaksiTable() {
   `).join('');
 }
 
-// ==================== REKAP ====================
+// ==================== REKAP (HARIAN, MINGGUAN, BULANAN) ====================
 function setRekapMode(mode) {
   activeRekapMode = mode;
-  document.getElementById('rekapBtnMingguan').classList.toggle('active', mode === 'mingguan');
-  document.getElementById('rekapBtnBulanan').classList.toggle('active', mode === 'bulanan');
+  document.getElementById('rekapBtnHarian')?.classList.toggle('active', mode === 'harian');
+  document.getElementById('rekapBtnMingguan')?.classList.toggle('active', mode === 'mingguan');
+  document.getElementById('rekapBtnBulanan')?.classList.toggle('active', mode === 'bulanan');
   renderRekap();
 }
 
@@ -505,6 +571,13 @@ function renderRekap() {
   const now = new Date();
   const list = state.transactions.filter(t => {
     const d = new Date(t.date);
+    if (activeRekapMode === 'harian') {
+      return (
+        d.getDate() === now.getDate() &&
+        d.getMonth() === now.getMonth() &&
+        d.getFullYear() === now.getFullYear()
+      );
+    }
     if (activeRekapMode === 'mingguan') {
       return (now - d) / (1000 * 60 * 60 * 24) <= 7;
     }
@@ -514,7 +587,13 @@ function renderRekap() {
   const omzet = list.reduce((s, t) => s + t.total, 0);
   const piutang = list.filter(t => t.status === 'Piutang').reduce((s, t) => s + t.total, 0);
 
-  document.getElementById('rekapPeriodeLabel').textContent = activeRekapMode === 'mingguan' ? 'Mingguan' : 'Bulanan';
+  const labelMap = {
+    harian: 'Harian',
+    mingguan: 'Mingguan',
+    bulanan: 'Bulanan'
+  };
+
+  document.getElementById('rekapPeriodeLabel').textContent = labelMap[activeRekapMode] || 'Harian';
   document.getElementById('rekapOmzet').textContent = formatRp(omzet);
   document.getElementById('rekapLaba').textContent = formatRp(omzet);
   document.getElementById('rekapJumlahTrx').textContent = list.length;
@@ -994,6 +1073,7 @@ async function deleteProductItem(prodId) {
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
+  initDragScrollBottomNav();
   applyAppearance();
   updateHeaderVisibility();
   renderKasirProducts();
@@ -1003,4 +1083,5 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAccountUI();
   syncProductsFromSheet();
   refreshCurrentSession();
+  window.addEventListener('resize', updateNavGlider);
 });
