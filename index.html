@@ -11,15 +11,158 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="hijau-tua" data-ui="default">
-  <div class="app-wrapper">
+  <!-- LAYAR LOGIN / DAFTAR TERPISAH (TAMPIL PERTAMA SAAT BELUM PUNYA AKUN) -->
+  <div id="authGateScreen" class="auth-gate-screen" aria-live="polite">
+    <div id="authSection" class="auth-shell-card auth-bounce-card">
+      <div class="auth-hero-banner">
+        <div class="auth-hero-deco-left"></div>
+        <div class="auth-hero-deco-right"></div>
+        <div class="auth-hero-icon bounce-logo-badge">
+          <i class="fa-solid fa-cash-register"></i>
+        </div>
+        <span class="kasirmu-kicker-pill"><i class="fa-solid fa-store"></i> Portal Kasir Digital</span>
+        <h1 class="kasirmu-brand-title" id="authCardHeading">KASIRMU</h1>
+        <p id="authCardSubtitle">Masuk ke akun toko untuk membuka menu kasir &amp; kelola penjualan</p>
+      </div>
+
+      <div class="auth-body-inner">
+        <div class="auth-switch-bar">
+          <button type="button" class="auth-tab-btn active" id="btnShowLogin" onclick="switchAuthMode('login')">
+            <i class="fa-solid fa-right-to-bracket"></i> Masuk
+          </button>
+          <button type="button" class="auth-tab-btn" id="btnShowRegister" onclick="switchAuthMode('register')">
+            <i class="fa-solid fa-user-plus"></i> Daftar
+          </button>
+        </div>
+
+        <!-- FORM LOGIN (MUNCUL PERTAMA SAAT BELUM PUNYA AKUN) -->
+        <form id="loginForm" class="mt-14 auth-form-panel auth-form-bounce" onsubmit="handleLogin(event)">
+          <div class="login-brand-strip">
+            <div class="login-mini-logo">
+              <i class="fa-solid fa-cash-register"></i>
+            </div>
+            <div class="login-brand-copy">
+              <strong>KASIRMU</strong>
+              <span>Login Kasir &amp; Manajemen Toko</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Username atau Email</label>
+            <div class="input-icon-wrap">
+              <i class="fa-regular fa-user"></i>
+              <input type="text" id="loginIdentifier" placeholder="Username atau email" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <div class="input-icon-wrap">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="loginPassword" placeholder="Password" required />
+            </div>
+          </div>
+          <button type="submit" class="auth-submit-solid w-100 mt-10" id="btnLoginSubmit">
+            <i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU
+          </button>
+
+          <div class="auth-helper-footer">
+            <span>Belum punya akun?</span>
+            <button type="button" class="auth-inline-link" onclick="switchAuthMode('register')">
+              Buat akun KASIRMU
+            </button>
+          </div>
+        </form>
+
+        <!-- FORM DAFTAR AKUN -->
+        <form id="registerForm" class="mt-14 hidden auth-form-panel auth-form-bounce" onsubmit="handleRegister(event)">
+          <div class="login-brand-strip">
+            <div class="login-mini-logo">
+              <i class="fa-solid fa-cash-register"></i>
+            </div>
+            <div class="login-brand-copy">
+              <strong>KASIRMU</strong>
+              <span>Buat Akun Toko Baru</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Nama Toko</label>
+            <div class="input-icon-wrap">
+              <i class="fa-solid fa-shop"></i>
+              <input type="text" id="regStoreName" placeholder="Masukkan nama toko" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Nama Penjual</label>
+            <div class="input-icon-wrap">
+              <i class="fa-regular fa-id-badge"></i>
+              <input type="text" id="regSellerName" placeholder="Masukkan nama penjual" required />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Username</label>
+              <div class="input-icon-wrap">
+                <i class="fa-solid fa-at"></i>
+                <input type="text" id="regUsername" placeholder="username" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Nomor WA</label>
+              <div class="input-icon-wrap">
+                <i class="fa-brands fa-whatsapp"></i>
+                <input type="tel" id="regWa" value="0" placeholder="087800000000" required />
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <div class="input-icon-wrap">
+              <i class="fa-regular fa-envelope"></i>
+              <input type="email" id="regEmail" placeholder="email@gmail.com" required />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Password</label>
+              <div class="input-icon-wrap">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" id="regPassword" placeholder="Password" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Konfirmasi</label>
+              <div class="input-icon-wrap">
+                <i class="fa-solid fa-shield-halved"></i>
+                <input type="password" id="regConfirmPassword" placeholder="Ulangi" required />
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="auth-submit-solid w-100 mt-10" id="btnRegisterSubmit">
+            <i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU
+          </button>
+
+          <div class="auth-helper-footer">
+            <span>Sudah punya akun?</span>
+            <button type="button" class="auth-inline-link" onclick="switchAuthMode('login')">
+              Masuk di sini
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYAR APLIKASI UTAMA (MUNCUL SETELAH LOGIN / DAFTAR) -->
+  <div class="app-wrapper" id="mainAppShell">
     <!-- HEADER ATAS -->
     <header class="app-header" id="mainAppHeader">
       <div class="header-top">
         <div class="user-profile" id="headerProfileArea" onclick="switchTab('akun')">
           <div class="avatar" id="headerAvatar"><i class="fa-regular fa-user"></i></div>
           <div class="user-info">
-            <h1 id="headerTitle">Belum Masuk Akun</h1>
-            <p id="headerSubtitle">Silakan login atau buat akun di menu Akun</p>
+            <h1 id="headerTitle">KASIRMU</h1>
+            <p id="headerSubtitle">Kelola toko &amp; transaksi</p>
           </div>
         </div>
         <div class="header-actions">
@@ -337,148 +480,9 @@
         </div>
       </section>
 
-      <!-- ==================== 5. AKUN ==================== -->
+      <!-- ==================== 5. AKUN (SETELAH LOGIN) ==================== -->
       <section id="tab-akun" class="tab-view">
-        <!-- BELUM LOGIN / DAFTAR (DEFAULT MUNCUL FORM LOGIN) -->
-        <div id="authSection" class="auth-shell-card auth-bounce-card">
-          <div class="auth-hero-banner">
-            <div class="auth-hero-icon bounce-logo-badge">
-              <i class="fa-solid fa-cash-register"></i>
-            </div>
-            <span class="kasirmu-kicker-pill"><i class="fa-solid fa-sparkles"></i> Sistem Kasir Digital</span>
-            <h2 class="kasirmu-brand-title">KASIRMU</h2>
-            <p>Kelola transaksi cepat, katalog barang, folder Drive otomatis, dan rekap toko dalam satu genggaman</p>
-          </div>
-
-          <div class="auth-body-inner">
-            <div class="auth-switch-bar">
-              <button type="button" class="auth-tab-btn active" id="btnShowLogin" onclick="switchAuthMode('login')">
-                <i class="fa-solid fa-right-to-bracket"></i> Masuk Akun
-              </button>
-              <button type="button" class="auth-tab-btn" id="btnShowRegister" onclick="switchAuthMode('register')">
-                <i class="fa-solid fa-user-plus"></i> Buat Akun
-              </button>
-            </div>
-
-            <!-- FORM LOGIN (TAMPIL PERTAMA SAAT BELUM PUNYA AKUN) -->
-            <form id="loginForm" class="mt-14 auth-form-panel auth-form-bounce" onsubmit="handleLogin(event)">
-              <div class="login-brand-strip">
-                <div class="login-mini-logo">
-                  <i class="fa-solid fa-cash-register"></i>
-                </div>
-                <div class="login-brand-copy">
-                  <strong>KASIRMU</strong>
-                  <span>Masuk ke portal kasir &amp; manajemen toko</span>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label>Username atau Email</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-regular fa-user"></i>
-                  <input type="text" id="loginIdentifier" placeholder="Username atau email" required />
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Password</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-solid fa-lock"></i>
-                  <input type="password" id="loginPassword" placeholder="Password" required />
-                </div>
-              </div>
-              <button type="submit" class="btn-primary w-100 mt-10" id="btnLoginSubmit">
-                <i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU
-              </button>
-
-              <div class="auth-helper-footer">
-                <span>Belum punya akun KASIRMU?</span>
-                <button type="button" class="auth-inline-link" onclick="switchAuthMode('register')">
-                  Daftar Akun Baru
-                </button>
-              </div>
-            </form>
-
-            <!-- FORM DAFTAR AKUN -->
-            <form id="registerForm" class="mt-14 hidden auth-form-panel auth-form-bounce" onsubmit="handleRegister(event)">
-              <div class="login-brand-strip">
-                <div class="login-mini-logo">
-                  <i class="fa-solid fa-cash-register"></i>
-                </div>
-                <div class="login-brand-copy">
-                  <strong>Daftar KASIRMU</strong>
-                  <span>Buat akun toko &amp; folder katalog otomatis</span>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label>Nama Toko</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-solid fa-shop"></i>
-                  <input type="text" id="regStoreName" placeholder="Masukkan nama toko" required />
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Nama Penjual</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-regular fa-id-badge"></i>
-                  <input type="text" id="regSellerName" placeholder="Masukkan nama penjual" required />
-                </div>
-              </div>
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label>Username</label>
-                  <div class="input-icon-wrap">
-                    <i class="fa-solid fa-at"></i>
-                    <input type="text" id="regUsername" placeholder="username" required />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label>Nomor WA</label>
-                  <div class="input-icon-wrap">
-                    <i class="fa-brands fa-whatsapp"></i>
-                    <input type="tel" id="regWa" value="0" placeholder="087800000000" required />
-                  </div>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Email</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-regular fa-envelope"></i>
-                  <input type="email" id="regEmail" placeholder="email@gmail.com" required />
-                </div>
-              </div>
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label>Password</label>
-                  <div class="input-icon-wrap">
-                    <i class="fa-solid fa-lock"></i>
-                    <input type="password" id="regPassword" placeholder="Password" required />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label>Konfirmasi</label>
-                  <div class="input-icon-wrap">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    <input type="password" id="regConfirmPassword" placeholder="Ulangi" required />
-                  </div>
-                </div>
-              </div>
-              <button type="submit" class="btn-primary w-100 mt-10" id="btnRegisterSubmit">
-                <i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU
-              </button>
-
-              <div class="auth-helper-footer">
-                <span>Sudah punya akun?</span>
-                <button type="button" class="auth-inline-link" onclick="switchAuthMode('login')">
-                  Masuk Sekarang
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- SUDAH LOGIN (DASHBOARD PROFIL RAPI & STABIL) -->
-        <div id="profileSection" class="akun-stable-stack hidden">
+        <div id="profileSection" class="akun-stable-stack">
           <div class="profile-hero-card">
             <div class="profile-cover-strip">
               <div class="profile-top-actions">
@@ -761,7 +765,7 @@
     </nav>
   </div>
 
-  <!-- MODAL KONFIRMASI MODERN & ANGGUN (PENGGANTI DIALOG BROWSER) -->
+  <!-- MODAL KONFIRMASI MODERN & ANGGUN -->
   <div class="modal-backdrop" id="confirmDialogModal">
     <div class="modal-box confirm-dialog-box">
       <div class="confirm-dialog-body">
