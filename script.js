@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v14';
-const ACCOUNT_KEY = 'kasir_publik_account_v14';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v14';
+const STORAGE_KEY = 'kasir_publik_state_v15';
+const ACCOUNT_KEY = 'kasir_publik_account_v15';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v15';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -217,7 +217,7 @@ function switchTab(tabName) {
     syncFilterButtons();
     renderKasirProducts();
   } else if (tabName === 'transaksi') {
-    renderTransaksiTable();
+    renderTransaksiCards();
   } else if (tabName === 'rekap') {
     renderRekap();
   } else if (tabName === 'akun') {
@@ -637,7 +637,7 @@ async function selesaikanTransaksi() {
   closeModal('checkoutModal');
   document.getElementById('cartPanel').classList.remove('open');
   clearCart();
-  renderTransaksiTable();
+  renderTransaksiCards();
   renderRekap();
   renderAccountUI();
   bukaStruk(trx.id);
@@ -715,7 +715,7 @@ function bukaStruk(trxId) {
     ${cashLines}
     <div class="mp-line"></div>
     <div class="mp-foot">Terima kasih udah membeli di ${storeName}, dan kapan saja saya siap melayani.</div>
-    ${dashedPhone ? `<div class="mp-phone">${dashedPhone}</div>` : ''}
+    ${dashedPhone ? `<div class="mp-phone">no TLP : ${dashedPhone}</div>` : ''}
   `;
   openModal('receiptModal');
 }
@@ -756,7 +756,7 @@ function printMiniReceipt() {
         .mp-item-title { font-weight: 700; font-size: 9.5px; margin-top: 3px; word-break: break-word; }
         .mp-total-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin: 3px 0; }
         .mp-foot { text-align: center; font-size: 8.5px; color: #262e3a; margin-top: 4px; line-height: 1.38; }
-        .mp-phone { text-align: center; font-size: 9.5px; font-weight: 800; color: #111827; margin-top: 3px; letter-spacing: 0.3px; }
+        .mp-phone { text-align: center; font-size: 9.5px; font-weight: 800; color: #111827; margin-top: 3px; letter-spacing: 0.2px; }
       </style>
     </head>
     <body>
@@ -774,25 +774,64 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-function renderTransaksiTable() {
-  const tbody = document.getElementById('transaksiTableBody');
+function renderTransaksiCards() {
+  const listEl = document.getElementById('transaksiCardsList');
+  if (!listEl) return;
+
+  const totalMasuk = state.transactions
+    .filter(t => t.status !== 'Piutang')
+    .reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+  const totalPiutang = state.transactions
+    .filter(t => t.status === 'Piutang')
+    .reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+
   document.getElementById('trxCountBadge').textContent = `${state.transactions.length} Transaksi`;
+  document.getElementById('trxTotalMasuk').textContent = formatRp(totalMasuk);
+  document.getElementById('trxTotalPiutang').textContent = formatRp(totalPiutang);
 
   if (!state.transactions.length) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Belum ada transaksi</td></tr>`;
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <i class="fa-solid fa-receipt"></i>
+        <p>Belum ada transaksi tercatat.</p>
+      </div>
+    `;
     return;
   }
 
-  tbody.innerHTML = state.transactions.map(t => `
-    <tr>
-      <td><strong>${t.id}</strong></td>
-      <td>${new Date(t.date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</td>
-      <td>${t.method}</td>
-      <td><strong>${formatRp(t.total)}</strong></td>
-      <td>${t.status}</td>
-      <td><button type="button" class="btn-mini" onclick="bukaStruk('${t.id}')">Struk</button></td>
-    </tr>
-  `).join('');
+  listEl.innerHTML = state.transactions.map(t => {
+    const isDebt = t.status === 'Piutang';
+    const jamStr = new Date(t.date).toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    const itemCount = Array.isArray(t.items)
+      ? t.items.reduce((s, it) => s + (Number(it.qty) || 1), 0)
+      : 0;
+
+    return `
+      <div class="trx-item-card">
+        <div class="trx-item-top">
+          <div class="trx-id-group">
+            <span class="trx-icon-box"><i class="fa-solid ${getMethodIconClass(t.method)}"></i></span>
+            <div>
+              <strong class="trx-id-code">${t.id}</strong>
+              <span class="trx-meta-sub">${jamStr} • ${t.method} • ${itemCount} item</span>
+            </div>
+          </div>
+          <span class="trx-status-pill ${isDebt ? 'is-debt' : ''}">${t.status}</span>
+        </div>
+        <div class="trx-item-bottom">
+          <strong class="trx-total-amount">${formatRp(t.total)}</strong>
+          <button type="button" class="btn-trx-receipt" onclick="bukaStruk('${t.id}')">
+            <i class="fa-solid fa-receipt"></i> Struk
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 // ==================== REKAP MODERN (HARIAN, MINGGUAN, BULANAN) ====================
@@ -1477,7 +1516,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateHeaderVisibility();
   renderKasirProducts();
   renderCart();
-  renderTransaksiTable();
+  renderTransaksiCards();
   renderRekap();
   renderAccountUI();
   syncProductsFromSheet();
