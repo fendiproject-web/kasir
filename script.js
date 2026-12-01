@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v13';
-const ACCOUNT_KEY = 'kasir_publik_account_v13';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v13';
+const STORAGE_KEY = 'kasir_publik_state_v14';
+const ACCOUNT_KEY = 'kasir_publik_account_v14';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v14';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -206,6 +206,7 @@ function switchTab(tabName) {
     renderRekap();
   } else if (tabName === 'akun') {
     renderAccountUI();
+    applyAppearance();
   }
 }
 
@@ -366,7 +367,11 @@ async function syncProductsFromSheet() {
     const res = await fetch(APPS_SCRIPT_URL);
     const data = await res.json();
     if (data.status === 'success' && Array.isArray(data.products)) {
-      state.items = data.products;
+      state.items = data.products.map(p => ({
+        ...p,
+        costPrice: Number(p.costPrice) || 0,
+        price: Number(p.price) || 0
+      }));
       saveState();
       renderKasirProducts();
       renderAccountUI();
@@ -394,7 +399,7 @@ async function refreshCurrentSession() {
   } catch (e) {}
 }
 
-// ==================== KASIR ====================
+// ==================== KASIR (HANYA HARGA JUAL DI DEPAN) ====================
 function setKasirFilter(cat) {
   activeKasirFilter = cat;
   syncFilterButtons();
@@ -462,7 +467,14 @@ function addToCart(id) {
   if (!prod) return;
   const found = cart.find(c => String(c.id) === String(id));
   if (found) found.qty += 1;
-  else cart.push({ ...prod, qty: 1 });
+  else {
+    cart.push({
+      ...prod,
+      costPrice: Number(prod.costPrice) || 0,
+      price: Number(prod.price) || 0,
+      qty: 1
+    });
+  }
   renderCart();
   showToast(`+ ${prod.name}`);
 }
@@ -481,7 +493,7 @@ function clearCart() {
 }
 
 function hitungRincian() {
-  const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const subtotal = cart.reduce((sum, i) => sum + (Number(i.price) || 0) * i.qty, 0);
   const diskonPct = Math.min(Math.max(Number(document.getElementById('diskonInput')?.value) || 0, 0), 100);
   const pajakPct = Math.min(Math.max(Number(document.getElementById('pajakInput')?.value) || 0, 0), 100);
 
@@ -528,7 +540,7 @@ function renderCart() {
   updateCartSummary();
 }
 
-// ==================== CHECKOUT & TRANSAKSI ====================
+// ==================== CHECKOUT & STRUK KASIR RAPI ====================
 function openCheckoutModal() {
   if (!cart.length) {
     showToast('Keranjang masih kosong');
@@ -568,14 +580,24 @@ async function selesaikanTransaksi() {
     return;
   }
 
+  const kembalian = selectedPayMethod === 'Tunai' ? Math.max(0, diterima - total) : 0;
+
   const trx = {
     id: 'TRX-' + Date.now().toString().slice(-5),
     date: new Date().toISOString(),
-    items: [...cart],
+    items: cart.map(c => ({
+      id: c.id,
+      name: c.name,
+      costPrice: Number(c.costPrice) || 0,
+      price: Number(c.price) || 0,
+      qty: Number(c.qty) || 1
+    })),
     subtotal,
     diskonRp,
     pajakRp,
     total,
+    paidAmount: diterima,
+    changeAmount: kembalian,
     method: selectedPayMethod,
     status: selectedPayMethod === 'Piutang' ? 'Piutang' : 'Lunas'
   };
@@ -603,25 +625,70 @@ function bukaStruk(trxId) {
   const trx = state.transactions.find(t => t.id === trxId);
   if (!trx) return;
 
+  const storeName = currentUser?.storeName || 'TOKO KASIR';
+  const storeWa = currentUser?.wa ? `WA: ${currentUser.wa}` : '';
+
   const rows = trx.items.map(i => `
-    <div style="display:flex;justify-content:space-between;">
-      <span>${i.name} x${i.qty}</span>
-      <span>${formatRp(i.price * i.qty)}</span>
+    <div class="rcpt-item-block">
+      <div class="rcpt-item-name">${i.name}</div>
+      <div class="rcpt-item-sub">
+        <span>${i.qty} x ${formatRp(i.price)}</span>
+        <span>${formatRp(i.price * i.qty)}</span>
+      </div>
     </div>
   `).join('');
 
+  const cashLines = trx.method === 'Tunai' ? `
+    <div class="rcpt-summary-line">
+      <span>Tunai</span>
+      <span>${formatRp(trx.paidAmount ?? trx.total)}</span>
+    </div>
+    <div class="rcpt-summary-line">
+      <span>Kembali</span>
+      <span>${formatRp(trx.changeAmount ?? 0)}</span>
+    </div>
+  ` : '';
+
   document.getElementById('receiptContent').innerHTML = `
-    <div style="text-align:center;font-weight:bold;">STRUK KASIR</div>
-    <div>ID: ${trx.id}</div>
-    <div>Waktu: ${new Date(trx.date).toLocaleString('id-ID')}</div>
-    <hr style="margin:6px 0;border:none;border-top:1px dashed #999;"/>
+    <div class="rcpt-center">
+      <div class="rcpt-store-title">${storeName}</div>
+      ${storeWa ? `<div class="rcpt-sub">${storeWa}</div>` : ''}
+    </div>
+    <div class="rcpt-dash"></div>
+    <div class="rcpt-meta-line">
+      <span>No: ${trx.id}</span>
+      <span>${trx.status}</span>
+    </div>
+    <div class="rcpt-meta-line">
+      <span>${new Date(trx.date).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</span>
+      <span>${trx.method}</span>
+    </div>
+    <div class="rcpt-dash"></div>
     ${rows}
-    <hr style="margin:6px 0;border:none;border-top:1px dashed #999;"/>
-    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${formatRp(trx.subtotal)}</span></div>
-    <div style="display:flex;justify-content:space-between;"><span>Diskon</span><span>-${formatRp(trx.diskonRp)}</span></div>
-    <div style="display:flex;justify-content:space-between;"><span>Pajak</span><span>${formatRp(trx.pajakRp)}</span></div>
-    <div style="display:flex;justify-content:space-between;font-weight:bold;margin-top:4px;"><span>TOTAL</span><span>${formatRp(trx.total)}</span></div>
-    <div>Metode: ${trx.method} (${trx.status})</div>
+    <div class="rcpt-dash"></div>
+    <div class="rcpt-summary-line">
+      <span>Subtotal</span>
+      <span>${formatRp(trx.subtotal)}</span>
+    </div>
+    ${trx.diskonRp > 0 ? `
+      <div class="rcpt-summary-line">
+        <span>Diskon</span>
+        <span>-${formatRp(trx.diskonRp)}</span>
+      </div>
+    ` : ''}
+    ${trx.pajakRp > 0 ? `
+      <div class="rcpt-summary-line">
+        <span>Pajak</span>
+        <span>${formatRp(trx.pajakRp)}</span>
+      </div>
+    ` : ''}
+    <div class="rcpt-grand-total">
+      <span>TOTAL</span>
+      <span>${formatRp(trx.total)}</span>
+    </div>
+    ${cashLines}
+    <div class="rcpt-dash"></div>
+    <div class="rcpt-footer-note">Terima kasih telah berbelanja</div>
   `;
   openModal('receiptModal');
 }
@@ -656,6 +723,18 @@ function setRekapMode(mode) {
   renderRekap();
 }
 
+function hitungLabaTransaksi(trx) {
+  const items = Array.isArray(trx.items) ? trx.items : [];
+  const grossProfit = items.reduce((sum, item) => {
+    const hargaJual = Number(item.price) || 0;
+    const hargaAwal = Number(item.costPrice) || 0;
+    const qty = Number(item.qty) || 1;
+    return sum + (hargaJual - hargaAwal) * qty;
+  }, 0);
+  const diskon = Number(trx.diskonRp) || 0;
+  return Math.max(0, grossProfit - diskon);
+}
+
 function renderRekap() {
   const now = new Date();
   const list = state.transactions.filter(t => {
@@ -673,8 +752,9 @@ function renderRekap() {
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   });
 
-  const omzet = list.reduce((s, t) => s + t.total, 0);
-  const piutang = list.filter(t => t.status === 'Piutang').reduce((s, t) => s + t.total, 0);
+  const omzet = list.reduce((s, t) => s + (Number(t.total) || 0), 0);
+  const laba = list.reduce((s, t) => s + hitungLabaTransaksi(t), 0);
+  const piutang = list.filter(t => t.status === 'Piutang').reduce((s, t) => s + (Number(t.total) || 0), 0);
 
   const labelMap = {
     harian: 'Harian',
@@ -684,13 +764,13 @@ function renderRekap() {
 
   document.getElementById('rekapPeriodeLabel').textContent = labelMap[activeRekapMode] || 'Harian';
   document.getElementById('rekapOmzet').textContent = formatRp(omzet);
-  document.getElementById('rekapLaba').textContent = formatRp(omzet);
+  document.getElementById('rekapLaba').textContent = formatRp(laba);
   document.getElementById('rekapJumlahTrx').textContent = list.length;
   document.getElementById('rekapPiutang').textContent = formatRp(piutang);
 
   const metodeMap = {};
   list.forEach(t => {
-    metodeMap[t.method] = (metodeMap[t.method] || 0) + t.total;
+    metodeMap[t.method] = (metodeMap[t.method] || 0) + (Number(t.total) || 0);
   });
 
   const entries = Object.entries(metodeMap);
@@ -831,13 +911,20 @@ function renderAccountUI() {
   } else {
     myListBox.innerHTML = myItems.map(item => {
       const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
+      const hargaAwal = Number(item.costPrice) || 0;
+      const hargaJual = Number(item.price) || 0;
+
       return `
         <div class="stack-row">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <div class="my-prod-left">
             ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" />` : ''}
-            <div style="min-width:0;">
-              <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</strong>
-              <div style="font-size:11px;color:var(--text-muted);">${formatRp(item.price)} • ${item.category}${item.barcode ? ` • ${item.barcode}` : ''}</div>
+            <div class="my-prod-meta">
+              <strong class="my-prod-name">${item.name}</strong>
+              <div class="my-prod-prices">
+                <span class="price-badge-awal">Awal: ${formatRp(hargaAwal)}</span>
+                <span class="price-badge-jual">Jual: ${formatRp(hargaJual)}</span>
+                <span>• ${item.category}</span>
+              </div>
             </div>
           </div>
           <div class="item-action-group">
@@ -1017,6 +1104,7 @@ async function handleUploadProduct(e) {
   }
 
   const name = document.getElementById('upProdName').value.trim();
+  const costPrice = Number(document.getElementById('upProdCostPrice').value) || 0;
   const price = Number(document.getElementById('upProdPrice').value) || 0;
   const category = document.getElementById('upProdCategory').value;
   const barcode = document.getElementById('upProdBarcode').value.trim();
@@ -1033,6 +1121,7 @@ async function handleUploadProduct(e) {
         username: currentUser.username,
         storeName: currentUser.storeName,
         name,
+        costPrice,
         price,
         category,
         barcode,
@@ -1044,7 +1133,12 @@ async function handleUploadProduct(e) {
     btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang';
 
     if (data.status === 'success') {
-      state.items.unshift(data.product);
+      const savedProd = {
+        ...data.product,
+        costPrice: Number(data.product?.costPrice ?? costPrice) || 0,
+        price: Number(data.product?.price ?? price) || 0
+      };
+      state.items.unshift(savedProd);
       saveState();
       document.getElementById('uploadProductForm').reset();
       document.getElementById('squarePreviewWrap').classList.add('hidden');
@@ -1077,7 +1171,8 @@ function openEditProductModal(prodId) {
 
   document.getElementById('editProdId').value = item.id;
   document.getElementById('editProdName').value = item.name;
-  document.getElementById('editProdPrice').value = item.price;
+  document.getElementById('editProdCostPrice').value = Number(item.costPrice) || 0;
+  document.getElementById('editProdPrice').value = Number(item.price) || 0;
   document.getElementById('editProdCategory').value = item.category || 'Makanan';
   document.getElementById('editProdBarcode').value = item.barcode || '';
 
@@ -1098,6 +1193,7 @@ async function handleSaveEditedProduct(e) {
   e.preventDefault();
   const id = document.getElementById('editProdId').value;
   const name = document.getElementById('editProdName').value.trim();
+  const costPrice = Number(document.getElementById('editProdCostPrice').value) || 0;
   const price = Number(document.getElementById('editProdPrice').value) || 0;
   const category = document.getElementById('editProdCategory').value;
   const barcode = document.getElementById('editProdBarcode').value.trim();
@@ -1113,6 +1209,7 @@ async function handleSaveEditedProduct(e) {
         action: 'updateProduct',
         id,
         name,
+        costPrice,
         price,
         category,
         barcode,
@@ -1124,8 +1221,13 @@ async function handleSaveEditedProduct(e) {
     btn.textContent = 'Simpan Perubahan';
 
     if (data.status === 'success') {
+      const updatedProd = {
+        ...data.product,
+        costPrice: Number(data.product?.costPrice ?? costPrice) || 0,
+        price: Number(data.product?.price ?? price) || 0
+      };
       const idx = state.items.findIndex(i => String(i.id) === String(id));
-      if (idx !== -1) state.items[idx] = data.product;
+      if (idx !== -1) state.items[idx] = updatedProd;
       saveState();
       closeModal('editProductModal');
       renderKasirProducts();
@@ -1179,5 +1281,8 @@ document.addEventListener('DOMContentLoaded', () => {
   syncProductsFromSheet();
   refreshCurrentSession();
   setTimeout(updateNavGlider, 60);
-  window.addEventListener('resize', updateNavGlider);
+  window.addEventListener('resize', () => {
+    updateNavGlider();
+    if (activeTabName === 'akun') renderAccountUI();
+  });
 });
