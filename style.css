@@ -207,11 +207,11 @@ body[data-ui="glass"] .dropdown-upload-box,
 body[data-ui="glass"] .profile-hero-card,
 body[data-ui="glass"] .auth-shell-card,
 body[data-ui="glass"] .modal-box {
-  background: rgba(255, 255, 255, 0.48) !important;
+  background: rgba(255, 255, 255, 0.54) !important;
   backdrop-filter: blur(18px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
 }
 
 body[data-ui="glass"] .app-header,
@@ -228,16 +228,16 @@ body[data-ui="glass"] .nav-pill.active {
 }
 
 body[data-ui="glass"] .nav-active-glider {
-  background: rgba(255, 255, 255, 0.9) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
 }
 
 body[data-ui="glass"] .sub-table-card,
 body[data-ui="glass"] .swatch-btn,
 body[data-ui="glass"] .ui-style-btn,
-body[data-ui="glass"] .p-stat-box {
-  background: rgba(255, 255, 255, 0.52) !important;
-  backdrop-filter: blur(10px) !important;
-  border-color: rgba(255, 255, 255, 0.8) !important;
+body[data-ui="glass"] .p-stat-box,
+body[data-ui="glass"] .stack-row {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.82) !important;
 }
 
 body[data-ui="neumorphism"] .big-table-box,
@@ -248,8 +248,8 @@ body[data-ui="neumorphism"] .dropdown-upload-box,
 body[data-ui="neumorphism"] .profile-hero-card,
 body[data-ui="neumorphism"] .auth-shell-card {
   background: var(--bg-app) !important;
-  border: 1px solid rgba(255, 255, 255, 0.7) !important;
-  box-shadow: 9px 9px 18px rgba(15, 23, 42, 0.11), -9px -9px 18px rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 8px 8px 16px rgba(15, 23, 42, 0.1), -8px -8px 16px rgba(255, 255, 255, 0.92) !important;
 }
 
 body[data-ui="neumorphism"] .sub-table-card,
@@ -259,13 +259,13 @@ body[data-ui="neumorphism"] .btn-primary,
 body[data-ui="neumorphism"] .btn-outline,
 body[data-ui="neumorphism"] .p-stat-box {
   background: var(--bg-app) !important;
-  border: 1px solid rgba(255, 255, 255, 0.65) !important;
-  box-shadow: 5px 5px 12px rgba(15, 23, 42, 0.09), -5px -5px 12px rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  box-shadow: 4px 4px 10px rgba(15, 23, 42, 0.08), -4px -4px 10px rgba(255, 255, 255, 0.88) !important;
 }
 
 body[data-ui="neumorphism"] .swatch-btn.active,
 body[data-ui="neumorphism"] .ui-style-btn.active {
-  box-shadow: inset 4px 4px 9px rgba(15, 23, 42, 0.12), inset -4px -4px 9px rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 4px 4px 8px rgba(15, 23, 42, 0.12), inset -4px -4px 8px rgba(255, 255, 255, 0.85) !important;
 }
 
 * {
@@ -355,6 +355,7 @@ body {
   align-items: center;
   gap: 11px;
   cursor: pointer;
+  min-width: 0;
 }
 
 .avatar {
@@ -380,20 +381,31 @@ body {
   display: block;
 }
 
+.user-info {
+  min-width: 0;
+}
+
 .user-info h1 {
   font-size: 16px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-info p {
   font-size: 12px;
   opacity: 0.88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
@@ -444,6 +456,7 @@ body {
   display: flex;
   align-items: center;
   gap: 7px;
+  flex-shrink: 0;
 }
 
 .header-quick-icon {
@@ -484,6 +497,8 @@ body {
 
 .tab-view {
   display: none;
+  width: 100%;
+  min-width: 0;
 }
 
 .tab-view.active {
@@ -515,7 +530,7 @@ body {
 
 .three-sub-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -534,6 +549,7 @@ body {
   font-size: 13px;
   cursor: pointer;
   text-decoration: none;
+  min-width: 0;
   transition: transform 0.16s ease, background-color 0.2s ease;
 }
 
@@ -564,7 +580,7 @@ body {
 /* ==================== KASIR RAPI + GESER MULUS ==================== */
 .kasir-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -914,9 +930,16 @@ body {
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
+.cart-item-info {
+  min-width: 0;
+}
+
 .cart-item-info h4 {
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cart-item-info span {
@@ -929,6 +952,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .qty-btn {
@@ -1012,6 +1036,7 @@ body {
   font-weight: 700;
   padding: 5px 12px;
   border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .card-box {
@@ -1020,6 +1045,8 @@ body {
   padding: 16px;
   border: 1px solid var(--border-color);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  width: 100%;
+  min-width: 0;
 }
 
 .table-wrap {
@@ -1068,7 +1095,7 @@ body {
 
 .rekap-grid-2 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1079,6 +1106,7 @@ body {
   border: 1px solid var(--border-color);
   border-left: 4px solid var(--brand-on-soft);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  min-width: 0;
 }
 
 .rekap-stat span {
@@ -1089,15 +1117,21 @@ body {
 }
 
 .rekap-stat strong {
-  font-size: 16px;
+  display: block;
+  font-size: 15px;
   font-weight: 800;
   color: var(--brand-on-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stack-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .stack-row {
@@ -1109,15 +1143,76 @@ body {
   background: var(--bg-app);
   border-radius: var(--radius-sm);
   font-size: 13px;
+  min-width: 0;
 }
 
-/* ==================== AKUN: AUTH SHELL KEREN ==================== */
+.my-prod-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.my-prod-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.my-prod-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.my-prod-prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.price-badge-awal {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.price-badge-jual {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-on-soft);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+/* ==================== AKUN: STABIL & RAPI SEPANJANG SESI ==================== */
+.akun-stable-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
 .auth-shell-card {
   background: var(--surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
 }
 
 .auth-hero-banner {
@@ -1205,13 +1300,14 @@ body {
   padding-left: 36px !important;
 }
 
-/* ==================== AKUN: PROFILE HERO CARD KEREN ==================== */
 .profile-hero-card {
   background: var(--surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
 }
 
 .profile-cover-strip {
@@ -1227,6 +1323,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .hero-pill-btn {
@@ -1241,6 +1338,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
 }
 
@@ -1252,6 +1350,7 @@ body {
 .profile-hero-content {
   padding: 0 16px 16px;
   margin-top: -36px;
+  min-width: 0;
 }
 
 .profile-avatar-ring {
@@ -1287,12 +1386,14 @@ body {
 
 .profile-identity-block {
   margin-top: 10px;
+  min-width: 0;
 }
 
 .prof-store-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   background: var(--brand-soft);
   border: 1px solid var(--brand-border);
   color: var(--brand-on-soft);
@@ -1303,21 +1404,33 @@ body {
   margin-bottom: 6px;
 }
 
+.prof-store-pill span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .profile-identity-block h3 {
   font-size: 18px;
   font-weight: 800;
   color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .prof-sub-meta {
   font-size: 12px;
   color: var(--text-muted);
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .profile-mini-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 14px;
 }
@@ -1353,18 +1466,19 @@ body {
   color: #15803d;
 }
 
-/* ==================== AKUN: CARD SECTION HEADERS & THEME PICKER ==================== */
 .card-section-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .card-head-title {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
 }
 
 .card-head-title i {
@@ -1377,11 +1491,15 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 .card-head-title h3 {
   font-size: 15px;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tone-switch-pills {
@@ -1390,6 +1508,7 @@ body {
   padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 .tone-pill {
@@ -1410,7 +1529,7 @@ body {
 
 .color-swatch-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1427,7 +1546,14 @@ body {
   font-weight: 700;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
   transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.swatch-btn span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .swatch-btn:active {
@@ -1459,7 +1585,7 @@ body {
 
 .ui-style-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1477,6 +1603,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  min-width: 0;
   transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
@@ -1502,6 +1629,8 @@ body {
   border: 1px solid var(--border-color);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
 }
 
 .dropdown-trigger {
@@ -1515,12 +1644,20 @@ body {
   gap: 12px;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
 }
 
 .dropdown-trigger-left {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dropdown-trigger-text {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .dz-header-badge {
@@ -1542,12 +1679,18 @@ body {
   font-size: 14px;
   font-weight: 800;
   color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dropdown-trigger-left span {
   display: block;
   font-size: 11px;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dropdown-arrow-circle {
@@ -1560,6 +1703,7 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 12px;
+  flex-shrink: 0;
   transition: transform 0.25s ease;
 }
 
@@ -1840,6 +1984,7 @@ body {
 
 .form-group {
   margin-bottom: 12px;
+  min-width: 0;
 }
 
 .form-group label,
@@ -1865,7 +2010,7 @@ body {
 
 .form-row-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1895,7 +2040,7 @@ body {
 }
 
 .modal-box.modal-sm {
-  max-width: 380px;
+  max-width: 340px;
 }
 
 .modal-header {
@@ -1921,6 +2066,13 @@ body {
 
 .modal-body {
   padding: 16px 18px;
+}
+
+.receipt-modal-body {
+  background: #eef1f4;
+  padding: 14px;
+  display: flex;
+  justify-content: center;
 }
 
 .modal-footer {
@@ -1977,14 +2129,143 @@ body {
   font-size: 14px;
 }
 
-.receipt-box {
-  background: #fffdf7;
-  border: 1px dashed #aaa;
-  padding: 14px;
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
+/* ==================== STRUK KASIR KECIL ASLI & RAPI (1 LEMBAR) ==================== */
+.thermal-receipt-paper {
+  width: 100%;
+  max-width: 268px;
+  background: #ffffff;
+  color: #111827;
+  padding: 14px 12px;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
   line-height: 1.45;
-  color: #1e293b;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.rcpt-center {
+  text-align: center;
+}
+
+.rcpt-store-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.rcpt-sub {
+  font-size: 10px;
+  color: #4b5563;
+}
+
+.rcpt-dash {
+  border-top: 1px dashed #6b7280;
+  margin: 8px 0;
+}
+
+.rcpt-meta-line,
+.rcpt-summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+.rcpt-item-block {
+  margin: 5px 0;
+}
+
+.rcpt-item-name {
+  font-weight: 700;
+}
+
+.rcpt-item-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: #374151;
+}
+
+.rcpt-grand-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin: 4px 0;
+}
+
+.rcpt-footer-note {
+  text-align: center;
+  font-size: 10px;
+  color: #4b5563;
+  margin-top: 6px;
+}
+
+@media print {
+  @page {
+    size: 58mm auto;
+    margin: 2mm;
+  }
+
+  body,
+  body * {
+    visibility: hidden !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .no-print,
+  .app-wrapper,
+  .bottom-nav,
+  .toast-container {
+    display: none !important;
+  }
+
+  #receiptModal,
+  #receiptModal.open,
+  #receiptModal .modal-box,
+  #receiptModal .receipt-modal-body,
+  #receiptContent,
+  #receiptContent * {
+    visibility: visible !important;
+  }
+
+  #receiptModal {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: transparent !important;
+  }
+
+  #receiptModal .modal-box,
+  #receiptModal .receipt-modal-body {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+
+  .thermal-receipt-paper {
+    width: 100% !important;
+    max-width: 54mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 1mm !important;
+    border: none !important;
+    page-break-before: avoid !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 }
 
 .empty-state {
@@ -2039,17 +2320,17 @@ body {
   }
 
   .rekap-grid-2 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .color-swatch-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
   .kasir-layout {
-    grid-template-columns: 1fr 370px;
+    grid-template-columns: minmax(0, 1fr) 370px;
     align-items: start;
   }
 
