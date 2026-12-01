@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kasir &amp; Toko</title>
+  <title>KASIRMU — Kasir &amp; Toko</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
           <div class="avatar" id="headerAvatar"><i class="fa-regular fa-user"></i></div>
           <div class="user-info">
             <h1 id="headerTitle">Belum Masuk Akun</h1>
-            <p id="headerSubtitle">Silakan buat akun atau login di menu Akun</p>
+            <p id="headerSubtitle">Silakan login atau buat akun di menu Akun</p>
           </div>
         </div>
         <div class="header-actions">
@@ -339,27 +339,77 @@
 
       <!-- ==================== 5. AKUN ==================== -->
       <section id="tab-akun" class="tab-view">
-        <!-- BELUM LOGIN / DAFTAR -->
-        <div id="authSection" class="auth-shell-card">
+        <!-- BELUM LOGIN / DAFTAR (DEFAULT MUNCUL FORM LOGIN) -->
+        <div id="authSection" class="auth-shell-card auth-bounce-card">
           <div class="auth-hero-banner">
-            <div class="auth-hero-icon">
-              <i class="fa-solid fa-store"></i>
+            <div class="auth-hero-icon bounce-logo-badge">
+              <i class="fa-solid fa-cash-register"></i>
             </div>
-            <h2>Akun Penjual</h2>
-            <p>Kelola katalog barang, folder Drive otomatis, dan tampilan kasir dalam satu tempat</p>
+            <span class="kasirmu-kicker-pill"><i class="fa-solid fa-sparkles"></i> Sistem Kasir Digital</span>
+            <h2 class="kasirmu-brand-title">KASIRMU</h2>
+            <p>Kelola transaksi cepat, katalog barang, folder Drive otomatis, dan rekap toko dalam satu genggaman</p>
           </div>
 
           <div class="auth-body-inner">
             <div class="auth-switch-bar">
-              <button type="button" class="auth-tab-btn active" id="btnShowRegister" onclick="switchAuthMode('register')">
-                <i class="fa-solid fa-user-plus"></i> Buat Akun
-              </button>
-              <button type="button" class="auth-tab-btn" id="btnShowLogin" onclick="switchAuthMode('login')">
+              <button type="button" class="auth-tab-btn active" id="btnShowLogin" onclick="switchAuthMode('login')">
                 <i class="fa-solid fa-right-to-bracket"></i> Masuk Akun
+              </button>
+              <button type="button" class="auth-tab-btn" id="btnShowRegister" onclick="switchAuthMode('register')">
+                <i class="fa-solid fa-user-plus"></i> Buat Akun
               </button>
             </div>
 
-            <form id="registerForm" class="mt-14" onsubmit="handleRegister(event)">
+            <!-- FORM LOGIN (TAMPIL PERTAMA SAAT BELUM PUNYA AKUN) -->
+            <form id="loginForm" class="mt-14 auth-form-panel auth-form-bounce" onsubmit="handleLogin(event)">
+              <div class="login-brand-strip">
+                <div class="login-mini-logo">
+                  <i class="fa-solid fa-cash-register"></i>
+                </div>
+                <div class="login-brand-copy">
+                  <strong>KASIRMU</strong>
+                  <span>Masuk ke portal kasir &amp; manajemen toko</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Username atau Email</label>
+                <div class="input-icon-wrap">
+                  <i class="fa-regular fa-user"></i>
+                  <input type="text" id="loginIdentifier" placeholder="Username atau email" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Password</label>
+                <div class="input-icon-wrap">
+                  <i class="fa-solid fa-lock"></i>
+                  <input type="password" id="loginPassword" placeholder="Password" required />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary w-100 mt-10" id="btnLoginSubmit">
+                <i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU
+              </button>
+
+              <div class="auth-helper-footer">
+                <span>Belum punya akun KASIRMU?</span>
+                <button type="button" class="auth-inline-link" onclick="switchAuthMode('register')">
+                  Daftar Akun Baru
+                </button>
+              </div>
+            </form>
+
+            <!-- FORM DAFTAR AKUN -->
+            <form id="registerForm" class="mt-14 hidden auth-form-panel auth-form-bounce" onsubmit="handleRegister(event)">
+              <div class="login-brand-strip">
+                <div class="login-mini-logo">
+                  <i class="fa-solid fa-cash-register"></i>
+                </div>
+                <div class="login-brand-copy">
+                  <strong>Daftar KASIRMU</strong>
+                  <span>Buat akun toko &amp; folder katalog otomatis</span>
+                </div>
+              </div>
+
               <div class="form-group">
                 <label>Nama Toko</label>
                 <div class="input-icon-wrap">
@@ -414,28 +464,15 @@
                 </div>
               </div>
               <button type="submit" class="btn-primary w-100 mt-10" id="btnRegisterSubmit">
-                Buat Akun Sekarang
+                <i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU
               </button>
-            </form>
 
-            <form id="loginForm" class="mt-14 hidden" onsubmit="handleLogin(event)">
-              <div class="form-group">
-                <label>Username atau Email</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-regular fa-user"></i>
-                  <input type="text" id="loginIdentifier" placeholder="Username atau email" required />
-                </div>
+              <div class="auth-helper-footer">
+                <span>Sudah punya akun?</span>
+                <button type="button" class="auth-inline-link" onclick="switchAuthMode('login')">
+                  Masuk Sekarang
+                </button>
               </div>
-              <div class="form-group">
-                <label>Password</label>
-                <div class="input-icon-wrap">
-                  <i class="fa-solid fa-lock"></i>
-                  <input type="password" id="loginPassword" placeholder="Password" required />
-                </div>
-              </div>
-              <button type="submit" class="btn-primary w-100 mt-10" id="btnLoginSubmit">
-                Masuk ke Akun
-              </button>
             </form>
           </div>
         </div>
