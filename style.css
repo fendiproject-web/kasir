@@ -588,7 +588,7 @@ body {
   color: var(--brand-on-soft);
 }
 
-/* ==================== KASIR RAPI + GESER MULUS ==================== */
+/* ==================== KASIR RAPI + KARTU PRODUK BERKARAKTER ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -698,29 +698,50 @@ body {
 }
 
 .product-card {
-  background: var(--surface);
-  border-radius: var(--radius-md);
+  position: relative;
+  background: linear-gradient(180deg, var(--brand-soft) 0%, var(--surface) 44%);
+  border-radius: 18px;
   padding: 10px;
-  border: 1px solid var(--border-color);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  border: 1.5px solid var(--brand-border);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.product-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--brand-main), var(--brand-accent));
+}
+
+.product-card:active {
+  transform: scale(0.98);
 }
 
 .prod-thumb {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius-sm);
-  background: var(--brand-soft);
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--brand-border);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 30px;
   color: var(--brand-on-soft);
-  margin-bottom: 9px;
+  margin-top: 2px;
+  margin-bottom: 8px;
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
 
 .prod-thumb img {
@@ -730,28 +751,36 @@ body {
   display: block;
 }
 
-.prod-meta-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 6px;
+.prod-cat-floating {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--brand-on-soft);
+  border: 1px solid var(--brand-border);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
-.prod-cat {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
+.prod-barcode-row {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+  margin-bottom: 4px;
 }
 
 .prod-barcode-tag {
   font-size: 10px;
   font-weight: 700;
   background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
   color: var(--brand-on-soft);
   padding: 2px 7px;
   border-radius: 999px;
-  max-width: 92px;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -759,9 +788,10 @@ body {
 
 .prod-title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
+  color: var(--text-main);
   line-height: 1.3;
-  margin-bottom: 3px;
+  margin-bottom: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -772,12 +802,19 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 6px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--brand-border);
 }
 
 .prod-price {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--brand-on-soft);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .btn-add-circle {
@@ -785,14 +822,15 @@ body {
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid var(--brand-border);
-  background: var(--brand-soft);
-  color: var(--brand-on-soft);
-  font-size: 13px;
+  border: none;
+  background: var(--brand-main);
+  color: var(--brand-on-dark);
+  font-size: 12px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
 }
 
 /* ==================== BARCODE INPUT & SCANNER MODAL ==================== */
@@ -1032,20 +1070,42 @@ body {
   color: var(--text-main);
 }
 
-/* ==================== TRANSAKSI MODERN ==================== */
-.trx-hero-head {
+/* ==================== PEMILIH BULAN (TRANSAKSI & REKAP) ==================== */
+.period-month-picker {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
 }
 
-.trx-hero-head h2 {
-  font-size: 20px;
+.period-month-picker label {
+  font-size: 12px;
   font-weight: 800;
-  color: var(--text-main);
+  color: var(--brand-on-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  margin: 0;
 }
 
+.period-month-picker select {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ==================== TRANSAKSI MODERN ==================== */
 .trx-summary-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
