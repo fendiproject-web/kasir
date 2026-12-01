@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v12';
-const ACCOUNT_KEY = 'kasir_publik_account_v12';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v12';
+const STORAGE_KEY = 'kasir_publik_state_v13';
+const ACCOUNT_KEY = 'kasir_publik_account_v13';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v13';
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -19,7 +19,7 @@ let editProductSquareBase64 = '';
 let removeAvatarFlag = false;
 
 // Scanner state
-let scannerTargetMode = 'kasir'; // 'kasir' | 'upload' | 'editProduct'
+let scannerTargetMode = 'kasir';
 let scannerStream = null;
 let scannerAnimId = null;
 let scannerActive = false;
