@@ -45,7 +45,29 @@ let scannerActive = false;
 
 let pendingConfirmCallback = null;
 
-// ==================== MODAL KONFIRMASI KUSTOM (PENGGANTI CONFIRM BAWAAN) ====================
+// ==================== ANIMASI JATUH MELEMBUNG FORM LOGIN / DAFTAR ====================
+function triggerAuthDropBounce(formId = null) {
+  const card = document.getElementById('authSection');
+  if (card && !card.classList.contains('hidden')) {
+    card.classList.remove('bounce-active');
+    void card.offsetWidth;
+    card.classList.add('bounce-active');
+  }
+
+  const activeFormId = formId || (
+    !document.getElementById('loginForm')?.classList.contains('hidden')
+      ? 'loginForm'
+      : 'registerForm'
+  );
+  const formEl = document.getElementById(activeFormId);
+  if (formEl && !formEl.classList.contains('hidden')) {
+    formEl.classList.remove('form-bounce-active');
+    void formEl.offsetWidth;
+    formEl.classList.add('form-bounce-active');
+  }
+}
+
+// ==================== MODAL KONFIRMASI KUSTOM ====================
 function openConfirmDialog({ title, message, confirmLabel, iconClass, isNeutral, onConfirm }) {
   const titleEl = document.getElementById('confirmDialogTitle');
   const msgEl = document.getElementById('confirmDialogMessage');
@@ -338,8 +360,8 @@ function updateHeaderVisibility() {
     document.getElementById('headerSubtitle').textContent = `@${currentUser.username} • ${currentUser.sellerName}`;
   } else {
     document.getElementById('headerAvatar').innerHTML = '<i class="fa-regular fa-user"></i>';
-    document.getElementById('headerTitle').textContent = 'Belum Masuk Akun';
-    document.getElementById('headerSubtitle').textContent = 'Silakan buat akun atau login di menu Akun';
+    document.getElementById('headerTitle').textContent = 'KASIRMU';
+    document.getElementById('headerSubtitle').textContent = 'Silakan login atau buat akun di menu Akun';
   }
 }
 
@@ -385,8 +407,14 @@ function switchTab(tabName) {
     renderRekap();
     syncAllDataFromSheet(false);
   } else if (tabName === 'akun') {
+    if (!currentUser) {
+      switchAuthMode('login', false);
+    }
     renderAccountUI();
     applyAppearance();
+    if (!currentUser) {
+      requestAnimationFrame(() => triggerAuthDropBounce('loginForm'));
+    }
   }
 }
 
@@ -1155,7 +1183,7 @@ function bukaStruk(trxId) {
   const trx = state.transactions.find(t => t.id === trxId);
   if (!trx) return;
 
-  const storeName = currentUser?.storeName || 'TOKO KASIR';
+  const storeName = currentUser?.storeName || 'KASIRMU';
   const formattedPhone = formatDashedPhone(currentUser?.wa || '');
 
   const rows = (Array.isArray(trx.items) && trx.items.length > 0)
@@ -1526,15 +1554,20 @@ function renderRekap() {
 }
 
 // ==================== AKUN, SESI, EDIT PROFIL & KELOLA BARANG ====================
-function switchAuthMode(mode) {
+function switchAuthMode(mode, shouldBounce = true) {
   const isReg = mode === 'register';
-  document.getElementById('btnShowRegister').classList.toggle('active', isReg);
-  document.getElementById('btnShowLogin').classList.toggle('active', !isReg);
-  document.getElementById('registerForm').classList.toggle('hidden', !isReg);
-  document.getElementById('loginForm').classList.toggle('hidden', isReg);
+  document.getElementById('btnShowRegister')?.classList.toggle('active', isReg);
+  document.getElementById('btnShowLogin')?.classList.toggle('active', !isReg);
+  document.getElementById('registerForm')?.classList.toggle('hidden', !isReg);
+  document.getElementById('loginForm')?.classList.toggle('hidden', isReg);
+
   if (isReg) {
     const regWa = document.getElementById('regWa');
     if (regWa && !String(regWa.value || '').trim()) regWa.value = '0';
+  }
+
+  if (shouldBounce) {
+    requestAnimationFrame(() => triggerAuthDropBounce(isReg ? 'registerForm' : 'loginForm'));
   }
 }
 
@@ -1557,7 +1590,7 @@ async function handleRegister(e) {
 
   const btn = document.getElementById('btnRegisterSubmit');
   btn.disabled = true;
-  btn.textContent = 'Membuat Akun & Folder...';
+  btn.textContent = 'Membuat Akun KASIRMU...';
 
   try {
     const res = await fetch(APPS_SCRIPT_URL, {
@@ -1574,18 +1607,18 @@ async function handleRegister(e) {
     });
     const data = await res.json();
     btn.disabled = false;
-    btn.textContent = 'Buat Akun Sekarang';
+    btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU';
 
     if (data.status === 'success') {
       saveAccount({ ...data.account, wa, _password: password });
       await syncAllDataFromSheet(false);
-      showToast(`Akun dibuat & folder ${username} siap di Drive!`);
+      showToast(`Akun KASIRMU siap & folder ${username} aktif!`);
     } else {
       showToast(data.message || 'Username sudah digunakan!');
     }
   } catch (err) {
     btn.disabled = false;
-    btn.textContent = 'Buat Akun Sekarang';
+    btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU';
     showToast('Gagal terhubung ke server');
   }
 }
@@ -1606,33 +1639,35 @@ async function handleLogin(e) {
     });
     const data = await res.json();
     btn.disabled = false;
-    btn.textContent = 'Masuk ke Akun';
+    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU';
 
     if (data.status === 'success') {
       saveAccount({ ...data.account, _password: password });
       await syncAllDataFromSheet(false);
-      showToast('Berhasil masuk & sesi disimpan!');
+      showToast('Berhasil masuk ke KASIRMU!');
     } else {
       showToast(data.message || 'Login gagal');
     }
   } catch (err) {
     btn.disabled = false;
-    btn.textContent = 'Masuk ke Akun';
+    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU';
     showToast('Gagal terhubung ke server');
   }
 }
 
 function handleLogout() {
   openConfirmDialog({
-    title: 'Keluar dari Akun?',
+    title: 'Keluar dari KASIRMU?',
     message: 'Sesi akun toko saat ini akan diakhiri dari perangkat ini.',
     confirmLabel: 'Ya, Keluar',
     iconClass: 'fa-arrow-right-from-bracket',
     onConfirm: () => {
       saveAccount(null);
+      switchAuthMode('login', false);
       renderTransaksiCards();
       renderRekap();
       syncAllDataFromSheet(false);
+      requestAnimationFrame(() => triggerAuthDropBounce('loginForm'));
       showToast('Sesi berakhir, keluar dari akun');
     }
   });
@@ -2135,6 +2170,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const nowMonth = new Date().getMonth();
   activeTrxMonth = nowMonth;
   activeRekapMonth = nowMonth;
+
+  if (!currentUser) {
+    switchAuthMode('login', false);
+  }
 
   attachLeadingZeroWaInputs();
   applyAppearance();
