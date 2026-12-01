@@ -1,8 +1,9 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v17';
-const ACCOUNT_KEY = 'kasir_publik_account_v17';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v17';
+const STORAGE_KEY = 'kasir_publik_state_v18';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v18';
+const ACCOUNT_KEY = 'kasir_publik_account_v18';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v18';
 
 const MONTH_NAMES_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -44,24 +45,46 @@ let scannerStream = null;
 let scannerAnimId = null;
 let scannerActive = false;
 
+function loadBackupTransactions() {
+  try {
+    const raw = localStorage.getItem(TRX_BACKUP_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveBackupTransactions(trxList) {
+  try {
+    localStorage.setItem(TRX_BACKUP_KEY, JSON.stringify(Array.isArray(trxList) ? trxList : []));
+  } catch (e) {}
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
+    const mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+    const backupTrx = loadBackupTransactions();
     return {
       items: Array.isArray(parsed.items) ? parsed.items : [],
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+      transactions: mergeTransactionsList(mainTrx, backupTrx)
     };
   } catch (e) {
-    return { items: [], transactions: [] };
+    return { items: [], transactions: loadBackupTransactions() };
   }
 }
 
 function saveState() {
+  const mergedTrx = mergeTransactionsList(state.transactions, loadBackupTransactions());
+  state.transactions = mergedTrx;
+  saveBackupTransactions(mergedTrx);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       items: state.items || [],
-      transactions: state.transactions || []
+      transactions: mergedTrx
     }));
   } catch (e) {}
 }
@@ -232,7 +255,7 @@ function switchTab(tabName) {
   if (cartPanel) cartPanel.classList.remove('open');
 
   updateHeaderVisibility();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'auto' });
 
   if (tabName === 'kasir') {
     syncFilterButtons();
@@ -458,7 +481,6 @@ function parseItemsTextFlexible(rawItems) {
     } catch (e) {}
   }
 
-  // Fallback jika kolom items di sheet berupa teks ringkas seperti "Nasi Goreng x2"
   return trimmed.split(/[,;\n]+/).map(part => {
     const clean = part.trim();
     if (!clean) return null;
@@ -574,21 +596,33 @@ function mergeTransactionsList(existingList, incomingList) {
   return Array.from(map.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 
+async function fetchJsonSafe(url) {
+  try {
+    const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  }
+}
+
 async function syncAllDataFromSheet(showFeedback = false) {
   try {
-    const [resMain, resTrx] = await Promise.allSettled([
-      fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`),
-      fetch(`${APPS_SCRIPT_URL}?action=getTransactions&t=${Date.now()}`)
+    const stamp = Date.now();
+    const [dataMain, dataTrx, dataAll] = await Promise.all([
+      fetchJsonSafe(`${APPS_SCRIPT_URL}?t=${stamp}`),
+      fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getTransactions&t=${stamp}`),
+      fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getAll&t=${stamp}`)
     ]);
 
     let hasUpdated = false;
     let totalIncomingTrx = 0;
 
-    if (resMain.status === 'fulfilled' && resMain.value.ok) {
-      const data = await resMain.value.json();
+    [dataMain, dataTrx, dataAll].forEach(payload => {
+      if (!payload) return;
 
-      if (Array.isArray(data.products)) {
-        state.items = data.products.map(p => ({
+      if (Array.isArray(payload.products) && payload.products.length > 0) {
+        state.items = payload.products.map(p => ({
           ...p,
           costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
           price: parseNumberFlexible(p.price ?? p.hargaJual)
@@ -596,28 +630,19 @@ async function syncAllDataFromSheet(showFeedback = false) {
         hasUpdated = true;
       }
 
-      const mainTrxRaw = extractTransactionsFromPayload(data);
-      if (mainTrxRaw.length > 0) {
-        totalIncomingTrx += mainTrxRaw.length;
-        state.transactions = mergeTransactionsList(state.transactions, mainTrxRaw);
+      const trxRaw = extractTransactionsFromPayload(payload);
+      if (trxRaw.length > 0) {
+        totalIncomingTrx = Math.max(totalIncomingTrx, trxRaw.length);
+        state.transactions = mergeTransactionsList(state.transactions, trxRaw);
         hasUpdated = true;
       }
-    }
+    });
 
-    if (resTrx.status === 'fulfilled' && resTrx.value.ok) {
-      try {
-        const trxData = await resTrx.value.json();
-        const extraTrx = extractTransactionsFromPayload(trxData);
-        if (extraTrx.length > 0) {
-          totalIncomingTrx += extraTrx.length;
-          state.transactions = mergeTransactionsList(state.transactions, extraTrx);
-          hasUpdated = true;
-        }
-      } catch (e) {}
-    }
+    // Pastikan transaksi cadangan lokal tetap terjaga walaupun sheet belum mengembalikan array
+    state.transactions = mergeTransactionsList(state.transactions, loadBackupTransactions());
+    saveState();
 
-    if (hasUpdated) {
-      saveState();
+    if (hasUpdated || state.transactions.length > 0) {
       renderKasirProducts();
       renderTransaksiCards();
       renderRekap();
@@ -626,7 +651,7 @@ async function syncAllDataFromSheet(showFeedback = false) {
         showToast(
           totalIncomingTrx > 0
             ? `${totalIncomingTrx} transaksi dari Sheet dimuat`
-            : 'Data produk & transaksi tersinkron'
+            : `${state.transactions.length} transaksi tersimpan`
         );
       }
     } else if (showFeedback) {
