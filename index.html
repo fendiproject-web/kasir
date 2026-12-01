@@ -11,18 +11,17 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="hijau-tua" data-ui="default">
-  <!-- LAYAR LOGIN / DAFTAR TERPISAH (TAMPIL PERTAMA SAAT BELUM PUNYA AKUN) -->
+  <!-- LAYAR LOGIN / DAFTAR TERPISAH -->
   <div id="authGateScreen" class="auth-gate-screen" aria-live="polite">
-    <div id="authSection" class="auth-shell-card auth-bounce-card">
+    <div id="authSection" class="auth-shell-card auth-smooth-card">
       <div class="auth-hero-banner">
         <div class="auth-hero-deco-left"></div>
         <div class="auth-hero-deco-right"></div>
-        <div class="auth-hero-icon bounce-logo-badge">
+        <div class="auth-hero-icon auth-center-logo" aria-hidden="true">
           <i class="fa-solid fa-cash-register"></i>
         </div>
-        <span class="kasirmu-kicker-pill"><i class="fa-solid fa-store"></i> Portal Kasir Digital</span>
         <h1 class="kasirmu-brand-title" id="authCardHeading">KASIRMU</h1>
-        <p id="authCardSubtitle">Masuk ke akun toko untuk membuka menu kasir &amp; kelola penjualan</p>
+        <p id="authCardSubtitle">Masuk &amp; Daftarkan Ke Kasirmu, Raih Mimpimu Dengan Kasirmu</p>
       </div>
 
       <div class="auth-body-inner">
@@ -35,18 +34,8 @@
           </button>
         </div>
 
-        <!-- FORM LOGIN (MUNCUL PERTAMA SAAT BELUM PUNYA AKUN) -->
-        <form id="loginForm" class="mt-14 auth-form-panel auth-form-bounce" onsubmit="handleLogin(event)">
-          <div class="login-brand-strip">
-            <div class="login-mini-logo">
-              <i class="fa-solid fa-cash-register"></i>
-            </div>
-            <div class="login-brand-copy">
-              <strong>KASIRMU</strong>
-              <span>Login Kasir &amp; Manajemen Toko</span>
-            </div>
-          </div>
-
+        <!-- FORM LOGIN -->
+        <form id="loginForm" class="mt-14 auth-form-panel auth-form-smooth" onsubmit="handleLogin(event)">
           <div class="form-group">
             <label>Username atau Email</label>
             <div class="input-icon-wrap">
@@ -55,10 +44,29 @@
             </div>
           </div>
           <div class="form-group">
-            <label>Password</label>
-            <div class="input-icon-wrap">
+            <div class="label-row-between">
+              <label for="loginPassword">Password</label>
+              <a
+                href="https://wa.me/6285854325988?text=Halo%20Admin%20KASIRMU%2C%20saya%20lupa%20kata%20sandi%20akun%20saya."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="forgot-pass-link"
+              >
+                Lupa Kata Sandi?
+              </a>
+            </div>
+            <div class="input-icon-wrap has-toggle-right">
               <i class="fa-solid fa-lock"></i>
               <input type="password" id="loginPassword" placeholder="Password" required />
+              <button
+                type="button"
+                class="toggle-pass-btn"
+                onclick="togglePasswordVisibility('loginPassword', this)"
+                aria-label="Tampilkan atau sembunyikan password"
+                title="Tampilkan / Sembunyikan Password"
+              >
+                <i class="fa-regular fa-eye"></i>
+              </button>
             </div>
           </div>
           <button type="submit" class="auth-submit-solid w-100 mt-10" id="btnLoginSubmit">
@@ -74,17 +82,7 @@
         </form>
 
         <!-- FORM DAFTAR AKUN -->
-        <form id="registerForm" class="mt-14 hidden auth-form-panel auth-form-bounce" onsubmit="handleRegister(event)">
-          <div class="login-brand-strip">
-            <div class="login-mini-logo">
-              <i class="fa-solid fa-cash-register"></i>
-            </div>
-            <div class="login-brand-copy">
-              <strong>KASIRMU</strong>
-              <span>Buat Akun Toko Baru</span>
-            </div>
-          </div>
-
+        <form id="registerForm" class="mt-14 hidden auth-form-panel auth-form-smooth" onsubmit="handleRegister(event)">
           <div class="form-group">
             <label>Nama Toko</label>
             <div class="input-icon-wrap">
@@ -124,17 +122,35 @@
           </div>
           <div class="form-row-2">
             <div class="form-group">
-              <label>Password</label>
-              <div class="input-icon-wrap">
+              <label for="regPassword">Password</label>
+              <div class="input-icon-wrap has-toggle-right">
                 <i class="fa-solid fa-lock"></i>
                 <input type="password" id="regPassword" placeholder="Password" required />
+                <button
+                  type="button"
+                  class="toggle-pass-btn"
+                  onclick="togglePasswordVisibility('regPassword', this)"
+                  aria-label="Tampilkan atau sembunyikan password"
+                  title="Tampilkan / Sembunyikan Password"
+                >
+                  <i class="fa-regular fa-eye"></i>
+                </button>
               </div>
             </div>
             <div class="form-group">
-              <label>Konfirmasi</label>
-              <div class="input-icon-wrap">
+              <label for="regConfirmPassword">Konfirmasi</label>
+              <div class="input-icon-wrap has-toggle-right">
                 <i class="fa-solid fa-shield-halved"></i>
                 <input type="password" id="regConfirmPassword" placeholder="Ulangi" required />
+                <button
+                  type="button"
+                  class="toggle-pass-btn"
+                  onclick="togglePasswordVisibility('regConfirmPassword', this)"
+                  aria-label="Tampilkan atau sembunyikan konfirmasi password"
+                  title="Tampilkan / Sembunyikan Password"
+                >
+                  <i class="fa-regular fa-eye"></i>
+                </button>
               </div>
             </div>
           </div>
