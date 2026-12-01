@@ -1,7 +1,7 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v20';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v20';
+const STORAGE_KEY = 'kasir_publik_state_v21';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v21';
 const ACCOUNT_KEY = 'kasir_publik_account_v19';
 const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
@@ -477,7 +477,6 @@ function handleDetectedBarcode(code) {
 function parseNumberFlexible(val) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
   const str = String(val || '0').trim();
-  // Tangani format Rupiah Indonesia seperti "Rp 15.000" atau "15.000,00"
   const noCurrency = str.replace(/rp/gi, '').trim();
   if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(noCurrency)) {
     return Number(noCurrency.replace(/\./g, '').replace(',', '.')) || 0;
@@ -491,7 +490,6 @@ function parseDateFlexible(rawDate) {
   if (!rawDate && rawDate !== 0) return new Date();
   if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
 
-  // 1. Jika angka (serial date Google Sheets atau Unix timestamp)
   if (typeof rawDate === 'number' || /^\d+(\.\d+)?$/.test(String(rawDate).trim())) {
     const num = Number(rawDate);
     if (num > 30000 && num < 100000) {
@@ -507,7 +505,6 @@ function parseDateFlexible(rawDate) {
 
   const str = String(rawDate).trim();
 
-  // 2. Prioritaskan format DD/MM/YYYY atau DD-MM-YYYY (dengan titik atau titik dua pada jam)
   const idMatch = str.match(
     /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[,\sT]+(\d{1,2})[:.](\d{1,2})(?:[:.](\d{1,2}))?)?/
   );
@@ -519,7 +516,6 @@ function parseDateFlexible(rawDate) {
     const min = Number(idMatch[5] || 0);
     const sec = Number(idMatch[6] || 0);
 
-    // Jika format MM/DD/YYYY (misal 12/25/2026)
     if (month > 11 && day <= 12) {
       const tmp = day;
       day = month + 1;
@@ -529,7 +525,6 @@ function parseDateFlexible(rawDate) {
     if (!isNaN(d.getTime())) return d;
   }
 
-  // 3. Format nama bulan Indonesia: "1 Des 2026, 16.20" atau "01 Desember 2026"
   const monthMap = {
     jan: 0, januari: 0, january: 0,
     feb: 1, februari: 1, february: 1,
@@ -560,7 +555,6 @@ function parseDateFlexible(rawDate) {
     }
   }
 
-  // 4. Format ISO (YYYY-MM-DD...) atau standar lainnya
   const isoOrStandard = new Date(str);
   if (!isNaN(isoOrStandard.getTime())) return isoOrStandard;
 
@@ -781,7 +775,6 @@ async function syncAllDataFromSheet(showFeedback = false) {
         if (norm) sheetMap.set(norm.id, norm);
       });
 
-      // Pertahankan juga transaksi lokal terbaru yang mungkin baru saja dibuat dan belum sempat masuk sheet
       state.transactions.forEach(localTrx => {
         if (localTrx && localTrx.id && !sheetMap.has(localTrx.id)) {
           sheetMap.set(localTrx.id, localTrx);
