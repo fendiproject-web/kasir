@@ -202,15 +202,15 @@ body[data-ui="glass"] .bottom-nav,
 body[data-ui="glass"] .big-table-box,
 body[data-ui="glass"] .card-box,
 body[data-ui="glass"] .product-card,
-body[data-ui="glass"] .rekap-stat,
+body[data-ui="glass"] .rekap-kpi-card,
 body[data-ui="glass"] .dropdown-upload-box,
 body[data-ui="glass"] .profile-hero-card,
 body[data-ui="glass"] .auth-shell-card,
 body[data-ui="glass"] .modal-box {
-  background: rgba(255, 255, 255, 0.54) !important;
+  background: rgba(255, 255, 255, 0.56) !important;
   backdrop-filter: blur(18px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.82) !important;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
 }
 
@@ -235,15 +235,16 @@ body[data-ui="glass"] .sub-table-card,
 body[data-ui="glass"] .swatch-btn,
 body[data-ui="glass"] .ui-style-btn,
 body[data-ui="glass"] .p-stat-box,
-body[data-ui="glass"] .stack-row {
-  background: rgba(255, 255, 255, 0.58) !important;
-  border-color: rgba(255, 255, 255, 0.82) !important;
+body[data-ui="glass"] .stack-row,
+body[data-ui="glass"] .rekap-method-row {
+  background: rgba(255, 255, 255, 0.6) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
 }
 
 body[data-ui="neumorphism"] .big-table-box,
 body[data-ui="neumorphism"] .card-box,
 body[data-ui="neumorphism"] .product-card,
-body[data-ui="neumorphism"] .rekap-stat,
+body[data-ui="neumorphism"] .rekap-kpi-card,
 body[data-ui="neumorphism"] .dropdown-upload-box,
 body[data-ui="neumorphism"] .profile-hero-card,
 body[data-ui="neumorphism"] .auth-shell-card {
@@ -1015,7 +1016,7 @@ body {
   color: var(--text-main);
 }
 
-/* ==================== TRANSAKSI & REKAP ==================== */
+/* ==================== TRANSAKSI & REKAP MODERN ==================== */
 .section-top {
   display: flex;
   justify-content: space-between;
@@ -1032,9 +1033,9 @@ body {
 .badge-pill {
   background: var(--brand-badge);
   color: var(--brand-on-soft);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 11px;
   border-radius: 999px;
   flex-shrink: 0;
 }
@@ -1067,22 +1068,47 @@ body {
   border-bottom: 1px solid var(--border-color);
 }
 
+.rekap-hero-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.rekap-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.rekap-hero-text h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
 .rekap-switch {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   background: var(--surface);
   padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--border-color);
-  gap: 2px;
+  gap: 4px;
+  width: 100%;
 }
 
 .rekap-tab {
   border: none;
   background: transparent;
-  padding: 7px 12px;
+  padding: 8px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1091,39 +1117,179 @@ body {
 .rekap-tab.active {
   background: var(--brand-soft);
   color: var(--brand-on-soft);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
-.rekap-grid-2 {
+.rekap-featured-banner {
+  background: linear-gradient(145deg, var(--brand-main), var(--brand-accent));
+  color: var(--brand-on-dark);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rekap-featured-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rekap-featured-label {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+.rekap-period-chip {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  color: var(--brand-on-dark);
+}
+
+.rekap-featured-amount {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rekap-featured-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  opacity: 0.95;
+}
+
+.rekap-featured-sub span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rekap-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.rekap-stat {
+.rekap-kpi-card {
   background: var(--surface);
   border-radius: var(--radius-md);
   padding: 14px;
   border: 1px solid var(--border-color);
-  border-left: 4px solid var(--brand-on-soft);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 11px;
   min-width: 0;
 }
 
-.rekap-stat span {
-  display: block;
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 4px;
+.rekap-kpi-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
 }
 
-.rekap-stat strong {
+.rekap-kpi-icon.icon-debt {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.rekap-kpi-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.rekap-kpi-info span {
   display: block;
-  font-size: 15px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.rekap-kpi-info strong {
+  display: block;
+  font-size: 14px;
   font-weight: 800;
-  color: var(--brand-on-soft);
+  color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.rekap-method-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rekap-method-row {
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rekap-method-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.rekap-method-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.rekap-method-name i {
+  color: var(--brand-on-soft);
+  font-size: 13px;
+}
+
+.rekap-method-bar-bg {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.rekap-method-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-main), var(--brand-accent));
+  transition: width 0.35s ease;
 }
 
 .stack-list {
@@ -2040,7 +2206,7 @@ body {
 }
 
 .modal-box.modal-sm {
-  max-width: 340px;
+  max-width: 310px;
 }
 
 .modal-header {
@@ -2069,8 +2235,8 @@ body {
 }
 
 .receipt-modal-body {
-  background: #eef1f4;
-  padding: 14px;
+  background: #e8ecef;
+  padding: 14px 10px;
   display: flex;
   justify-content: center;
 }
@@ -2129,143 +2295,72 @@ body {
   font-size: 14px;
 }
 
-/* ==================== STRUK KASIR KECIL ASLI & RAPI (1 LEMBAR) ==================== */
-.thermal-receipt-paper {
-  width: 100%;
-  max-width: 268px;
+/* ==================== STRUK PRINTER MINI 58MM (SEPERTI FOTO) ==================== */
+.mini-printer-slip {
+  width: 58mm;
+  max-width: 100%;
   background: #ffffff;
   color: #111827;
-  padding: 14px 12px;
-  border-radius: 4px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  padding: 10px 8px;
+  border-radius: 3px;
+  box-shadow: 0 5px 15px rgba(15, 23, 42, 0.14);
   font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 10.5px;
+  line-height: 1.38;
   page-break-inside: avoid;
   break-inside: avoid;
 }
 
-.rcpt-center {
+.mp-center {
   text-align: center;
 }
 
-.rcpt-store-title {
-  font-size: 13px;
+.mp-title {
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
-.rcpt-sub {
-  font-size: 10px;
-  color: #4b5563;
-}
-
-.rcpt-dash {
-  border-top: 1px dashed #6b7280;
-  margin: 8px 0;
-}
-
-.rcpt-meta-line,
-.rcpt-summary-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 2px 0;
-}
-
-.rcpt-item-block {
-  margin: 5px 0;
-}
-
-.rcpt-item-name {
-  font-weight: 700;
-}
-
-.rcpt-item-sub {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 10.5px;
+.mp-meta {
+  font-size: 9.5px;
   color: #374151;
 }
 
-.rcpt-grand-total {
+.mp-line {
+  border-top: 1px dashed #6b7280;
+  margin: 6px 0;
+}
+
+.mp-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12.5px;
+  align-items: baseline;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 10px;
+}
+
+.mp-item-title {
+  font-weight: 700;
+  font-size: 10.5px;
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.mp-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
   font-weight: 800;
   margin: 4px 0;
 }
 
-.rcpt-footer-note {
+.mp-foot {
   text-align: center;
-  font-size: 10px;
-  color: #4b5563;
-  margin-top: 6px;
-}
-
-@media print {
-  @page {
-    size: 58mm auto;
-    margin: 2mm;
-  }
-
-  body,
-  body * {
-    visibility: hidden !important;
-    background: #ffffff !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  .no-print,
-  .app-wrapper,
-  .bottom-nav,
-  .toast-container {
-    display: none !important;
-  }
-
-  #receiptModal,
-  #receiptModal.open,
-  #receiptModal .modal-box,
-  #receiptModal .receipt-modal-body,
-  #receiptContent,
-  #receiptContent * {
-    visibility: visible !important;
-  }
-
-  #receiptModal {
-    position: static !important;
-    display: block !important;
-    width: 100% !important;
-    height: auto !important;
-    background: transparent !important;
-  }
-
-  #receiptModal .modal-box,
-  #receiptModal .receipt-modal-body {
-    position: static !important;
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: none !important;
-    overflow: visible !important;
-    background: transparent !important;
-  }
-
-  .thermal-receipt-paper {
-    width: 100% !important;
-    max-width: 54mm !important;
-    margin: 0 auto !important;
-    padding: 2mm 1mm !important;
-    border: none !important;
-    page-break-before: avoid !important;
-    page-break-after: avoid !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
+  font-size: 9.5px;
+  color: #374151;
+  margin-top: 4px;
 }
 
 .empty-state {
@@ -2319,8 +2414,19 @@ body {
     padding: 9px 12px;
   }
 
-  .rekap-grid-2 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .rekap-hero-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .rekap-switch {
+    width: auto;
+    min-width: 280px;
+  }
+
+  .rekap-featured-amount {
+    font-size: 30px;
   }
 
   .color-swatch-grid {
