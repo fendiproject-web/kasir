@@ -596,7 +596,7 @@ body {
   color: var(--brand-on-soft);
 }
 
-/* ==================== KASIR (TANPA BACKGROUND BLOK DI BELAKANG PRODUK) ==================== */
+/* ==================== KASIR ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1643,7 +1643,7 @@ body {
   transition: width 0.35s ease;
 }
 
-/* ==================== KATALOG SAYA: SEARCH + DROPDOWN PER KATEGORI ==================== */
+/* ==================== KATALOG SAYA ==================== */
 .catalog-search-wrap {
   position: relative;
   display: flex;
@@ -1894,7 +1894,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* ==================== AKUN: STABIL & RAPI SEPANJANG SESI ==================== */
+/* ==================== AKUN ==================== */
 .akun-stable-stack {
   display: flex;
   flex-direction: column;
@@ -2744,6 +2744,91 @@ body {
 
 .modal-box.modal-sm {
   max-width: 310px;
+}
+
+/* ==================== MODAL KONFIRMASI ANGGUN ==================== */
+.confirm-dialog-box {
+  max-width: 350px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+  animation: confirmPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes confirmPop {
+  from { opacity: 0; transform: scale(0.94) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.confirm-dialog-body {
+  padding: 22px 20px 18px;
+  text-align: center;
+}
+
+.confirm-icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #e11d48;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.confirm-icon-badge.is-neutral {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--brand-on-soft);
+}
+
+.confirm-dialog-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.confirm-dialog-desc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.48;
+  margin-bottom: 18px;
+}
+
+.confirm-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.confirm-btn-cancel {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.confirm-btn-danger {
+  background: linear-gradient(135deg, #e11d48, #be123c);
+  color: #ffffff;
+  border: none;
+  padding: 10px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 6px 14px rgba(225, 29, 72, 0.25);
+  transition: transform 0.14s ease;
+}
+
+.confirm-btn-danger:active {
+  transform: scale(0.96);
 }
 
 .modal-header {
