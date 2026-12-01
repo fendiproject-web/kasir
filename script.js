@@ -540,7 +540,7 @@ function renderCart() {
   updateCartSummary();
 }
 
-// ==================== CHECKOUT & STRUK KASIR RAPI ====================
+// ==================== CHECKOUT & STRUK MINI 58MM ====================
 function openCheckoutModal() {
   if (!cart.length) {
     showToast('Keranjang masih kosong');
@@ -629,68 +629,120 @@ function bukaStruk(trxId) {
   const storeWa = currentUser?.wa ? `WA: ${currentUser.wa}` : '';
 
   const rows = trx.items.map(i => `
-    <div class="rcpt-item-block">
-      <div class="rcpt-item-name">${i.name}</div>
-      <div class="rcpt-item-sub">
-        <span>${i.qty} x ${formatRp(i.price)}</span>
-        <span>${formatRp(i.price * i.qty)}</span>
-      </div>
+    <div class="mp-item-title">${i.name}</div>
+    <div class="mp-row">
+      <span>${i.qty} x ${formatRp(i.price)}</span>
+      <strong>${formatRp(i.price * i.qty)}</strong>
     </div>
   `).join('');
 
   const cashLines = trx.method === 'Tunai' ? `
-    <div class="rcpt-summary-line">
-      <span>Tunai</span>
+    <div class="mp-row">
+      <span>Bayar</span>
       <span>${formatRp(trx.paidAmount ?? trx.total)}</span>
     </div>
-    <div class="rcpt-summary-line">
+    <div class="mp-row">
       <span>Kembali</span>
       <span>${formatRp(trx.changeAmount ?? 0)}</span>
     </div>
   ` : '';
 
   document.getElementById('receiptContent').innerHTML = `
-    <div class="rcpt-center">
-      <div class="rcpt-store-title">${storeName}</div>
-      ${storeWa ? `<div class="rcpt-sub">${storeWa}</div>` : ''}
+    <div class="mp-center">
+      <div class="mp-title">${storeName}</div>
+      ${storeWa ? `<div class="mp-meta">${storeWa}</div>` : ''}
     </div>
-    <div class="rcpt-dash"></div>
-    <div class="rcpt-meta-line">
-      <span>No: ${trx.id}</span>
+    <div class="mp-line"></div>
+    <div class="mp-row">
+      <span>${trx.id}</span>
       <span>${trx.status}</span>
     </div>
-    <div class="rcpt-meta-line">
+    <div class="mp-row">
       <span>${new Date(trx.date).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</span>
       <span>${trx.method}</span>
     </div>
-    <div class="rcpt-dash"></div>
+    <div class="mp-line"></div>
     ${rows}
-    <div class="rcpt-dash"></div>
-    <div class="rcpt-summary-line">
+    <div class="mp-line"></div>
+    <div class="mp-row">
       <span>Subtotal</span>
       <span>${formatRp(trx.subtotal)}</span>
     </div>
     ${trx.diskonRp > 0 ? `
-      <div class="rcpt-summary-line">
+      <div class="mp-row">
         <span>Diskon</span>
         <span>-${formatRp(trx.diskonRp)}</span>
       </div>
     ` : ''}
     ${trx.pajakRp > 0 ? `
-      <div class="rcpt-summary-line">
+      <div class="mp-row">
         <span>Pajak</span>
         <span>${formatRp(trx.pajakRp)}</span>
       </div>
     ` : ''}
-    <div class="rcpt-grand-total">
+    <div class="mp-total-row">
       <span>TOTAL</span>
       <span>${formatRp(trx.total)}</span>
     </div>
     ${cashLines}
-    <div class="rcpt-dash"></div>
-    <div class="rcpt-footer-note">Terima kasih telah berbelanja</div>
+    <div class="mp-line"></div>
+    <div class="mp-foot">Terima kasih</div>
   `;
   openModal('receiptModal');
+}
+
+function printMiniReceipt() {
+  const slipEl = document.getElementById('receiptContent');
+  if (!slipEl) return;
+
+  const printWin = window.open('', '_blank', 'width=320,height=520');
+  if (!printWin) {
+    window.print();
+    return;
+  }
+
+  printWin.document.open();
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Struk Mini 58mm</title>
+      <style>
+        @page { size: 58mm auto; margin: 0; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+          width: 58mm;
+          background: #ffffff;
+          color: #111827;
+          font-family: 'Courier New', Courier, monospace;
+          font-size: 10px;
+          line-height: 1.35;
+          padding: 4mm 3mm;
+        }
+        .mp-center { text-align: center; }
+        .mp-title { font-size: 12px; font-weight: 800; text-transform: uppercase; }
+        .mp-meta { font-size: 9px; color: #374151; }
+        .mp-line { border-top: 1px dashed #6b7280; margin: 5px 0; }
+        .mp-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; font-size: 9.5px; }
+        .mp-item-title { font-weight: 700; font-size: 10px; margin-top: 3px; word-break: break-word; }
+        .mp-total-row { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; margin: 3px 0; }
+        .mp-foot { text-align: center; font-size: 9px; color: #374151; margin-top: 3px; }
+      </style>
+    </head>
+    <body>
+      ${slipEl.innerHTML}
+      <script>
+        window.onload = function() {
+          window.focus();
+          window.print();
+          setTimeout(function() { window.close(); }, 250);
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+  printWin.document.close();
 }
 
 function renderTransaksiTable() {
@@ -714,7 +766,7 @@ function renderTransaksiTable() {
   `).join('');
 }
 
-// ==================== REKAP (HARIAN, MINGGUAN, BULANAN) ====================
+// ==================== REKAP MODERN (HARIAN, MINGGUAN, BULANAN) ====================
 function setRekapMode(mode) {
   activeRekapMode = mode;
   document.getElementById('rekapBtnHarian')?.classList.toggle('active', mode === 'harian');
@@ -733,6 +785,17 @@ function hitungLabaTransaksi(trx) {
   }, 0);
   const diskon = Number(trx.diskonRp) || 0;
   return Math.max(0, grossProfit - diskon);
+}
+
+function getMethodIconClass(method) {
+  const map = {
+    Tunai: 'fa-money-bill-wave',
+    QRIS: 'fa-qrcode',
+    Transfer: 'fa-building-columns',
+    'E-Wallet': 'fa-mobile-screen-button',
+    Piutang: 'fa-file-invoice-dollar'
+  };
+  return map[method] || 'fa-wallet';
 }
 
 function renderRekap() {
@@ -755,17 +818,25 @@ function renderRekap() {
   const omzet = list.reduce((s, t) => s + (Number(t.total) || 0), 0);
   const laba = list.reduce((s, t) => s + hitungLabaTransaksi(t), 0);
   const piutang = list.filter(t => t.status === 'Piutang').reduce((s, t) => s + (Number(t.total) || 0), 0);
+  const rataTrx = list.length > 0 ? Math.round(omzet / list.length) : 0;
 
   const labelMap = {
     harian: 'Harian',
     mingguan: 'Mingguan',
     bulanan: 'Bulanan'
   };
+  const chipMap = {
+    harian: 'Hari Ini',
+    mingguan: '7 Hari Terakhir',
+    bulanan: 'Bulan Ini'
+  };
 
   document.getElementById('rekapPeriodeLabel').textContent = labelMap[activeRekapMode] || 'Harian';
+  document.getElementById('rekapPeriodeChip').textContent = chipMap[activeRekapMode] || 'Hari Ini';
   document.getElementById('rekapOmzet').textContent = formatRp(omzet);
   document.getElementById('rekapLaba').textContent = formatRp(laba);
   document.getElementById('rekapJumlahTrx').textContent = list.length;
+  document.getElementById('rekapRataTrx').textContent = formatRp(rataTrx);
   document.getElementById('rekapPiutang').textContent = formatRp(piutang);
 
   const metodeMap = {};
@@ -773,10 +844,28 @@ function renderRekap() {
     metodeMap[t.method] = (metodeMap[t.method] || 0) + (Number(t.total) || 0);
   });
 
-  const entries = Object.entries(metodeMap);
+  const entries = Object.entries(metodeMap).sort((a, b) => b[1] - a[1]);
+  document.getElementById('rekapMetodeCount').textContent = `${entries.length} Metode`;
+
   document.getElementById('rekapMetodeList').innerHTML = entries.length
-    ? entries.map(([m, val]) => `<div class="stack-row"><span>${m}</span><strong>${formatRp(val)}</strong></div>`).join('')
-    : `<div class="stack-row"><span>Belum ada data</span><strong>Rp 0</strong></div>`;
+    ? entries.map(([m, val]) => {
+        const pct = omzet > 0 ? Math.min(100, Math.round((val / omzet) * 100)) : 0;
+        return `
+          <div class="rekap-method-row">
+            <div class="rekap-method-head">
+              <span class="rekap-method-name">
+                <i class="fa-solid ${getMethodIconClass(m)}"></i>
+                <span>${m}</span>
+              </span>
+              <strong>${formatRp(val)}</strong>
+            </div>
+            <div class="rekap-method-bar-bg">
+              <div class="rekap-method-bar-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : `<div class="stack-row"><span>Belum ada transaksi pada periode ini</span><strong>Rp 0</strong></div>`;
 }
 
 // ==================== AKUN, SESI, EDIT PROFIL & KELOLA BARANG ====================
