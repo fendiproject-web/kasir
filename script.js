@@ -45,14 +45,29 @@ let scannerActive = false;
 
 let pendingConfirmCallback = null;
 
-// ==================== LAYAR LOGIN TERPISAH & ANIMASI JATUH MELEMBUNG ====================
-function triggerAuthDropBounce(formId = null) {
+// ==================== HIDE / UNHIDE PASSWORD & ANIMASI HALUS AUTH ====================
+function togglePasswordVisibility(inputId, btnEl) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isNowVisible = input.type === 'password';
+  input.type = isNowVisible ? 'text' : 'password';
+
+  if (btnEl) {
+    btnEl.classList.toggle('is-visible', isNowVisible);
+    const icon = btnEl.querySelector('i');
+    if (icon) {
+      icon.className = isNowVisible ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    }
+  }
+}
+
+function triggerAuthSmoothEntrance(formId = null) {
   if (currentUser) return;
   const card = document.getElementById('authSection');
   if (card) {
-    card.classList.remove('bounce-active');
+    card.classList.remove('smooth-enter-active');
     void card.offsetWidth;
-    card.classList.add('bounce-active');
+    card.classList.add('smooth-enter-active');
   }
 
   const activeFormId = formId || (
@@ -62,9 +77,9 @@ function triggerAuthDropBounce(formId = null) {
   );
   const formEl = document.getElementById(activeFormId);
   if (formEl && !formEl.classList.contains('hidden')) {
-    formEl.classList.remove('form-bounce-active');
+    formEl.classList.remove('form-smooth-active');
     void formEl.offsetWidth;
-    formEl.classList.add('form-bounce-active');
+    formEl.classList.add('form-smooth-active');
   }
 }
 
@@ -111,14 +126,14 @@ function closeConfirmDialog() {
 // ==================== NORMALISASI NOMOR WA (SELALU DIAWALI 0) ====================
 function normalizeWaLeadingZero(rawPhone) {
   let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
-  if (!digits) return '085788074348';
+  if (!digits) return '085854325988';
   if (digits.startsWith('62')) {
     digits = '0' + digits.slice(2);
   } else if (!digits.startsWith('0')) {
     digits = '0' + digits;
   }
   digits = digits.replace(/^0+/, '0');
-  return digits.length >= 2 ? digits : '085788074348';
+  return digits.length >= 2 ? digits : '085854325988';
 }
 
 function formatDashedPhone(rawPhone) {
@@ -1564,7 +1579,7 @@ function renderRekap() {
 }
 
 // ==================== AKUN, SESI, EDIT PROFIL & KELOLA BARANG ====================
-function switchAuthMode(mode, shouldBounce = true) {
+function switchAuthMode(mode, shouldAnimate = true) {
   const isReg = mode === 'register';
   document.getElementById('btnShowRegister')?.classList.toggle('active', isReg);
   document.getElementById('btnShowLogin')?.classList.toggle('active', !isReg);
@@ -1573,11 +1588,9 @@ function switchAuthMode(mode, shouldBounce = true) {
 
   const headingEl = document.getElementById('authCardHeading');
   const subtitleEl = document.getElementById('authCardSubtitle');
-  if (headingEl) headingEl.textContent = isReg ? 'KASIRMU' : 'KASIRMU';
+  if (headingEl) headingEl.textContent = 'KASIRMU';
   if (subtitleEl) {
-    subtitleEl.textContent = isReg
-      ? 'Daftar akun toko baru untuk mulai menggunakan KASIRMU'
-      : 'Masuk ke akun toko untuk membuka menu kasir & kelola penjualan';
+    subtitleEl.textContent = 'Masuk & Daftarkan Ke Kasirmu, Raih Mimpimu Dengan Kasirmu';
   }
 
   if (isReg) {
@@ -1585,8 +1598,8 @@ function switchAuthMode(mode, shouldBounce = true) {
     if (regWa && !String(regWa.value || '').trim()) regWa.value = '0';
   }
 
-  if (shouldBounce) {
-    requestAnimationFrame(() => triggerAuthDropBounce(isReg ? 'registerForm' : 'loginForm'));
+  if (shouldAnimate) {
+    requestAnimationFrame(() => triggerAuthSmoothEntrance(isReg ? 'registerForm' : 'loginForm'));
   }
 }
 
@@ -1689,7 +1702,7 @@ function handleLogout() {
       renderTransaksiCards();
       renderRekap();
       syncAllDataFromSheet(false);
-      requestAnimationFrame(() => triggerAuthDropBounce('loginForm'));
+      requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
       showToast('Sesi berakhir, keluar dari akun');
     }
   });
@@ -2200,7 +2213,7 @@ document.addEventListener('DOMContentLoaded', () => {
   refreshCurrentSession();
 
   if (!currentUser) {
-    requestAnimationFrame(() => triggerAuthDropBounce('loginForm'));
+    requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
   } else {
     setTimeout(updateNavGlider, 60);
   }
