@@ -1,9 +1,9 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v18';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v18';
-const ACCOUNT_KEY = 'kasir_publik_account_v18';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v18';
+const STORAGE_KEY = 'kasir_publik_state_v19';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v19';
+const ACCOUNT_KEY = 'kasir_publik_account_v19';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
 const MONTH_NAMES_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -25,7 +25,6 @@ let activeRekapMonth = new Date().getMonth();
 
 let selectedPayMethod = 'Tunai';
 
-// Katalog Akun: pencarian & status buka-tutup dropdown per kategori
 let myCatalogSearchQuery = '';
 let openCatalogCategories = {
   Makanan: false,
@@ -39,7 +38,6 @@ let editProfileSquareBase64 = '';
 let editProductSquareBase64 = '';
 let removeAvatarFlag = false;
 
-// Scanner state
 let scannerTargetMode = 'kasir';
 let scannerStream = null;
 let scannerAnimId = null;
@@ -68,23 +66,26 @@ function loadState() {
     const parsed = raw ? JSON.parse(raw) : {};
     const mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
     const backupTrx = loadBackupTransactions();
+    const trx = mainTrx.length > 0 ? mainTrx : backupTrx;
     return {
       items: Array.isArray(parsed.items) ? parsed.items : [],
-      transactions: mergeTransactionsList(mainTrx, backupTrx)
+      transactions: trx.map(normalizeTransaction).filter(Boolean)
     };
   } catch (e) {
-    return { items: [], transactions: loadBackupTransactions() };
+    return {
+      items: [],
+      transactions: loadBackupTransactions().map(normalizeTransaction).filter(Boolean)
+    };
   }
 }
 
 function saveState() {
-  const mergedTrx = mergeTransactionsList(state.transactions, loadBackupTransactions());
-  state.transactions = mergedTrx;
-  saveBackupTransactions(mergedTrx);
+  const trx = Array.isArray(state.transactions) ? state.transactions : [];
+  saveBackupTransactions(trx);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      items: state.items || [],
-      transactions: mergedTrx
+      items: Array.isArray(state.items) ? state.items : [],
+      transactions: trx
     }));
   } catch (e) {}
 }
@@ -225,7 +226,6 @@ function updateHeaderVisibility() {
   }
 }
 
-// ==================== ANIMASI KOTAK KECIL BERGESER SAAT KLIK TAB ====================
 function updateNavGlider() {
   const inner = document.getElementById('bottomNavInner');
   const glider = document.getElementById('navActiveGlider');
@@ -236,7 +236,6 @@ function updateNavGlider() {
   glider.style.transform = `translateX(${activePill.offsetLeft}px)`;
 }
 
-// ==================== NAVIGASI & KERANJANG ====================
 function switchTab(tabName) {
   activeTabName = tabName;
 
@@ -294,7 +293,7 @@ function closeModal(id) {
   if (m) m.classList.remove('open');
 }
 
-// ==================== BARCODE SCANNER (KAMERA + MANUAL) ====================
+// ==================== BARCODE SCANNER ====================
 async function openBarcodeScanner(targetMode) {
   scannerTargetMode = targetMode;
   const titleEl = document.getElementById('scannerModalTitle');
@@ -437,7 +436,7 @@ function handleDetectedBarcode(code) {
   }
 }
 
-// ==================== NORMALISASI & SINKRONISASI DATA (PRODUK + TRANSAKSI) ====================
+// ==================== SINKRONISASI TRANSAKSI & PRODUK DARI GOOGLE SHEET ====================
 function parseNumberFlexible(val) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
   const cleaned = String(val || '0').replace(/[^0-9.-]/g, '');
@@ -497,7 +496,7 @@ function parseItemsTextFlexible(rawItems) {
   }).filter(Boolean);
 }
 
-function normalizeTransaction(raw) {
+function normalizeTransaction(raw, indexFallback = 0) {
   if (!raw || typeof raw !== 'object') return null;
 
   const parsedItems = parseItemsTextFlexible(raw.items ?? raw.detailItems ?? raw.barang);
@@ -525,7 +524,7 @@ function normalizeTransaction(raw) {
   const method = String(raw.method || raw.metode || raw.paymentMethod || 'Tunai').trim() || 'Tunai';
   const status = String(raw.status || (method === 'Piutang' ? 'Piutang' : 'Lunas')).trim() || 'Lunas';
   const id = String(
-    raw.id || raw.trxId || raw.kode || raw.noTransaksi || ('TRX-' + dateObj.getTime().toString().slice(-5))
+    raw.id || raw.trxId || raw.kode || raw.noTransaksi || `TRX-${indexFallback + 1}`
   ).trim();
 
   return {
@@ -544,12 +543,12 @@ function normalizeTransaction(raw) {
 }
 
 function extractTransactionsFromPayload(payload) {
-  if (!payload) return [];
+  if (!payload) return null;
   if (Array.isArray(payload)) return payload;
 
   const candidateKeys = [
     'transactions', 'trx', 'riwayat', 'orders', 'sales', 'penjualan',
-    'rows', 'records', 'items'
+    'rows', 'records', 'transaksi'
   ];
 
   for (const key of candidateKeys) {
@@ -567,33 +566,7 @@ function extractTransactionsFromPayload(payload) {
     }
   }
 
-  return [];
-}
-
-function mergeTransactionsList(existingList, incomingList) {
-  const map = new Map();
-
-  (Array.isArray(existingList) ? existingList : []).forEach(t => {
-    const norm = normalizeTransaction(t);
-    if (norm) map.set(norm.id, norm);
-  });
-
-  (Array.isArray(incomingList) ? incomingList : []).forEach(t => {
-    const norm = normalizeTransaction(t);
-    if (!norm) return;
-    const prev = map.get(norm.id);
-    if (prev) {
-      map.set(norm.id, {
-        ...prev,
-        ...norm,
-        items: norm.items.length ? norm.items : prev.items
-      });
-    } else {
-      map.set(norm.id, norm);
-    }
-  });
-
-  return Array.from(map.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+  return null;
 }
 
 async function fetchJsonSafe(url) {
@@ -609,56 +582,62 @@ async function fetchJsonSafe(url) {
 async function syncAllDataFromSheet(showFeedback = false) {
   try {
     const stamp = Date.now();
-    const [dataMain, dataTrx, dataAll] = await Promise.all([
-      fetchJsonSafe(`${APPS_SCRIPT_URL}?t=${stamp}`),
-      fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getTransactions&t=${stamp}`),
-      fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getAll&t=${stamp}`)
-    ]);
+    const endpoints = [
+      `${APPS_SCRIPT_URL}?action=getAll&t=${stamp}`,
+      `${APPS_SCRIPT_URL}?action=getTransactions&t=${stamp}`,
+      `${APPS_SCRIPT_URL}?t=${stamp}`
+    ];
 
-    let hasUpdated = false;
-    let totalIncomingTrx = 0;
+    let foundSheetTransactions = null;
+    let foundSheetProducts = null;
 
-    [dataMain, dataTrx, dataAll].forEach(payload => {
-      if (!payload) return;
+    for (const url of endpoints) {
+      const payload = await fetchJsonSafe(url);
+      if (!payload) continue;
 
-      if (Array.isArray(payload.products) && payload.products.length > 0) {
-        state.items = payload.products.map(p => ({
-          ...p,
-          costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
-          price: parseNumberFlexible(p.price ?? p.hargaJual)
-        }));
-        hasUpdated = true;
+      if (!foundSheetProducts && Array.isArray(payload.products)) {
+        foundSheetProducts = payload.products;
       }
 
-      const trxRaw = extractTransactionsFromPayload(payload);
-      if (trxRaw.length > 0) {
-        totalIncomingTrx = Math.max(totalIncomingTrx, trxRaw.length);
-        state.transactions = mergeTransactionsList(state.transactions, trxRaw);
-        hasUpdated = true;
+      const extractedTrx = extractTransactionsFromPayload(payload);
+      if (Array.isArray(extractedTrx) && extractedTrx.length > 0) {
+        foundSheetTransactions = extractedTrx;
+        break;
       }
-    });
+    }
 
-    // Pastikan transaksi cadangan lokal tetap terjaga walaupun sheet belum mengembalikan array
-    state.transactions = mergeTransactionsList(state.transactions, loadBackupTransactions());
+    if (Array.isArray(foundSheetProducts) && foundSheetProducts.length > 0) {
+      state.items = foundSheetProducts.map(p => ({
+        ...p,
+        costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
+        price: parseNumberFlexible(p.price ?? p.hargaJual)
+      }));
+    }
+
+    if (Array.isArray(foundSheetTransactions)) {
+      const normalizedSheetTrx = foundSheetTransactions
+        .map((row, idx) => normalizeTransaction(row, idx))
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      state.transactions = normalizedSheetTrx;
+    }
+
     saveState();
+    renderKasirProducts();
+    renderTransaksiCards();
+    renderRekap();
+    renderAccountUI();
 
-    if (hasUpdated || state.transactions.length > 0) {
-      renderKasirProducts();
-      renderTransaksiCards();
-      renderRekap();
-      renderAccountUI();
-      if (showFeedback) {
-        showToast(
-          totalIncomingTrx > 0
-            ? `${totalIncomingTrx} transaksi dari Sheet dimuat`
-            : `${state.transactions.length} transaksi tersimpan`
-        );
-      }
-    } else if (showFeedback) {
-      showToast('Data diperbarui');
+    if (showFeedback) {
+      showToast(
+        Array.isArray(foundSheetTransactions)
+          ? `Sinkron: ${state.transactions.length} transaksi dari Sheet`
+          : `Menampilkan ${state.transactions.length} transaksi tersimpan`
+      );
     }
   } catch (err) {
-    if (showFeedback) showToast('Gagal memuat data dari Sheet');
+    if (showFeedback) showToast('Gagal sinkron ke Google Sheet');
   }
 }
 
@@ -680,7 +659,7 @@ async function refreshCurrentSession() {
   } catch (e) {}
 }
 
-// ==================== KASIR (KARTU BERKARAKTER + HANYA HARGA JUAL) ====================
+// ==================== KASIR ====================
 function setKasirFilter(cat) {
   activeKasirFilter = cat;
   syncFilterButtons();
@@ -1030,7 +1009,7 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-// ==================== FILTER PERIODE (HARIAN, MINGGUAN, BULANAN + PILIH BULAN) ====================
+// ==================== FILTER PERIODE ====================
 function filterTransactionsByPeriod(transactions, mode, monthIndex) {
   const now = new Date();
   const targetMonth = Number(monthIndex);
@@ -1149,7 +1128,7 @@ function renderTransaksiCards() {
   }).join('');
 }
 
-// ==================== REKAP MODERN (HARIAN, MINGGUAN, BULANAN + PILIH BULAN) ====================
+// ==================== REKAP ====================
 function setRekapMode(mode) {
   activeRekapMode = mode;
   syncPeriodControlsUI();
