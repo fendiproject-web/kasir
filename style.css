@@ -202,6 +202,7 @@ body[data-ui="glass"] .bottom-nav,
 body[data-ui="glass"] .big-table-box,
 body[data-ui="glass"] .card-box,
 body[data-ui="glass"] .product-card,
+body[data-ui="glass"] .catalog-engraved-stage,
 body[data-ui="glass"] .rekap-kpi-card,
 body[data-ui="glass"] .trx-mini-card,
 body[data-ui="glass"] .trx-item-card,
@@ -209,7 +210,7 @@ body[data-ui="glass"] .dropdown-upload-box,
 body[data-ui="glass"] .profile-hero-card,
 body[data-ui="glass"] .auth-shell-card,
 body[data-ui="glass"] .modal-box {
-  background: rgba(255, 255, 255, 0.56) !important;
+  background: rgba(255, 255, 255, 0.58) !important;
   backdrop-filter: blur(18px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
   border: 1.5px solid rgba(255, 255, 255, 0.82) !important;
@@ -240,13 +241,14 @@ body[data-ui="glass"] .p-stat-box,
 body[data-ui="glass"] .stack-row,
 body[data-ui="glass"] .rekap-method-row,
 body[data-ui="glass"] .cat-dropdown-card {
-  background: rgba(255, 255, 255, 0.6) !important;
+  background: rgba(255, 255, 255, 0.62) !important;
   border-color: rgba(255, 255, 255, 0.85) !important;
 }
 
 body[data-ui="neumorphism"] .big-table-box,
 body[data-ui="neumorphism"] .card-box,
 body[data-ui="neumorphism"] .product-card,
+body[data-ui="neumorphism"] .catalog-engraved-stage,
 body[data-ui="neumorphism"] .rekap-kpi-card,
 body[data-ui="neumorphism"] .trx-mini-card,
 body[data-ui="neumorphism"] .trx-item-card,
@@ -588,7 +590,7 @@ body {
   color: var(--brand-on-soft);
 }
 
-/* ==================== KASIR RAPI + KARTU PRODUK BERKARAKTER ==================== */
+/* ==================== KASIR + UKIRAN MOTIF PRODUK ==================== */
 .kasir-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -605,7 +607,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   background: var(--surface);
   padding: 8px;
   border-radius: 18px;
@@ -691,6 +693,33 @@ body {
   flex-shrink: 0;
 }
 
+/* Area background katalog produk dengan ukiran geometris & titik */
+.catalog-engraved-stage {
+  position: relative;
+  border-radius: 22px;
+  padding: 12px;
+  border: 1.5px solid var(--brand-border);
+  background-color: var(--brand-soft);
+  background-image:
+    radial-gradient(circle at 12px 12px, color-mix(in srgb, var(--brand-on-soft) 13%, transparent) 1.5px, transparent 1.5px),
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 0px,
+      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 0px,
+      color-mix(in srgb, var(--brand-on-soft) 6%, transparent) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+  background-size: 24px 24px, 20px 20px, 20px 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 22px rgba(15, 23, 42, 0.06);
+}
+
 .product-grid-2col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -699,7 +728,16 @@ body {
 
 .product-card {
   position: relative;
-  background: linear-gradient(180deg, var(--brand-soft) 0%, var(--surface) 44%);
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--brand-main) 12%, transparent) 0%, transparent 52%),
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--brand-on-soft) 4.5%, transparent) 0px,
+      color-mix(in srgb, var(--brand-on-soft) 4.5%, transparent) 1px,
+      transparent 1px,
+      transparent 10px
+    );
   border-radius: 18px;
   padding: 10px;
   border: 1.5px solid var(--brand-border);
@@ -731,7 +769,12 @@ body {
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 13px;
-  background: var(--surface);
+  background-color: var(--brand-soft);
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--brand-on-soft) 14%, transparent) 1.25px, transparent 1.25px),
+    linear-gradient(135deg, color-mix(in srgb, var(--brand-on-soft) 7%, transparent) 25%, transparent 25%),
+    linear-gradient(225deg, color-mix(in srgb, var(--brand-on-soft) 7%, transparent) 25%, transparent 25%);
+  background-size: 16px 16px, 16px 16px, 16px 16px;
   border: 1px solid var(--brand-border);
   display: flex;
   align-items: center;
@@ -1106,6 +1149,28 @@ body {
 }
 
 /* ==================== TRANSAKSI MODERN ==================== */
+.rekap-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-sync-pill {
+  background: var(--surface);
+  color: var(--brand-on-soft);
+  border: 1.5px solid var(--brand-border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+}
+
 .trx-summary-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
