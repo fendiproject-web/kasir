@@ -31,7 +31,20 @@
       </div>
 
       <div class="store-location-bar">
-        <span id="headerStoreBadge"><i class="fa-solid fa-cash-register"></i> Kasir Siap Pakai</span>
+        <div class="header-icon-strip" id="headerIconStrip">
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Semua')" title="Kasir">
+            <i class="fa-solid fa-cash-register"></i>
+          </button>
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Makanan')" title="Makanan">
+            <i class="fa-solid fa-utensils"></i>
+          </button>
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Jajan')" title="Jajan">
+            <i class="fa-solid fa-cookie-bite"></i>
+          </button>
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Minuman')" title="Minuman">
+            <i class="fa-solid fa-mug-hot"></i>
+          </button>
+        </div>
         <button type="button" class="header-cart-link" onclick="toggleCartDrawer()" id="headerCartTotalText">
           Keranjang: Rp 0
         </button>
