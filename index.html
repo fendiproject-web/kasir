@@ -31,7 +31,7 @@
       </div>
 
       <div class="store-location-bar">
-        <span><i class="fa-solid fa-store"></i> Katalog: <strong>Semua, Makanan, Jajan &amp; Minuman</strong></span>
+        <span id="headerStoreBadge"><i class="fa-solid fa-cash-register"></i> Kasir Siap Pakai</span>
         <button type="button" class="header-cart-link" onclick="toggleCartDrawer()" id="headerCartTotalText">
           Keranjang: Rp 0
         </button>
@@ -95,7 +95,7 @@
       <section id="tab-kasir" class="tab-view">
         <div class="kasir-layout">
           <div class="kasir-catalog">
-            <div class="filter-bar-row">
+            <div class="kasir-toolbar">
               <div class="category-filter-scroll" id="categoryFilterScroll">
                 <button type="button" class="filter-chip active" id="filterBtnSemua" onclick="setKasirFilter('Semua')">
                   Semua
@@ -110,9 +110,15 @@
                   Minuman
                 </button>
               </div>
-              <button type="button" class="btn-add-mini" onclick="syncProductsFromSheet()">
-                <i class="fa-solid fa-rotate"></i> Muat Ulang
-              </button>
+
+              <div class="kasir-action-pills">
+                <button type="button" class="btn-scan-kasir" onclick="openBarcodeScanner('kasir')">
+                  <i class="fa-solid fa-barcode"></i> Scan
+                </button>
+                <button type="button" class="btn-add-mini" onclick="syncProductsFromSheet()" title="Muat Ulang">
+                  <i class="fa-solid fa-rotate"></i>
+                </button>
+              </div>
             </div>
 
             <div class="product-grid-2col" id="kasirProductGrid"></div>
@@ -252,7 +258,7 @@
               <i class="fa-solid fa-store"></i>
             </div>
             <h2>Akun Penjual</h2>
-            <p>Kelola katalog barang, profil toko, dan tampilan kasir dalam satu tempat</p>
+            <p>Kelola katalog barang, folder Drive otomatis, dan tampilan kasir dalam satu tempat</p>
           </div>
 
           <div class="auth-body-inner">
@@ -386,8 +392,8 @@
                   <strong class="p-stat-val" id="profTotalTrx">0</strong>
                 </div>
                 <div class="p-stat-box">
-                  <span class="p-stat-label">Status Toko</span>
-                  <strong class="p-stat-val status-active">Aktif</strong>
+                  <span class="p-stat-label">Folder Drive</span>
+                  <strong class="p-stat-val status-active" id="profFolderName">-</strong>
                 </div>
               </div>
             </div>
@@ -402,7 +408,7 @@
                 </div>
                 <div>
                   <strong>Tambah Barang Baru</strong>
-                  <span>Upload foto 1:1 &amp; atur harga jual</span>
+                  <span>Foto 1:1, harga &amp; barcode opsional</span>
                 </div>
               </div>
               <div class="dropdown-arrow-circle" id="uploadDropdownArrow">
@@ -414,7 +420,7 @@
               <form id="uploadProductForm" onsubmit="handleUploadProduct(event)">
                 <div class="form-group">
                   <label>Nama Barang</label>
-                  <input type="text" id="upProdName" placeholder="Contoh: Es Teh Manis / Nasi Goreng" required />
+                  <input type="text" id="upProdName" placeholder="Contoh: Nasi Goreng / Chitato / Es Teh" required />
                 </div>
 
                 <div class="form-row-2">
@@ -430,6 +436,16 @@
                       <option value="Minuman">Minuman</option>
                       <option value="Semua">Semua</option>
                     </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Barcode (Opsional — untuk jajan/minuman)</label>
+                  <div class="barcode-input-row">
+                    <input type="text" id="upProdBarcode" placeholder="Kosongkan jika tanpa barcode" />
+                    <button type="button" class="btn-scan-inline" onclick="openBarcodeScanner('upload')" title="Scan Barcode">
+                      <i class="fa-solid fa-barcode"></i> Scan
+                    </button>
                   </div>
                 </div>
 
@@ -567,7 +583,7 @@
       </section>
     </main>
 
-    <!-- TAB BAR BAWAH TETAP DIAM + KOTAK KECIL PUTIH YANG BERGESER ANIMASI -->
+    <!-- TAB BAR BAWAH TETAP + KOTAK SLIDING ANIMASI -->
     <nav class="bottom-nav" id="bottomNav">
       <div class="bottom-nav-inner" id="bottomNavInner">
         <span class="nav-active-glider" id="navActiveGlider"></span>
@@ -593,6 +609,33 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- MODAL SCAN BARCODE (KASIR & UPLOAD/EDIT) -->
+  <div class="modal-backdrop" id="barcodeScannerModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="scannerModalTitle">Scan Barcode</h3>
+        <button type="button" class="close-modal" onclick="closeBarcodeScannerModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="scanner-viewport">
+          <video id="barcodeVideo" playsinline muted></video>
+          <div class="scanner-aim-box">
+            <span class="scanner-laser"></span>
+          </div>
+        </div>
+        <p class="scanner-hint" id="scannerStatusText">Arahkan kamera ke barcode makanan, jajan, atau minuman.</p>
+
+        <div class="form-group mt-12">
+          <label>Atau Ketik / Scan Kode Barcode Manual</label>
+          <div class="barcode-input-row">
+            <input type="text" id="manualBarcodeInput" placeholder="Contoh: 8991002104512" onkeydown="if(event.key==='Enter'){event.preventDefault();submitManualBarcode();}" />
+            <button type="button" class="btn-primary" onclick="submitManualBarcode()">Pakai</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL EDIT PROFIL + UPLOAD & HAPUS FOTO PROFIL -->
@@ -675,6 +718,15 @@
                 <option value="Minuman">Minuman</option>
                 <option value="Semua">Semua</option>
               </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Barcode (Opsional)</label>
+            <div class="barcode-input-row">
+              <input type="text" id="editProdBarcode" placeholder="Kosongkan jika tanpa barcode" />
+              <button type="button" class="btn-scan-inline" onclick="openBarcodeScanner('editProduct')" title="Scan Barcode">
+                <i class="fa-solid fa-barcode"></i> Scan
+              </button>
             </div>
           </div>
           <div class="form-group">
