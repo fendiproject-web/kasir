@@ -45,10 +45,11 @@ let scannerActive = false;
 
 let pendingConfirmCallback = null;
 
-// ==================== ANIMASI JATUH MELEMBUNG FORM LOGIN / DAFTAR ====================
+// ==================== LAYAR LOGIN TERPISAH & ANIMASI JATUH MELEMBUNG ====================
 function triggerAuthDropBounce(formId = null) {
+  if (currentUser) return;
   const card = document.getElementById('authSection');
-  if (card && !card.classList.contains('hidden')) {
+  if (card) {
     card.classList.remove('bounce-active');
     void card.offsetWidth;
     card.classList.add('bounce-active');
@@ -64,6 +65,14 @@ function triggerAuthDropBounce(formId = null) {
     formEl.classList.remove('form-bounce-active');
     void formEl.offsetWidth;
     formEl.classList.add('form-bounce-active');
+  }
+}
+
+function syncAuthScreenLock() {
+  const isLoggedIn = Boolean(currentUser);
+  document.body.classList.toggle('is-auth-locked', !isLoggedIn);
+  if (isLoggedIn) {
+    requestAnimationFrame(updateNavGlider);
   }
 }
 
@@ -254,6 +263,7 @@ function saveAccount(acc) {
     if (currentUser) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(currentUser));
     else localStorage.removeItem(ACCOUNT_KEY);
   } catch (e) {}
+  syncAuthScreenLock();
   updateHeaderVisibility();
   renderAccountUI();
   updateNavGlider();
@@ -361,7 +371,7 @@ function updateHeaderVisibility() {
   } else {
     document.getElementById('headerAvatar').innerHTML = '<i class="fa-regular fa-user"></i>';
     document.getElementById('headerTitle').textContent = 'KASIRMU';
-    document.getElementById('headerSubtitle').textContent = 'Silakan login atau buat akun di menu Akun';
+    document.getElementById('headerSubtitle').textContent = 'Kelola toko & transaksi';
   }
 }
 
@@ -376,6 +386,12 @@ function updateNavGlider() {
 }
 
 function switchTab(tabName) {
+  if (!currentUser) {
+    syncAuthScreenLock();
+    switchAuthMode('login', true);
+    return;
+  }
+
   activeTabName = tabName;
 
   document.querySelectorAll('.tab-view').forEach(s => s.classList.remove('active'));
@@ -407,14 +423,8 @@ function switchTab(tabName) {
     renderRekap();
     syncAllDataFromSheet(false);
   } else if (tabName === 'akun') {
-    if (!currentUser) {
-      switchAuthMode('login', false);
-    }
     renderAccountUI();
     applyAppearance();
-    if (!currentUser) {
-      requestAnimationFrame(() => triggerAuthDropBounce('loginForm'));
-    }
   }
 }
 
@@ -534,7 +544,7 @@ function stopCameraBarcodeDetection() {
 function closeBarcodeScannerModal() {
   stopCameraBarcodeDetection();
   closeModal('barcodeScannerModal');
-  if (activeTabName === 'akun') {
+  if (activeTabName === 'akun' && currentUser) {
     requestAnimationFrame(() => {
       renderAccountUI();
       updateNavGlider();
@@ -574,7 +584,7 @@ function handleDetectedBarcode(code) {
     showToast(`Barcode terisi: ${code}`);
   }
 
-  if (activeTabName === 'akun') {
+  if (activeTabName === 'akun' && currentUser) {
     requestAnimationFrame(() => {
       renderAccountUI();
       updateNavGlider();
@@ -1561,6 +1571,15 @@ function switchAuthMode(mode, shouldBounce = true) {
   document.getElementById('registerForm')?.classList.toggle('hidden', !isReg);
   document.getElementById('loginForm')?.classList.toggle('hidden', isReg);
 
+  const headingEl = document.getElementById('authCardHeading');
+  const subtitleEl = document.getElementById('authCardSubtitle');
+  if (headingEl) headingEl.textContent = isReg ? 'KASIRMU' : 'KASIRMU';
+  if (subtitleEl) {
+    subtitleEl.textContent = isReg
+      ? 'Daftar akun toko baru untuk mulai menggunakan KASIRMU'
+      : 'Masuk ke akun toko untuk membuka menu kasir & kelola penjualan';
+  }
+
   if (isReg) {
     const regWa = document.getElementById('regWa');
     if (regWa && !String(regWa.value || '').trim()) regWa.value = '0';
@@ -1612,7 +1631,8 @@ async function handleRegister(e) {
     if (data.status === 'success') {
       saveAccount({ ...data.account, wa, _password: password });
       await syncAllDataFromSheet(false);
-      showToast(`Akun KASIRMU siap & folder ${username} aktif!`);
+      switchTab('home');
+      showToast(`Selamat datang di KASIRMU, ${storeName}!`);
     } else {
       showToast(data.message || 'Username sudah digunakan!');
     }
@@ -1644,6 +1664,7 @@ async function handleLogin(e) {
     if (data.status === 'success') {
       saveAccount({ ...data.account, _password: password });
       await syncAllDataFromSheet(false);
+      switchTab('home');
       showToast('Berhasil masuk ke KASIRMU!');
     } else {
       showToast(data.message || 'Login gagal');
@@ -1658,11 +1679,12 @@ async function handleLogin(e) {
 function handleLogout() {
   openConfirmDialog({
     title: 'Keluar dari KASIRMU?',
-    message: 'Sesi akun toko saat ini akan diakhiri dari perangkat ini.',
+    message: 'Kamu akan kembali ke layar login KASIRMU.',
     confirmLabel: 'Ya, Keluar',
     iconClass: 'fa-arrow-right-from-bracket',
     onConfirm: () => {
       saveAccount(null);
+      activeTabName = 'home';
       switchAuthMode('login', false);
       renderTransaksiCards();
       renderRekap();
@@ -1727,18 +1749,7 @@ function renderCatalogItemRow(item) {
 }
 
 function renderAccountUI() {
-  const authSec = document.getElementById('authSection');
-  const profSec = document.getElementById('profileSection');
-  if (!authSec || !profSec) return;
-
-  if (!currentUser) {
-    authSec.classList.remove('hidden');
-    profSec.classList.add('hidden');
-    return;
-  }
-
-  authSec.classList.add('hidden');
-  profSec.classList.remove('hidden');
+  if (!currentUser) return;
 
   const displayWa = normalizeWaLeadingZero(currentUser.wa);
   document.getElementById('profAvatar').innerHTML = getAvatarHtml(currentUser);
@@ -2171,6 +2182,7 @@ document.addEventListener('DOMContentLoaded', () => {
   activeTrxMonth = nowMonth;
   activeRekapMonth = nowMonth;
 
+  syncAuthScreenLock();
   if (!currentUser) {
     switchAuthMode('login', false);
   }
@@ -2186,9 +2198,15 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAccountUI();
   syncAllDataFromSheet(false);
   refreshCurrentSession();
-  setTimeout(updateNavGlider, 60);
+
+  if (!currentUser) {
+    requestAnimationFrame(() => triggerAuthDropBounce('loginForm'));
+  } else {
+    setTimeout(updateNavGlider, 60);
+  }
+
   window.addEventListener('resize', () => {
     updateNavGlider();
-    if (activeTabName === 'akun') renderAccountUI();
+    if (activeTabName === 'akun' && currentUser) renderAccountUI();
   });
 });
