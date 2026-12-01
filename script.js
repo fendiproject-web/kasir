@@ -43,6 +43,40 @@ let scannerStream = null;
 let scannerAnimId = null;
 let scannerActive = false;
 
+let pendingConfirmCallback = null;
+
+// ==================== MODAL KONFIRMASI KUSTOM (PENGGANTI CONFIRM BAWAAN) ====================
+function openConfirmDialog({ title, message, confirmLabel, iconClass, isNeutral, onConfirm }) {
+  const titleEl = document.getElementById('confirmDialogTitle');
+  const msgEl = document.getElementById('confirmDialogMessage');
+  const btnEl = document.getElementById('btnConfirmProceed');
+  const iconWrap = document.getElementById('confirmDialogIcon');
+
+  if (titleEl) titleEl.textContent = title || 'Konfirmasi';
+  if (msgEl) msgEl.textContent = message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+  if (iconWrap) {
+    iconWrap.classList.toggle('is-neutral', Boolean(isNeutral));
+    iconWrap.innerHTML = `<i class="fa-solid ${iconClass || 'fa-triangle-exclamation'}"></i>`;
+  }
+  if (btnEl) {
+    const actionIcon = isNeutral ? 'fa-check' : 'fa-trash-can';
+    btnEl.innerHTML = `<i class="fa-solid ${actionIcon}"></i> ${confirmLabel || 'Ya, Lanjutkan'}`;
+    btnEl.onclick = async () => {
+      const fn = pendingConfirmCallback;
+      closeConfirmDialog();
+      if (typeof fn === 'function') await fn();
+    };
+  }
+
+  pendingConfirmCallback = onConfirm;
+  openModal('confirmDialogModal');
+}
+
+function closeConfirmDialog() {
+  pendingConfirmCallback = null;
+  closeModal('confirmDialogModal');
+}
+
 // ==================== NORMALISASI NOMOR WA (SELALU DIAWALI 0) ====================
 function normalizeWaLeadingZero(rawPhone) {
   let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
@@ -958,6 +992,23 @@ function changeQty(id, delta) {
   renderCart();
 }
 
+function confirmClearCart() {
+  if (!cart.length) {
+    showToast('Keranjang sudah kosong');
+    return;
+  }
+  openConfirmDialog({
+    title: 'Kosongkan Keranjang?',
+    message: 'Semua barang yang ada di keranjang belanja akan dihapus.',
+    confirmLabel: 'Ya, Kosongkan',
+    iconClass: 'fa-basket-shopping',
+    onConfirm: () => {
+      clearCart();
+      showToast('Keranjang dikosongkan');
+    }
+  });
+}
+
 function clearCart() {
   cart = [];
   renderCart();
@@ -1276,13 +1327,20 @@ function setTrxMonth(monthVal) {
 }
 
 function deleteLocalTransaction(trxId) {
-  if (!confirm('Hapus catatan transaksi ini dari tampilan lokal?')) return;
-  state.transactions = state.transactions.filter(t => String(t.id) !== String(trxId));
-  saveState();
-  renderTransaksiCards();
-  renderRekap();
-  renderAccountUI();
-  showToast('Transaksi dihapus');
+  openConfirmDialog({
+    title: 'Hapus Transaksi?',
+    message: `Catatan transaksi ${trxId} akan dihapus dari tampilan lokal.`,
+    confirmLabel: 'Ya, Hapus',
+    iconClass: 'fa-receipt',
+    onConfirm: () => {
+      state.transactions = state.transactions.filter(t => String(t.id) !== String(trxId));
+      saveState();
+      renderTransaksiCards();
+      renderRekap();
+      renderAccountUI();
+      showToast('Transaksi dihapus');
+    }
+  });
 }
 
 function renderTransaksiCards() {
@@ -1565,11 +1623,19 @@ async function handleLogin(e) {
 }
 
 function handleLogout() {
-  saveAccount(null);
-  renderTransaksiCards();
-  renderRekap();
-  syncAllDataFromSheet(false);
-  showToast('Sesi berakhir, keluar dari akun');
+  openConfirmDialog({
+    title: 'Keluar dari Akun?',
+    message: 'Sesi akun toko saat ini akan diakhiri dari perangkat ini.',
+    confirmLabel: 'Ya, Keluar',
+    iconClass: 'fa-arrow-right-from-bracket',
+    onConfirm: () => {
+      saveAccount(null);
+      renderTransaksiCards();
+      renderRekap();
+      syncAllDataFromSheet(false);
+      showToast('Sesi berakhir, keluar dari akun');
+    }
+  });
 }
 
 function handleMyCatalogSearch(val) {
@@ -2029,30 +2095,39 @@ async function handleSaveEditedProduct(e) {
   }
 }
 
-async function deleteProductItem(prodId) {
-  if (!confirm('Hapus barang ini?')) return;
+function deleteProductItem(prodId) {
+  const targetItem = state.items.find(i => String(i.id) === String(prodId));
+  const labelBarang = targetItem?.name ? ` "${targetItem.name}"` : ' ini';
 
-  showToast('Menghapus barang...');
-  try {
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'deleteProduct', id: prodId })
-    });
-    const data = await res.json();
-    if (data.status === 'success') {
-      state.items = state.items.filter(i => String(i.id) !== String(prodId));
-      cart = cart.filter(c => String(c.id) !== String(prodId));
-      saveState();
-      renderCart();
-      renderKasirProducts();
-      renderAccountUI();
-      showToast('Barang dihapus');
-    } else {
-      showToast(data.message || 'Gagal menghapus barang');
+  openConfirmDialog({
+    title: 'Hapus Barang?',
+    message: `Barang${labelBarang} akan dihapus permanen dari katalog toko.`,
+    confirmLabel: 'Ya, Hapus',
+    iconClass: 'fa-box-open',
+    onConfirm: async () => {
+      showToast('Menghapus barang...');
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'deleteProduct', id: prodId })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          state.items = state.items.filter(i => String(i.id) !== String(prodId));
+          cart = cart.filter(c => String(c.id) !== String(prodId));
+          saveState();
+          renderCart();
+          renderKasirProducts();
+          renderAccountUI();
+          showToast('Barang dihapus');
+        } else {
+          showToast(data.message || 'Gagal menghapus barang');
+        }
+      } catch (err) {
+        showToast('Gagal terhubung ke server');
+      }
     }
-  } catch (err) {
-    showToast('Gagal terhubung ke server');
-  }
+  });
 }
 
 // ==================== INIT ====================
