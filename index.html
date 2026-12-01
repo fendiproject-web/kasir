@@ -128,7 +128,7 @@
                 <button type="button" class="btn-scan-kasir" onclick="openBarcodeScanner('kasir')">
                   <i class="fa-solid fa-barcode"></i> Scan
                 </button>
-                <button type="button" class="btn-add-mini" onclick="syncProductsFromSheet()" title="Muat Ulang">
+                <button type="button" class="btn-add-mini" onclick="syncAllDataFromSheet(true)" title="Muat Ulang">
                   <i class="fa-solid fa-rotate"></i>
                 </button>
               </div>
@@ -194,23 +194,51 @@
         </div>
       </section>
 
-      <!-- ==================== 3. TRANSAKSI MODERN ==================== -->
+      <!-- ==================== 3. TRANSAKSI MODERN + HARIAN/MINGGUAN/BULANAN ==================== -->
       <section id="tab-transaksi" class="tab-view">
-        <div class="trx-hero-head">
-          <div>
+        <div class="rekap-hero-bar">
+          <div class="rekap-hero-text">
             <span class="rekap-kicker">Catatan Penjualan</span>
             <h2>Riwayat Transaksi</h2>
           </div>
-          <span class="badge-pill" id="trxCountBadge">0 Transaksi</span>
+          <div class="rekap-switch">
+            <button type="button" class="rekap-tab active" id="trxBtnHarian" onclick="setTrxMode('harian')">
+              Harian
+            </button>
+            <button type="button" class="rekap-tab" id="trxBtnMingguan" onclick="setTrxMode('mingguan')">
+              Mingguan
+            </button>
+            <button type="button" class="rekap-tab" id="trxBtnBulanan" onclick="setTrxMode('bulanan')">
+              Bulanan
+            </button>
+          </div>
+        </div>
+
+        <div class="period-month-picker hidden mt-10" id="trxMonthPickerWrap">
+          <label for="trxMonthSelect"><i class="fa-regular fa-calendar-days"></i> Pilih Bulan:</label>
+          <select id="trxMonthSelect" onchange="setTrxMonth(this.value)">
+            <option value="0">Januari</option>
+            <option value="1">Februari</option>
+            <option value="2">Maret</option>
+            <option value="3">April</option>
+            <option value="4">Mei</option>
+            <option value="5">Juni</option>
+            <option value="6">Juli</option>
+            <option value="7">Agustus</option>
+            <option value="8">September</option>
+            <option value="9">Oktober</option>
+            <option value="10">November</option>
+            <option value="11">Desember</option>
+          </select>
         </div>
 
         <div class="trx-summary-strip mt-12">
           <div class="trx-mini-card">
-            <span>Total Masuk</span>
+            <span>Total Masuk (<span id="trxPeriodeLabel">Harian</span>)</span>
             <strong id="trxTotalMasuk">Rp 0</strong>
           </div>
           <div class="trx-mini-card">
-            <span>Piutang</span>
+            <span>Piutang (<span id="trxCountBadge">0 Trx</span>)</span>
             <strong id="trxTotalPiutang">Rp 0</strong>
           </div>
         </div>
@@ -218,7 +246,7 @@
         <div id="transaksiCardsList" class="trx-cards-stack mt-14"></div>
       </section>
 
-      <!-- ==================== 4. REKAP MODERN & RAPI ==================== -->
+      <!-- ==================== 4. REKAP MODERN + HARIAN/MINGGUAN/BULANAN ==================== -->
       <section id="tab-rekap" class="tab-view">
         <div class="rekap-hero-bar">
           <div class="rekap-hero-text">
@@ -236,6 +264,24 @@
               Bulanan
             </button>
           </div>
+        </div>
+
+        <div class="period-month-picker hidden mt-10" id="rekapMonthPickerWrap">
+          <label for="rekapMonthSelect"><i class="fa-regular fa-calendar-days"></i> Pilih Bulan:</label>
+          <select id="rekapMonthSelect" onchange="setRekapMonth(this.value)">
+            <option value="0">Januari</option>
+            <option value="1">Februari</option>
+            <option value="2">Maret</option>
+            <option value="3">April</option>
+            <option value="4">Mei</option>
+            <option value="5">Juni</option>
+            <option value="6">Juli</option>
+            <option value="7">Agustus</option>
+            <option value="8">September</option>
+            <option value="9">Oktober</option>
+            <option value="10">November</option>
+            <option value="11">Desember</option>
+          </select>
         </div>
 
         <div class="rekap-featured-banner mt-12">
@@ -333,7 +379,7 @@
                   <label>Nomor WA</label>
                   <div class="input-icon-wrap">
                     <i class="fa-brands fa-whatsapp"></i>
-                    <input type="tel" id="regWa" placeholder="08xxxxxxxxxx" required />
+                    <input type="tel" id="regWa" placeholder="087800000000" required />
                   </div>
                 </div>
               </div>
