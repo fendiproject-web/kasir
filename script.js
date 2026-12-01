@@ -13,6 +13,15 @@ let activeKasirFilter = 'Semua';
 let activeRekapMode = 'harian';
 let selectedPayMethod = 'Tunai';
 
+// Katalog Akun: pencarian & status buka-tutup dropdown per kategori
+let myCatalogSearchQuery = '';
+let openCatalogCategories = {
+  Makanan: false,
+  Jajan: false,
+  Minuman: false,
+  Lainnya: false
+};
+
 let uploadSquareBase64 = '';
 let editProfileSquareBase64 = '';
 let editProductSquareBase64 = '';
@@ -962,6 +971,59 @@ function handleLogout() {
   showToast('Sesi berakhir, keluar dari akun');
 }
 
+function handleMyCatalogSearch(val) {
+  myCatalogSearchQuery = String(val || '');
+  const clearBtn = document.getElementById('btnClearCatalogSearch');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', myCatalogSearchQuery.trim().length === 0);
+  }
+  renderAccountUI();
+}
+
+function clearMyCatalogSearch() {
+  myCatalogSearchQuery = '';
+  const input = document.getElementById('myCatalogSearchInput');
+  if (input) input.value = '';
+  const clearBtn = document.getElementById('btnClearCatalogSearch');
+  if (clearBtn) clearBtn.classList.add('hidden');
+  renderAccountUI();
+}
+
+function toggleCatalogCategoryDropdown(catKey) {
+  openCatalogCategories[catKey] = !openCatalogCategories[catKey];
+  renderAccountUI();
+}
+
+function renderCatalogItemRow(item) {
+  const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
+  const hargaAwal = Number(item.costPrice) || 0;
+  const hargaJual = Number(item.price) || 0;
+
+  return `
+    <div class="stack-row">
+      <div class="my-prod-left">
+        ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" />` : ''}
+        <div class="my-prod-meta">
+          <strong class="my-prod-name">${item.name}</strong>
+          <div class="my-prod-prices">
+            <span class="price-badge-awal">Awal: ${formatRp(hargaAwal)}</span>
+            <span class="price-badge-jual">Jual: ${formatRp(hargaJual)}</span>
+            ${item.barcode ? `<span class="barcode-badge-mini"><i class="fa-solid fa-barcode"></i> ${item.barcode}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="item-action-group">
+        <button type="button" class="btn-icon-edit" onclick="openEditProductModal('${item.id}')" title="Edit Barang">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+        <button type="button" class="btn-icon-del" onclick="deleteProductItem('${item.id}')" title="Hapus Barang">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderAccountUI() {
   const authSec = document.getElementById('authSection');
   const profSec = document.getElementById('profileSection');
@@ -981,7 +1043,9 @@ function renderAccountUI() {
   document.getElementById('profStoreName').textContent = currentUser.storeName;
   document.getElementById('profUsername').textContent = `@${currentUser.username} • WA: ${currentUser.wa}`;
 
-  const myItems = state.items.filter(i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase());
+  const myItems = state.items.filter(
+    i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase()
+  );
 
   const totalProdEl = document.getElementById('profTotalProducts');
   const totalTrxEl = document.getElementById('profTotalTrx');
@@ -994,40 +1058,69 @@ function renderAccountUI() {
   if (countBadgeEl) countBadgeEl.textContent = `${myItems.length} Barang`;
 
   const myListBox = document.getElementById('myUploadedList');
+  if (!myListBox) return;
+
+  const query = myCatalogSearchQuery.trim().toLowerCase();
+  const filteredItems = query
+    ? myItems.filter(item => {
+        const namaMatch = String(item.name || '').toLowerCase().includes(query);
+        const barcodeMatch = String(item.barcode || '').toLowerCase().includes(query);
+        const catMatch = String(item.category || '').toLowerCase().includes(query);
+        return namaMatch || barcodeMatch || catMatch;
+      })
+    : myItems;
 
   if (!myItems.length) {
     myListBox.innerHTML = `<div class="stack-row"><span>Belum ada barang yang ditambahkan</span></div>`;
-  } else {
-    myListBox.innerHTML = myItems.map(item => {
-      const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
-      const hargaAwal = Number(item.costPrice) || 0;
-      const hargaJual = Number(item.price) || 0;
-
-      return `
-        <div class="stack-row">
-          <div class="my-prod-left">
-            ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" />` : ''}
-            <div class="my-prod-meta">
-              <strong class="my-prod-name">${item.name}</strong>
-              <div class="my-prod-prices">
-                <span class="price-badge-awal">Awal: ${formatRp(hargaAwal)}</span>
-                <span class="price-badge-jual">Jual: ${formatRp(hargaJual)}</span>
-                <span>• ${item.category}</span>
-              </div>
-            </div>
-          </div>
-          <div class="item-action-group">
-            <button type="button" class="btn-icon-edit" onclick="openEditProductModal('${item.id}')" title="Edit Barang">
-              <i class="fa-solid fa-pen"></i>
-            </button>
-            <button type="button" class="btn-icon-del" onclick="deleteProductItem('${item.id}')" title="Hapus Barang">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
+    return;
   }
+
+  if (!filteredItems.length) {
+    myListBox.innerHTML = `<div class="stack-row"><span>Barang "${myCatalogSearchQuery}" tidak ditemukan</span></div>`;
+    return;
+  }
+
+  const groups = [
+    { key: 'Makanan', label: 'Makanan', icon: 'fa-utensils', items: [] },
+    { key: 'Jajan', label: 'Jajan', icon: 'fa-cookie-bite', items: [] },
+    { key: 'Minuman', label: 'Minuman', icon: 'fa-mug-hot', items: [] },
+    { key: 'Lainnya', label: 'Lainnya', icon: 'fa-layer-group', items: [] }
+  ];
+
+  filteredItems.forEach(item => {
+    const cat = String(item.category || '').trim();
+    if (cat === 'Makanan') groups[0].items.push(item);
+    else if (cat === 'Jajan') groups[1].items.push(item);
+    else if (cat === 'Minuman') groups[2].items.push(item);
+    else groups[3].items.push(item);
+  });
+
+  const visibleGroups = groups.filter(g => g.key !== 'Lainnya' || g.items.length > 0);
+
+  myListBox.innerHTML = visibleGroups.map(grp => {
+    const isOpen = query ? grp.items.length > 0 : Boolean(openCatalogCategories[grp.key]);
+    const rowsHtml = grp.items.length
+      ? grp.items.map(renderCatalogItemRow).join('')
+      : `<div class="stack-row"><span>Belum ada barang di kategori ${grp.label}</span></div>`;
+
+    return `
+      <div class="cat-dropdown-card">
+        <button type="button" class="cat-dropdown-btn" onclick="toggleCatalogCategoryDropdown('${grp.key}')">
+          <div class="cat-dropdown-left">
+            <span class="cat-dropdown-icon"><i class="fa-solid ${grp.icon}"></i></span>
+            <span class="cat-dropdown-title">${grp.label}</span>
+          </div>
+          <div class="cat-dropdown-right">
+            <span class="cat-count-chip">${grp.items.length}</span>
+            <i class="fa-solid fa-chevron-down cat-chevron ${isOpen ? 'open' : ''}"></i>
+          </div>
+        </button>
+        <div class="cat-dropdown-body ${isOpen ? 'open' : ''}">
+          ${rowsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 // ==================== EDIT PROFIL + UPLOAD & HAPUS FOTO PROFIL ====================
