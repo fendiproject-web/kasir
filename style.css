@@ -1127,7 +1127,7 @@ body {
   cursor: pointer;
 }
 
-/* ==================== TRANSAKSI MODERN ==================== */
+/* ==================== TRANSAKSI MODERN & ANGGUN ==================== */
 .rekap-title-row {
   display: flex;
   justify-content: space-between;
@@ -1139,45 +1139,55 @@ body {
   background: var(--surface);
   color: var(--brand-on-soft);
   border: 1.5px solid var(--brand-border);
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.btn-sync-pill:active {
+  transform: scale(0.96);
 }
 
 .trx-summary-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 11px;
 }
 
 .trx-mini-card {
-  background: var(--surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+  position: relative;
+  background: linear-gradient(160deg, var(--surface) 0%, var(--brand-soft) 165%);
+  border: 1px solid var(--brand-border);
+  border-radius: 18px;
+  padding: 13px 15px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
   min-width: 0;
+  overflow: hidden;
 }
 
 .trx-mini-card span {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
   font-weight: 700;
   color: var(--text-muted);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .trx-mini-card strong {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--brand-on-soft);
+  letter-spacing: -0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1186,65 +1196,108 @@ body {
 .trx-cards-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .trx-item-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 13px 14px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.trx-item-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand-main), var(--brand-accent));
+  opacity: 0.72;
+}
+
+.trx-item-card.is-debt-card::before {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+  opacity: 0.9;
+}
+
+.trx-item-card:hover {
+  border-color: var(--brand-border);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 
 .trx-item-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .trx-id-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
   min-width: 0;
 }
 
 .trx-icon-box {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
   background: var(--brand-soft);
   border: 1px solid var(--brand-border);
   color: var(--brand-on-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 14px;
   flex-shrink: 0;
 }
 
 .trx-id-code {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--text-main);
+  letter-spacing: 0.1px;
 }
 
 .trx-meta-sub {
   display: block;
   font-size: 11px;
   color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.trx-badges-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.trx-method-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-app);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
 }
 
 .trx-status-pill {
   font-size: 10px;
   font-weight: 800;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-on-soft);
@@ -1258,6 +1311,18 @@ body {
   border-color: #fecdd3;
 }
 
+.trx-items-preview {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  padding: 7px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .trx-item-bottom {
   display: flex;
   justify-content: space-between;
@@ -1267,17 +1332,37 @@ body {
   border-top: 1px dashed var(--border-color);
 }
 
+.trx-total-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trx-total-caption {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .trx-total-amount {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 800;
   color: var(--text-main);
+  letter-spacing: -0.2px;
+}
+
+.trx-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .btn-trx-receipt {
   background: var(--brand-soft);
   color: var(--brand-on-soft);
   border: 1px solid var(--brand-border);
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
@@ -1285,6 +1370,30 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.btn-trx-receipt:active {
+  transform: scale(0.96);
+}
+
+.btn-trx-del {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease;
+}
+
+.btn-trx-del:active {
+  transform: scale(0.94);
 }
 
 /* ==================== REKAP MODERN ==================== */
