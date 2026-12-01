@@ -104,7 +104,7 @@
         </div>
       </section>
 
-      <!-- ==================== 2. KASIR ==================== -->
+      <!-- ==================== 2. KASIR + UKIRAN MOTIF PRODUK ==================== -->
       <section id="tab-kasir" class="tab-view">
         <div class="kasir-layout">
           <div class="kasir-catalog">
@@ -134,7 +134,9 @@
               </div>
             </div>
 
-            <div class="product-grid-2col" id="kasirProductGrid"></div>
+            <div class="catalog-engraved-stage">
+              <div class="product-grid-2col" id="kasirProductGrid"></div>
+            </div>
           </div>
 
           <aside class="cart-panel" id="cartPanel">
@@ -198,8 +200,15 @@
       <section id="tab-transaksi" class="tab-view">
         <div class="rekap-hero-bar">
           <div class="rekap-hero-text">
-            <span class="rekap-kicker">Catatan Penjualan</span>
-            <h2>Riwayat Transaksi</h2>
+            <div class="rekap-title-row">
+              <div>
+                <span class="rekap-kicker">Catatan Penjualan</span>
+                <h2>Riwayat Transaksi</h2>
+              </div>
+              <button type="button" class="btn-sync-pill" onclick="syncAllDataFromSheet(true)" title="Sinkronkan dari Spreadsheet">
+                <i class="fa-solid fa-rotate"></i> Sync Sheet
+              </button>
+            </div>
           </div>
           <div class="rekap-switch">
             <button type="button" class="rekap-tab active" id="trxBtnHarian" onclick="setTrxMode('harian')">
