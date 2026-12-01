@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v16';
-const ACCOUNT_KEY = 'kasir_publik_account_v16';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v16';
+const STORAGE_KEY = 'kasir_publik_state_v17';
+const ACCOUNT_KEY = 'kasir_publik_account_v17';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v17';
 
 const MONTH_NAMES_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -240,6 +240,7 @@ function switchTab(tabName) {
   } else if (tabName === 'transaksi') {
     syncPeriodControlsUI();
     renderTransaksiCards();
+    syncAllDataFromSheet(false);
   } else if (tabName === 'rekap') {
     syncPeriodControlsUI();
     renderRekap();
@@ -429,7 +430,6 @@ function parseDateFlexible(rawDate) {
   const isoOrStandard = new Date(str);
   if (!isNaN(isoOrStandard.getTime())) return isoOrStandard;
 
-  // Format dd/mm/yyyy atau dd-mm-yyyy (opsional jam:menit:detik)
   const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
   if (m) {
     const day = Number(m[1]);
@@ -445,48 +445,72 @@ function parseDateFlexible(rawDate) {
   return new Date();
 }
 
+function parseItemsTextFlexible(rawItems) {
+  if (Array.isArray(rawItems)) return rawItems;
+  if (typeof rawItems !== 'string' || !rawItems.trim()) return [];
+
+  const trimmed = rawItems.trim();
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && typeof parsed === 'object') return [parsed];
+    } catch (e) {}
+  }
+
+  // Fallback jika kolom items di sheet berupa teks ringkas seperti "Nasi Goreng x2"
+  return trimmed.split(/[,;\n]+/).map(part => {
+    const clean = part.trim();
+    if (!clean) return null;
+    const matchQty = clean.match(/^(.*?)\s*[x×]\s*(\d+)$/i);
+    if (matchQty) {
+      return {
+        name: matchQty[1].trim() || 'Barang',
+        qty: Math.max(1, Number(matchQty[2]) || 1),
+        price: 0,
+        costPrice: 0
+      };
+    }
+    return { name: clean, qty: 1, price: 0, costPrice: 0 };
+  }).filter(Boolean);
+}
+
 function normalizeTransaction(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
-  let parsedItems = [];
-  if (Array.isArray(raw.items)) {
-    parsedItems = raw.items;
-  } else if (typeof raw.items === 'string' && raw.items.trim()) {
-    try {
-      const arr = JSON.parse(raw.items);
-      if (Array.isArray(arr)) parsedItems = arr;
-    } catch (e) {
-      parsedItems = [];
-    }
-  }
-
+  const parsedItems = parseItemsTextFlexible(raw.items ?? raw.detailItems ?? raw.barang);
   const normalizedItems = parsedItems.map(it => ({
     id: it.id || it.productId || '',
-    name: it.name || it.nama || 'Barang',
+    name: it.name || it.nama || it.productName || 'Barang',
     costPrice: parseNumberFlexible(it.costPrice ?? it.hargaAwal),
-    price: parseNumberFlexible(it.price ?? it.hargaJual),
+    price: parseNumberFlexible(it.price ?? it.hargaJual ?? it.harga),
     qty: Math.max(1, parseNumberFlexible(it.qty ?? it.jumlah) || 1)
   }));
 
-  const rawDateVal = raw.date || raw.createdAt || raw.tanggal || raw.timestamp || new Date().toISOString();
+  const rawDateVal =
+    raw.date || raw.createdAt || raw.tanggal || raw.tgl || raw.timestamp || raw.waktu || new Date().toISOString();
   const dateObj = parseDateFlexible(rawDateVal);
 
-  const subtotal = parseNumberFlexible(raw.subtotal) ||
+  const subtotal =
+    parseNumberFlexible(raw.subtotal) ||
     normalizedItems.reduce((s, it) => s + it.price * it.qty, 0);
   const diskonRp = parseNumberFlexible(raw.diskonRp ?? raw.diskon);
   const pajakRp = parseNumberFlexible(raw.pajakRp ?? raw.pajak);
-  const total = parseNumberFlexible(raw.total ?? raw.totalBayar) ||
+  const total =
+    parseNumberFlexible(raw.total ?? raw.totalBayar ?? raw.nominal ?? raw.grandTotal) ||
     Math.max(0, subtotal - diskonRp + pajakRp);
 
-  const method = String(raw.method || raw.metode || 'Tunai').trim();
-  const status = String(raw.status || (method === 'Piutang' ? 'Piutang' : 'Lunas')).trim();
-  const id = String(raw.id || raw.trxId || raw.kode || ('TRX-' + dateObj.getTime().toString().slice(-5))).trim();
+  const method = String(raw.method || raw.metode || raw.paymentMethod || 'Tunai').trim() || 'Tunai';
+  const status = String(raw.status || (method === 'Piutang' ? 'Piutang' : 'Lunas')).trim() || 'Lunas';
+  const id = String(
+    raw.id || raw.trxId || raw.kode || raw.noTransaksi || ('TRX-' + dateObj.getTime().toString().slice(-5))
+  ).trim();
 
   return {
     id,
     date: dateObj.toISOString(),
     items: normalizedItems,
-    subtotal,
+    subtotal: subtotal || total,
     diskonRp,
     pajakRp,
     total,
@@ -495,6 +519,33 @@ function normalizeTransaction(raw) {
     method,
     status
   };
+}
+
+function extractTransactionsFromPayload(payload) {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+
+  const candidateKeys = [
+    'transactions', 'trx', 'riwayat', 'orders', 'sales', 'penjualan',
+    'rows', 'records', 'items'
+  ];
+
+  for (const key of candidateKeys) {
+    if (Array.isArray(payload[key])) {
+      return payload[key];
+    }
+  }
+
+  if (payload.data && typeof payload.data === 'object') {
+    if (Array.isArray(payload.data)) return payload.data;
+    for (const key of candidateKeys) {
+      if (Array.isArray(payload.data[key])) {
+        return payload.data[key];
+      }
+    }
+  }
+
+  return [];
 }
 
 function mergeTransactionsList(existingList, incomingList) {
@@ -526,16 +577,17 @@ function mergeTransactionsList(existingList, incomingList) {
 async function syncAllDataFromSheet(showFeedback = false) {
   try {
     const [resMain, resTrx] = await Promise.allSettled([
-      fetch(APPS_SCRIPT_URL),
-      fetch(`${APPS_SCRIPT_URL}?action=getTransactions`)
+      fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`),
+      fetch(`${APPS_SCRIPT_URL}?action=getTransactions&t=${Date.now()}`)
     ]);
 
     let hasUpdated = false;
+    let totalIncomingTrx = 0;
 
-    if (resMain.status === 'fulfilled') {
+    if (resMain.status === 'fulfilled' && resMain.value.ok) {
       const data = await resMain.value.json();
 
-      if (data.status === 'success' && Array.isArray(data.products)) {
+      if (Array.isArray(data.products)) {
         state.items = data.products.map(p => ({
           ...p,
           costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
@@ -544,27 +596,20 @@ async function syncAllDataFromSheet(showFeedback = false) {
         hasUpdated = true;
       }
 
-      const sheetTrxRaw =
-        (Array.isArray(data.transactions) && data.transactions) ||
-        (Array.isArray(data.trx) && data.trx) ||
-        (data.data && Array.isArray(data.data.transactions) && data.data.transactions) ||
-        [];
-
-      if (sheetTrxRaw.length > 0) {
-        state.transactions = mergeTransactionsList(state.transactions, sheetTrxRaw);
+      const mainTrxRaw = extractTransactionsFromPayload(data);
+      if (mainTrxRaw.length > 0) {
+        totalIncomingTrx += mainTrxRaw.length;
+        state.transactions = mergeTransactionsList(state.transactions, mainTrxRaw);
         hasUpdated = true;
       }
     }
 
-    if (resTrx.status === 'fulfilled') {
+    if (resTrx.status === 'fulfilled' && resTrx.value.ok) {
       try {
         const trxData = await resTrx.value.json();
-        const extraTrx =
-          (Array.isArray(trxData.transactions) && trxData.transactions) ||
-          (Array.isArray(trxData.trx) && trxData.trx) ||
-          (Array.isArray(trxData.data) && trxData.data) ||
-          [];
+        const extraTrx = extractTransactionsFromPayload(trxData);
         if (extraTrx.length > 0) {
+          totalIncomingTrx += extraTrx.length;
           state.transactions = mergeTransactionsList(state.transactions, extraTrx);
           hasUpdated = true;
         }
@@ -577,12 +622,18 @@ async function syncAllDataFromSheet(showFeedback = false) {
       renderTransaksiCards();
       renderRekap();
       renderAccountUI();
-      if (showFeedback) showToast('Data produk & transaksi tersinkron');
+      if (showFeedback) {
+        showToast(
+          totalIncomingTrx > 0
+            ? `${totalIncomingTrx} transaksi dari Sheet dimuat`
+            : 'Data produk & transaksi tersinkron'
+        );
+      }
     } else if (showFeedback) {
       showToast('Data diperbarui');
     }
   } catch (err) {
-    if (showFeedback) showToast('Gagal memuat data');
+    if (showFeedback) showToast('Gagal memuat data dari Sheet');
   }
 }
 
@@ -835,13 +886,15 @@ function bukaStruk(trxId) {
   const storeName = currentUser?.storeName || 'TOKO KASIR';
   const formattedPhone = formatDashedPhone(currentUser?.wa || '');
 
-  const rows = trx.items.map(i => `
-    <div class="mp-item-title">${i.name}</div>
-    <div class="mp-row">
-      <span>${i.qty} x ${formatRp(i.price)}</span>
-      <strong>${formatRp(i.price * i.qty)}</strong>
-    </div>
-  `).join('');
+  const rows = (Array.isArray(trx.items) && trx.items.length > 0)
+    ? trx.items.map(i => `
+        <div class="mp-item-title">${i.name}</div>
+        <div class="mp-row">
+          <span>${i.qty} x ${formatRp(i.price)}</span>
+          <strong>${formatRp(i.price * i.qty)}</strong>
+        </div>
+      `).join('')
+    : `<div class="mp-item-title">Item Transaksi</div>`;
 
   const cashLines = trx.method === 'Tunai' ? `
     <div class="mp-row">
@@ -970,8 +1023,7 @@ function filterTransactionsByPeriod(transactions, mode, monthIndex) {
       const diffDays = (now - d) / (1000 * 60 * 60 * 24);
       return diffDays >= -1 && diffDays <= 7;
     }
-    // Bulanan berdasarkan bulan yang dipilih (tahun berjalan)
-    return d.getMonth() === targetMonth && d.getFullYear() === now.getFullYear();
+    return d.getMonth() === targetMonth;
   });
 }
 
@@ -1056,7 +1108,7 @@ function renderTransaksiCards() {
             <span class="trx-icon-box"><i class="fa-solid ${getMethodIconClass(t.method)}"></i></span>
             <div>
               <strong class="trx-id-code">${t.id}</strong>
-              <span class="trx-meta-sub">${jamStr} • ${t.method} • ${itemCount} item</span>
+              <span class="trx-meta-sub">${jamStr} • ${t.method}${itemCount > 0 ? ` • ${itemCount} item` : ''}</span>
             </div>
           </div>
           <span class="trx-status-pill ${isDebt ? 'is-debt' : ''}">${t.status}</span>
