@@ -514,7 +514,7 @@
             </div>
           </div>
 
-          <!-- DAFTAR BARANG SAYA -->
+          <!-- KATALOG BARANG SAYA (DROPDOWN PER KATEGORI + PENCARIAN) -->
           <div class="card-box mt-14">
             <div class="card-section-head">
               <div class="card-head-title">
@@ -523,7 +523,27 @@
               </div>
               <span class="badge-pill" id="myProdCountBadge">0 Barang</span>
             </div>
-            <div id="myUploadedList" class="stack-list mt-12"></div>
+
+            <div class="catalog-search-wrap mt-12">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input
+                type="text"
+                id="myCatalogSearchInput"
+                placeholder="Cari nama barang atau barcode..."
+                oninput="handleMyCatalogSearch(this.value)"
+              />
+              <button
+                type="button"
+                class="catalog-clear-search hidden"
+                id="btnClearCatalogSearch"
+                onclick="clearMyCatalogSearch()"
+                title="Hapus pencarian"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <div id="myUploadedList" class="catalog-category-stack mt-12"></div>
           </div>
         </div>
 
