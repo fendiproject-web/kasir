@@ -1,8 +1,13 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v15';
-const ACCOUNT_KEY = 'kasir_publik_account_v15';
-const APPEARANCE_KEY = 'kasir_publik_appearance_v15';
+const STORAGE_KEY = 'kasir_publik_state_v16';
+const ACCOUNT_KEY = 'kasir_publik_account_v16';
+const APPEARANCE_KEY = 'kasir_publik_appearance_v16';
+
+const MONTH_NAMES_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
 
 let state = loadState();
 let currentUser = loadAccount();
@@ -10,7 +15,13 @@ let appearance = loadAppearance();
 let activeTabName = 'home';
 let cart = [];
 let activeKasirFilter = 'Semua';
+
+let activeTrxMode = 'harian';
+let activeTrxMonth = new Date().getMonth();
+
 let activeRekapMode = 'harian';
+let activeRekapMonth = new Date().getMonth();
+
 let selectedPayMethod = 'Tunai';
 
 // Katalog Akun: pencarian & status buka-tutup dropdown per kategori
@@ -36,7 +47,11 @@ let scannerActive = false;
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : { items: [], transactions: [] };
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+    };
   } catch (e) {
     return { items: [], transactions: [] };
   }
@@ -44,7 +59,10 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      items: state.items || [],
+      transactions: state.transactions || []
+    }));
   } catch (e) {}
 }
 
@@ -134,8 +152,11 @@ function formatRp(num) {
 }
 
 function formatDashedPhone(rawPhone) {
-  const cleaned = String(rawPhone || '').replace(/[^0-9]/g, '');
-  if (!cleaned) return '';
+  let cleaned = String(rawPhone || '').replace(/[^0-9]/g, '');
+  if (!cleaned) return '0878-0000-0000';
+  if (cleaned.startsWith('62')) {
+    cleaned = '0' + cleaned.slice(2);
+  }
   const chunks = cleaned.match(/.{1,4}/g);
   return chunks ? chunks.join('-') : cleaned;
 }
@@ -217,8 +238,10 @@ function switchTab(tabName) {
     syncFilterButtons();
     renderKasirProducts();
   } else if (tabName === 'transaksi') {
+    syncPeriodControlsUI();
     renderTransaksiCards();
   } else if (tabName === 'rekap') {
+    syncPeriodControlsUI();
     renderRekap();
   } else if (tabName === 'akun') {
     renderAccountUI();
@@ -390,23 +413,176 @@ function handleDetectedBarcode(code) {
   }
 }
 
-// ==================== SINKRONISASI DATA ====================
-async function syncProductsFromSheet() {
+// ==================== NORMALISASI & SINKRONISASI DATA (PRODUK + TRANSAKSI) ====================
+function parseNumberFlexible(val) {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  const cleaned = String(val || '0').replace(/[^0-9.-]/g, '');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function parseDateFlexible(rawDate) {
+  if (!rawDate) return new Date();
+  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
+
+  const str = String(rawDate).trim();
+  const isoOrStandard = new Date(str);
+  if (!isNaN(isoOrStandard.getTime())) return isoOrStandard;
+
+  // Format dd/mm/yyyy atau dd-mm-yyyy (opsional jam:menit:detik)
+  const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
+  if (m) {
+    const day = Number(m[1]);
+    const month = Number(m[2]) - 1;
+    const year = Number(m[3]);
+    const hour = Number(m[4] || 0);
+    const min = Number(m[5] || 0);
+    const sec = Number(m[6] || 0);
+    const d = new Date(year, month, day, hour, min, sec);
+    if (!isNaN(d.getTime())) return d;
+  }
+
+  return new Date();
+}
+
+function normalizeTransaction(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+
+  let parsedItems = [];
+  if (Array.isArray(raw.items)) {
+    parsedItems = raw.items;
+  } else if (typeof raw.items === 'string' && raw.items.trim()) {
+    try {
+      const arr = JSON.parse(raw.items);
+      if (Array.isArray(arr)) parsedItems = arr;
+    } catch (e) {
+      parsedItems = [];
+    }
+  }
+
+  const normalizedItems = parsedItems.map(it => ({
+    id: it.id || it.productId || '',
+    name: it.name || it.nama || 'Barang',
+    costPrice: parseNumberFlexible(it.costPrice ?? it.hargaAwal),
+    price: parseNumberFlexible(it.price ?? it.hargaJual),
+    qty: Math.max(1, parseNumberFlexible(it.qty ?? it.jumlah) || 1)
+  }));
+
+  const rawDateVal = raw.date || raw.createdAt || raw.tanggal || raw.timestamp || new Date().toISOString();
+  const dateObj = parseDateFlexible(rawDateVal);
+
+  const subtotal = parseNumberFlexible(raw.subtotal) ||
+    normalizedItems.reduce((s, it) => s + it.price * it.qty, 0);
+  const diskonRp = parseNumberFlexible(raw.diskonRp ?? raw.diskon);
+  const pajakRp = parseNumberFlexible(raw.pajakRp ?? raw.pajak);
+  const total = parseNumberFlexible(raw.total ?? raw.totalBayar) ||
+    Math.max(0, subtotal - diskonRp + pajakRp);
+
+  const method = String(raw.method || raw.metode || 'Tunai').trim();
+  const status = String(raw.status || (method === 'Piutang' ? 'Piutang' : 'Lunas')).trim();
+  const id = String(raw.id || raw.trxId || raw.kode || ('TRX-' + dateObj.getTime().toString().slice(-5))).trim();
+
+  return {
+    id,
+    date: dateObj.toISOString(),
+    items: normalizedItems,
+    subtotal,
+    diskonRp,
+    pajakRp,
+    total,
+    paidAmount: parseNumberFlexible(raw.paidAmount ?? raw.uangDiterima ?? total),
+    changeAmount: parseNumberFlexible(raw.changeAmount ?? raw.kembalian),
+    method,
+    status
+  };
+}
+
+function mergeTransactionsList(existingList, incomingList) {
+  const map = new Map();
+
+  (Array.isArray(existingList) ? existingList : []).forEach(t => {
+    const norm = normalizeTransaction(t);
+    if (norm) map.set(norm.id, norm);
+  });
+
+  (Array.isArray(incomingList) ? incomingList : []).forEach(t => {
+    const norm = normalizeTransaction(t);
+    if (!norm) return;
+    const prev = map.get(norm.id);
+    if (prev) {
+      map.set(norm.id, {
+        ...prev,
+        ...norm,
+        items: norm.items.length ? norm.items : prev.items
+      });
+    } else {
+      map.set(norm.id, norm);
+    }
+  });
+
+  return Array.from(map.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+async function syncAllDataFromSheet(showFeedback = false) {
   try {
-    const res = await fetch(APPS_SCRIPT_URL);
-    const data = await res.json();
-    if (data.status === 'success' && Array.isArray(data.products)) {
-      state.items = data.products.map(p => ({
-        ...p,
-        costPrice: Number(p.costPrice) || 0,
-        price: Number(p.price) || 0
-      }));
+    const [resMain, resTrx] = await Promise.allSettled([
+      fetch(APPS_SCRIPT_URL),
+      fetch(`${APPS_SCRIPT_URL}?action=getTransactions`)
+    ]);
+
+    let hasUpdated = false;
+
+    if (resMain.status === 'fulfilled') {
+      const data = await resMain.value.json();
+
+      if (data.status === 'success' && Array.isArray(data.products)) {
+        state.items = data.products.map(p => ({
+          ...p,
+          costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
+          price: parseNumberFlexible(p.price ?? p.hargaJual)
+        }));
+        hasUpdated = true;
+      }
+
+      const sheetTrxRaw =
+        (Array.isArray(data.transactions) && data.transactions) ||
+        (Array.isArray(data.trx) && data.trx) ||
+        (data.data && Array.isArray(data.data.transactions) && data.data.transactions) ||
+        [];
+
+      if (sheetTrxRaw.length > 0) {
+        state.transactions = mergeTransactionsList(state.transactions, sheetTrxRaw);
+        hasUpdated = true;
+      }
+    }
+
+    if (resTrx.status === 'fulfilled') {
+      try {
+        const trxData = await resTrx.value.json();
+        const extraTrx =
+          (Array.isArray(trxData.transactions) && trxData.transactions) ||
+          (Array.isArray(trxData.trx) && trxData.trx) ||
+          (Array.isArray(trxData.data) && trxData.data) ||
+          [];
+        if (extraTrx.length > 0) {
+          state.transactions = mergeTransactionsList(state.transactions, extraTrx);
+          hasUpdated = true;
+        }
+      } catch (e) {}
+    }
+
+    if (hasUpdated) {
       saveState();
       renderKasirProducts();
+      renderTransaksiCards();
+      renderRekap();
       renderAccountUI();
+      if (showFeedback) showToast('Data produk & transaksi tersinkron');
+    } else if (showFeedback) {
+      showToast('Data diperbarui');
     }
   } catch (err) {
-    showToast('Gagal memuat data');
+    if (showFeedback) showToast('Gagal memuat data');
   }
 }
 
@@ -428,7 +604,7 @@ async function refreshCurrentSession() {
   } catch (e) {}
 }
 
-// ==================== KASIR (HANYA HARGA JUAL DI DEPAN) ====================
+// ==================== KASIR (KARTU BERKARAKTER + HANYA HARGA JUAL) ====================
 function setKasirFilter(cat) {
   activeKasirFilter = cat;
   syncFilterButtons();
@@ -470,19 +646,21 @@ function renderKasirProducts() {
       <div class="product-card">
         <div>
           <div class="prod-thumb">
+            <span class="prod-cat-floating">${item.category}</span>
             ${imgUrl
               ? `<img src="${imgUrl}" alt="${item.name}" loading="lazy" />`
               : `<i class="fa-solid fa-image"></i>`}
           </div>
-          <div class="prod-meta-row">
-            <span class="prod-cat">${item.category}</span>
-            ${item.barcode ? `<span class="prod-barcode-tag"><i class="fa-solid fa-barcode"></i> ${item.barcode}</span>` : ''}
+          <div class="prod-barcode-row">
+            ${item.barcode
+              ? `<span class="prod-barcode-tag"><i class="fa-solid fa-barcode"></i> ${item.barcode}</span>`
+              : `<span class="prod-barcode-tag"><i class="fa-solid fa-tag"></i> ${item.category}</span>`}
           </div>
           <div class="prod-title">${item.name}</div>
         </div>
-        <div class="prod-bottom mt-10">
+        <div class="prod-bottom">
           <span class="prod-price">${formatRp(item.price)}</span>
-          <button type="button" class="btn-add-circle" onclick="addToCart('${item.id}')">
+          <button type="button" class="btn-add-circle" onclick="addToCart('${item.id}')" title="Tambah ke Keranjang">
             <i class="fa-solid fa-plus"></i>
           </button>
         </div>
@@ -655,7 +833,7 @@ function bukaStruk(trxId) {
   if (!trx) return;
 
   const storeName = currentUser?.storeName || 'TOKO KASIR';
-  const dashedPhone = formatDashedPhone(currentUser?.wa || '');
+  const formattedPhone = formatDashedPhone(currentUser?.wa || '');
 
   const rows = trx.items.map(i => `
     <div class="mp-item-title">${i.name}</div>
@@ -686,7 +864,7 @@ function bukaStruk(trxId) {
       <span>${trx.status}</span>
     </div>
     <div class="mp-row">
-      <span>${new Date(trx.date).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</span>
+      <span>${parseDateFlexible(trx.date).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</span>
       <span>${trx.method}</span>
     </div>
     <div class="mp-line"></div>
@@ -715,7 +893,7 @@ function bukaStruk(trxId) {
     ${cashLines}
     <div class="mp-line"></div>
     <div class="mp-foot">Terima kasih udah membeli di ${storeName}, dan kapan saja saya siap melayani.</div>
-    ${dashedPhone ? `<div class="mp-phone">no TLP : ${dashedPhone}</div>` : ''}
+    <div class="mp-phone">No Tlp : ${formattedPhone}</div>
   `;
   openModal('receiptModal');
 }
@@ -774,34 +952,94 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
+// ==================== FILTER PERIODE (HARIAN, MINGGUAN, BULANAN + PILIH BULAN) ====================
+function filterTransactionsByPeriod(transactions, mode, monthIndex) {
+  const now = new Date();
+  const targetMonth = Number(monthIndex);
+
+  return (Array.isArray(transactions) ? transactions : []).filter(t => {
+    const d = parseDateFlexible(t.date);
+    if (mode === 'harian') {
+      return (
+        d.getDate() === now.getDate() &&
+        d.getMonth() === now.getMonth() &&
+        d.getFullYear() === now.getFullYear()
+      );
+    }
+    if (mode === 'mingguan') {
+      const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+      return diffDays >= -1 && diffDays <= 7;
+    }
+    // Bulanan berdasarkan bulan yang dipilih (tahun berjalan)
+    return d.getMonth() === targetMonth && d.getFullYear() === now.getFullYear();
+  });
+}
+
+function syncPeriodControlsUI() {
+  document.getElementById('trxBtnHarian')?.classList.toggle('active', activeTrxMode === 'harian');
+  document.getElementById('trxBtnMingguan')?.classList.toggle('active', activeTrxMode === 'mingguan');
+  document.getElementById('trxBtnBulanan')?.classList.toggle('active', activeTrxMode === 'bulanan');
+  document.getElementById('trxMonthPickerWrap')?.classList.toggle('hidden', activeTrxMode !== 'bulanan');
+  const trxSel = document.getElementById('trxMonthSelect');
+  if (trxSel) trxSel.value = String(activeTrxMonth);
+
+  document.getElementById('rekapBtnHarian')?.classList.toggle('active', activeRekapMode === 'harian');
+  document.getElementById('rekapBtnMingguan')?.classList.toggle('active', activeRekapMode === 'mingguan');
+  document.getElementById('rekapBtnBulanan')?.classList.toggle('active', activeRekapMode === 'bulanan');
+  document.getElementById('rekapMonthPickerWrap')?.classList.toggle('hidden', activeRekapMode !== 'bulanan');
+  const rekapSel = document.getElementById('rekapMonthSelect');
+  if (rekapSel) rekapSel.value = String(activeRekapMonth);
+}
+
+function setTrxMode(mode) {
+  activeTrxMode = mode;
+  syncPeriodControlsUI();
+  renderTransaksiCards();
+}
+
+function setTrxMonth(monthVal) {
+  activeTrxMonth = Number(monthVal);
+  renderTransaksiCards();
+}
+
 function renderTransaksiCards() {
   const listEl = document.getElementById('transaksiCardsList');
   if (!listEl) return;
 
-  const totalMasuk = state.transactions
+  syncPeriodControlsUI();
+
+  const filtered = filterTransactionsByPeriod(state.transactions, activeTrxMode, activeTrxMonth);
+  const monthName = MONTH_NAMES_ID[activeTrxMonth] || 'Bulan Ini';
+  const periodText = activeTrxMode === 'bulanan'
+    ? monthName
+    : (activeTrxMode === 'mingguan' ? 'Mingguan' : 'Harian');
+
+  const totalMasuk = filtered
     .filter(t => t.status !== 'Piutang')
     .reduce((sum, t) => sum + (Number(t.total) || 0), 0);
-  const totalPiutang = state.transactions
+  const totalPiutang = filtered
     .filter(t => t.status === 'Piutang')
     .reduce((sum, t) => sum + (Number(t.total) || 0), 0);
 
-  document.getElementById('trxCountBadge').textContent = `${state.transactions.length} Transaksi`;
+  document.getElementById('trxPeriodeLabel').textContent = periodText;
+  document.getElementById('trxCountBadge').textContent = `${filtered.length} Trx`;
   document.getElementById('trxTotalMasuk').textContent = formatRp(totalMasuk);
   document.getElementById('trxTotalPiutang').textContent = formatRp(totalPiutang);
 
-  if (!state.transactions.length) {
+  if (!filtered.length) {
     listEl.innerHTML = `
       <div class="empty-state">
         <i class="fa-solid fa-receipt"></i>
-        <p>Belum ada transaksi tercatat.</p>
+        <p>Belum ada transaksi pada periode ${periodText}.</p>
       </div>
     `;
     return;
   }
 
-  listEl.innerHTML = state.transactions.map(t => {
+  listEl.innerHTML = filtered.map(t => {
     const isDebt = t.status === 'Piutang';
-    const jamStr = new Date(t.date).toLocaleString('id-ID', {
+    const dObj = parseDateFlexible(t.date);
+    const jamStr = dObj.toLocaleString('id-ID', {
       day: '2-digit',
       month: 'short',
       hour: '2-digit',
@@ -834,12 +1072,15 @@ function renderTransaksiCards() {
   }).join('');
 }
 
-// ==================== REKAP MODERN (HARIAN, MINGGUAN, BULANAN) ====================
+// ==================== REKAP MODERN (HARIAN, MINGGUAN, BULANAN + PILIH BULAN) ====================
 function setRekapMode(mode) {
   activeRekapMode = mode;
-  document.getElementById('rekapBtnHarian')?.classList.toggle('active', mode === 'harian');
-  document.getElementById('rekapBtnMingguan')?.classList.toggle('active', mode === 'mingguan');
-  document.getElementById('rekapBtnBulanan')?.classList.toggle('active', mode === 'bulanan');
+  syncPeriodControlsUI();
+  renderRekap();
+}
+
+function setRekapMonth(monthVal) {
+  activeRekapMonth = Number(monthVal);
   renderRekap();
 }
 
@@ -867,21 +1108,10 @@ function getMethodIconClass(method) {
 }
 
 function renderRekap() {
-  const now = new Date();
-  const list = state.transactions.filter(t => {
-    const d = new Date(t.date);
-    if (activeRekapMode === 'harian') {
-      return (
-        d.getDate() === now.getDate() &&
-        d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear()
-      );
-    }
-    if (activeRekapMode === 'mingguan') {
-      return (now - d) / (1000 * 60 * 60 * 24) <= 7;
-    }
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
+  syncPeriodControlsUI();
+
+  const list = filterTransactionsByPeriod(state.transactions, activeRekapMode, activeRekapMonth);
+  const monthName = MONTH_NAMES_ID[activeRekapMonth] || 'Bulan Ini';
 
   const omzet = list.reduce((s, t) => s + (Number(t.total) || 0), 0);
   const laba = list.reduce((s, t) => s + hitungLabaTransaksi(t), 0);
@@ -891,12 +1121,12 @@ function renderRekap() {
   const labelMap = {
     harian: 'Harian',
     mingguan: 'Mingguan',
-    bulanan: 'Bulanan'
+    bulanan: `Bulanan (${monthName})`
   };
   const chipMap = {
     harian: 'Hari Ini',
     mingguan: '7 Hari Terakhir',
-    bulanan: 'Bulan Ini'
+    bulanan: monthName
   };
 
   document.getElementById('rekapPeriodeLabel').textContent = labelMap[activeRekapMode] || 'Harian';
@@ -1260,7 +1490,7 @@ async function handleSaveProfile(e) {
 
     if (data.status === 'success') {
       saveAccount({ ...data.account, _password: currentUser._password });
-      await syncProductsFromSheet();
+      await syncAllDataFromSheet(false);
       closeModal('editProfileModal');
       showToast('Profil berhasil diperbarui');
     } else {
@@ -1512,14 +1742,19 @@ async function deleteProductItem(prodId) {
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
+  const nowMonth = new Date().getMonth();
+  activeTrxMonth = nowMonth;
+  activeRekapMonth = nowMonth;
+
   applyAppearance();
   updateHeaderVisibility();
+  syncPeriodControlsUI();
   renderKasirProducts();
   renderCart();
   renderTransaksiCards();
   renderRekap();
   renderAccountUI();
-  syncProductsFromSheet();
+  syncAllDataFromSheet(false);
   refreshCurrentSession();
   setTimeout(updateNavGlider, 60);
   window.addEventListener('resize', () => {
