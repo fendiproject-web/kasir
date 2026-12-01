@@ -236,7 +236,8 @@ body[data-ui="glass"] .swatch-btn,
 body[data-ui="glass"] .ui-style-btn,
 body[data-ui="glass"] .p-stat-box,
 body[data-ui="glass"] .stack-row,
-body[data-ui="glass"] .rekap-method-row {
+body[data-ui="glass"] .rekap-method-row,
+body[data-ui="glass"] .cat-dropdown-card {
   background: rgba(255, 255, 255, 0.6) !important;
   border-color: rgba(255, 255, 255, 0.85) !important;
 }
@@ -1292,6 +1293,146 @@ body {
   transition: width 0.35s ease;
 }
 
+/* ==================== KATALOG SAYA: SEARCH + DROPDOWN PER KATEGORI ==================== */
+.catalog-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.catalog-search-wrap > i {
+  position: absolute;
+  left: 13px;
+  color: var(--text-muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.catalog-search-wrap input {
+  width: 100%;
+  padding: 10px 36px 10px 36px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-app);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.catalog-search-wrap input:focus {
+  background: #ffffff;
+  border-color: var(--brand-on-soft);
+}
+
+.catalog-clear-search {
+  position: absolute;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: var(--brand-badge);
+  color: var(--brand-on-soft);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.catalog-category-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cat-dropdown-card {
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.cat-dropdown-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cat-dropdown-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.cat-dropdown-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-on-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.cat-dropdown-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.cat-dropdown-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cat-count-chip {
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  color: var(--brand-on-soft);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.cat-chevron {
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 0.22s ease;
+}
+
+.cat-chevron.open {
+  transform: rotate(180deg);
+}
+
+.cat-dropdown-body {
+  display: none;
+  padding: 0 10px 10px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-dropdown-body.open {
+  display: flex;
+}
+
 .stack-list {
   display: flex;
   flex-direction: column;
@@ -1306,7 +1447,8 @@ body {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: var(--bg-app);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   font-size: 13px;
   min-width: 0;
@@ -1339,14 +1481,14 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 2px;
 }
 
 .price-badge-awal {
-  background: var(--surface);
+  background: var(--bg-app);
   border: 1px solid var(--border-color);
   color: var(--text-muted);
   padding: 1px 6px;
@@ -1361,6 +1503,16 @@ body {
   padding: 1px 6px;
   border-radius: 6px;
   font-weight: 800;
+}
+
+.barcode-badge-mini {
+  background: var(--bg-app);
+  border: 1px dashed var(--border-color);
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 /* ==================== AKUN: STABIL & RAPI SEPANJANG SESI ==================== */
@@ -2295,7 +2447,7 @@ body {
   font-size: 14px;
 }
 
-/* ==================== STRUK PRINTER MINI 58MM (SEPERTI FOTO) ==================== */
+/* ==================== STRUK PRINTER MINI 58MM ==================== */
 .mini-printer-slip {
   width: 58mm;
   max-width: 100%;
