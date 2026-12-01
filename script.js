@@ -1,7 +1,7 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v19';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v19';
+const STORAGE_KEY = 'kasir_publik_state_v20';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v20';
 const ACCOUNT_KEY = 'kasir_publik_account_v19';
 const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
@@ -43,6 +43,34 @@ let scannerStream = null;
 let scannerAnimId = null;
 let scannerActive = false;
 
+// ==================== PENYIMPANAN LOKAL & MIGRASI DATA LAMA ====================
+function recoverLegacyLocalData() {
+  let recoveredItems = [];
+  let recoveredTrx = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (key.startsWith('kasir_publik_state_') || key.startsWith('kasir_publik_trx_backup_')) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          if (parsed.length > recoveredTrx.length) recoveredTrx = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.items) && parsed.items.length > recoveredItems.length) {
+            recoveredItems = parsed.items;
+          }
+          if (Array.isArray(parsed.transactions) && parsed.transactions.length > recoveredTrx.length) {
+            recoveredTrx = parsed.transactions;
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  return { items: recoveredItems, transactions: recoveredTrx };
+}
+
 function loadBackupTransactions() {
   try {
     const raw = localStorage.getItem(TRX_BACKUP_KEY);
@@ -64,17 +92,25 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    const mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+    let items = Array.isArray(parsed.items) ? parsed.items : [];
+    let mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
     const backupTrx = loadBackupTransactions();
-    const trx = mainTrx.length > 0 ? mainTrx : backupTrx;
+    let trx = mainTrx.length > 0 ? mainTrx : backupTrx;
+
+    if (items.length === 0 || trx.length === 0) {
+      const legacy = recoverLegacyLocalData();
+      if (items.length === 0 && legacy.items.length > 0) items = legacy.items;
+      if (trx.length === 0 && legacy.transactions.length > 0) trx = legacy.transactions;
+    }
+
     return {
-      items: Array.isArray(parsed.items) ? parsed.items : [],
-      transactions: trx.map(normalizeTransaction).filter(Boolean)
+      items,
+      transactions: trx.map((t, idx) => normalizeTransaction(t, idx)).filter(Boolean)
     };
   } catch (e) {
     return {
       items: [],
-      transactions: loadBackupTransactions().map(normalizeTransaction).filter(Boolean)
+      transactions: loadBackupTransactions().map((t, idx) => normalizeTransaction(t, idx)).filter(Boolean)
     };
   }
 }
@@ -266,6 +302,7 @@ function switchTab(tabName) {
   } else if (tabName === 'rekap') {
     syncPeriodControlsUI();
     renderRekap();
+    syncAllDataFromSheet(false);
   } else if (tabName === 'akun') {
     renderAccountUI();
     applyAppearance();
@@ -436,33 +473,96 @@ function handleDetectedBarcode(code) {
   }
 }
 
-// ==================== SINKRONISASI TRANSAKSI & PRODUK DARI GOOGLE SHEET ====================
+// ==================== PARSER TANGGAL & SINKRONISASI GOOGLE SHEET ====================
 function parseNumberFlexible(val) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-  const cleaned = String(val || '0').replace(/[^0-9.-]/g, '');
+  const str = String(val || '0').trim();
+  // Tangani format Rupiah Indonesia seperti "Rp 15.000" atau "15.000,00"
+  const noCurrency = str.replace(/rp/gi, '').trim();
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(noCurrency)) {
+    return Number(noCurrency.replace(/\./g, '').replace(',', '.')) || 0;
+  }
+  const cleaned = noCurrency.replace(/[^0-9.-]/g, '');
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : 0;
 }
 
 function parseDateFlexible(rawDate) {
-  if (!rawDate) return new Date();
+  if (!rawDate && rawDate !== 0) return new Date();
   if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
 
-  const str = String(rawDate).trim();
-  const isoOrStandard = new Date(str);
-  if (!isNaN(isoOrStandard.getTime())) return isoOrStandard;
+  // 1. Jika angka (serial date Google Sheets atau Unix timestamp)
+  if (typeof rawDate === 'number' || /^\d+(\.\d+)?$/.test(String(rawDate).trim())) {
+    const num = Number(rawDate);
+    if (num > 30000 && num < 100000) {
+      return new Date(Math.round((num - 25569) * 86400 * 1000));
+    }
+    if (num >= 1e9 && num < 1e11) {
+      return new Date(num * 1000);
+    }
+    if (num >= 1e11) {
+      return new Date(num);
+    }
+  }
 
-  const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
-  if (m) {
-    const day = Number(m[1]);
-    const month = Number(m[2]) - 1;
-    const year = Number(m[3]);
-    const hour = Number(m[4] || 0);
-    const min = Number(m[5] || 0);
-    const sec = Number(m[6] || 0);
+  const str = String(rawDate).trim();
+
+  // 2. Prioritaskan format DD/MM/YYYY atau DD-MM-YYYY (dengan titik atau titik dua pada jam)
+  const idMatch = str.match(
+    /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[,\sT]+(\d{1,2})[:.](\d{1,2})(?:[:.](\d{1,2}))?)?/
+  );
+  if (idMatch) {
+    let day = Number(idMatch[1]);
+    let month = Number(idMatch[2]) - 1;
+    const year = Number(idMatch[3]);
+    const hour = Number(idMatch[4] || 0);
+    const min = Number(idMatch[5] || 0);
+    const sec = Number(idMatch[6] || 0);
+
+    // Jika format MM/DD/YYYY (misal 12/25/2026)
+    if (month > 11 && day <= 12) {
+      const tmp = day;
+      day = month + 1;
+      month = tmp - 1;
+    }
     const d = new Date(year, month, day, hour, min, sec);
     if (!isNaN(d.getTime())) return d;
   }
+
+  // 3. Format nama bulan Indonesia: "1 Des 2026, 16.20" atau "01 Desember 2026"
+  const monthMap = {
+    jan: 0, januari: 0, january: 0,
+    feb: 1, februari: 1, february: 1,
+    mar: 2, maret: 2, march: 2,
+    apr: 3, april: 3,
+    mei: 4, may: 4,
+    jun: 5, juni: 5, june: 5,
+    jul: 6, juli: 6, july: 6,
+    agu: 7, ags: 7, agustus: 7, aug: 7, august: 7,
+    sep: 8, sept: 8, september: 8,
+    okt: 9, oktober: 9, oct: 9, october: 9,
+    nov: 10, november: 10,
+    des: 11, desember: 11, dec: 11, december: 11
+  };
+  const textMonthMatch = str.match(
+    /^(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})(?:[,\s]+(\d{1,2})[:.](\d{1,2})(?:[:.](\d{1,2}))?)?/
+  );
+  if (textMonthMatch) {
+    const day = Number(textMonthMatch[1]);
+    const mKey = textMonthMatch[2].toLowerCase();
+    const year = Number(textMonthMatch[3]);
+    const hour = Number(textMonthMatch[4] || 0);
+    const min = Number(textMonthMatch[5] || 0);
+    const sec = Number(textMonthMatch[6] || 0);
+    if (mKey in monthMap) {
+      const d = new Date(year, monthMap[mKey], day, hour, min, sec);
+      if (!isNaN(d.getTime())) return d;
+    }
+  }
+
+  // 4. Format ISO (YYYY-MM-DD...) atau standar lainnya
+  const isoOrStandard = new Date(str);
+  if (!isNaN(isoOrStandard.getTime())) return isoOrStandard;
 
   return new Date();
 }
@@ -496,35 +596,66 @@ function parseItemsTextFlexible(rawItems) {
   }).filter(Boolean);
 }
 
+function rowsArrayToObjects(rows) {
+  if (!Array.isArray(rows) || rows.length < 2 || !Array.isArray(rows[0])) return rows;
+  const headers = rows[0].map(h => String(h || '').trim());
+  return rows.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => {
+      if (h) obj[h] = row[i];
+    });
+    return obj;
+  });
+}
+
+function getFieldCaseInsensitive(obj, keys) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  const objKeys = Object.keys(obj);
+  for (const target of keys) {
+    if (obj[target] !== undefined && obj[target] !== '') return obj[target];
+    const found = objKeys.find(k => k.toLowerCase().replace(/[\s_]/g, '') === target.toLowerCase().replace(/[\s_]/g, ''));
+    if (found && obj[found] !== undefined && obj[found] !== '') return obj[found];
+  }
+  return undefined;
+}
+
 function normalizeTransaction(raw, indexFallback = 0) {
   if (!raw || typeof raw !== 'object') return null;
 
-  const parsedItems = parseItemsTextFlexible(raw.items ?? raw.detailItems ?? raw.barang);
+  const rawItemsVal = getFieldCaseInsensitive(raw, ['items', 'detailItems', 'barang', 'item', 'produk', 'detail']);
+  const parsedItems = parseItemsTextFlexible(rawItemsVal);
   const normalizedItems = parsedItems.map(it => ({
-    id: it.id || it.productId || '',
-    name: it.name || it.nama || it.productName || 'Barang',
-    costPrice: parseNumberFlexible(it.costPrice ?? it.hargaAwal),
-    price: parseNumberFlexible(it.price ?? it.hargaJual ?? it.harga),
-    qty: Math.max(1, parseNumberFlexible(it.qty ?? it.jumlah) || 1)
+    id: getFieldCaseInsensitive(it, ['id', 'productId']) || '',
+    name: getFieldCaseInsensitive(it, ['name', 'nama', 'productName', 'namaBarang']) || 'Barang',
+    costPrice: parseNumberFlexible(getFieldCaseInsensitive(it, ['costPrice', 'hargaAwal', 'modal'])),
+    price: parseNumberFlexible(getFieldCaseInsensitive(it, ['price', 'hargaJual', 'harga'])),
+    qty: Math.max(1, parseNumberFlexible(getFieldCaseInsensitive(it, ['qty', 'jumlah'])) || 1)
   }));
 
-  const rawDateVal =
-    raw.date || raw.createdAt || raw.tanggal || raw.tgl || raw.timestamp || raw.waktu || new Date().toISOString();
+  const rawDateVal = getFieldCaseInsensitive(raw, [
+    'date', 'createdAt', 'tanggal', 'tgl', 'timestamp', 'waktu', 'datetime'
+  ]) ?? new Date().toISOString();
   const dateObj = parseDateFlexible(rawDateVal);
 
   const subtotal =
-    parseNumberFlexible(raw.subtotal) ||
+    parseNumberFlexible(getFieldCaseInsensitive(raw, ['subtotal', 'sub_total'])) ||
     normalizedItems.reduce((s, it) => s + it.price * it.qty, 0);
-  const diskonRp = parseNumberFlexible(raw.diskonRp ?? raw.diskon);
-  const pajakRp = parseNumberFlexible(raw.pajakRp ?? raw.pajak);
+  const diskonRp = parseNumberFlexible(getFieldCaseInsensitive(raw, ['diskonRp', 'diskon', 'discount']));
+  const pajakRp = parseNumberFlexible(getFieldCaseInsensitive(raw, ['pajakRp', 'pajak', 'tax']));
   const total =
-    parseNumberFlexible(raw.total ?? raw.totalBayar ?? raw.nominal ?? raw.grandTotal) ||
+    parseNumberFlexible(getFieldCaseInsensitive(raw, ['total', 'totalBayar', 'nominal', 'grandTotal', 'jumlahBayar'])) ||
     Math.max(0, subtotal - diskonRp + pajakRp);
 
-  const method = String(raw.method || raw.metode || raw.paymentMethod || 'Tunai').trim() || 'Tunai';
-  const status = String(raw.status || (method === 'Piutang' ? 'Piutang' : 'Lunas')).trim() || 'Lunas';
+  const method = String(
+    getFieldCaseInsensitive(raw, ['method', 'metode', 'paymentMethod', 'pembayaran', 'metodeBayar']) || 'Tunai'
+  ).trim() || 'Tunai';
+
+  const status = String(
+    getFieldCaseInsensitive(raw, ['status', 'keterangan']) || (method === 'Piutang' ? 'Piutang' : 'Lunas')
+  ).trim() || 'Lunas';
+
   const id = String(
-    raw.id || raw.trxId || raw.kode || raw.noTransaksi || `TRX-${indexFallback + 1}`
+    getFieldCaseInsensitive(raw, ['id', 'trxId', 'kode', 'noTransaksi', 'kodeTransaksi']) || `TRX-${indexFallback + 1}`
   ).trim();
 
   return {
@@ -535,8 +666,8 @@ function normalizeTransaction(raw, indexFallback = 0) {
     diskonRp,
     pajakRp,
     total,
-    paidAmount: parseNumberFlexible(raw.paidAmount ?? raw.uangDiterima ?? total),
-    changeAmount: parseNumberFlexible(raw.changeAmount ?? raw.kembalian),
+    paidAmount: parseNumberFlexible(getFieldCaseInsensitive(raw, ['paidAmount', 'uangDiterima', 'bayar', 'tunai']) ?? total),
+    changeAmount: parseNumberFlexible(getFieldCaseInsensitive(raw, ['changeAmount', 'kembalian', 'kembali'])),
     method,
     status
   };
@@ -544,24 +675,30 @@ function normalizeTransaction(raw, indexFallback = 0) {
 
 function extractTransactionsFromPayload(payload) {
   if (!payload) return null;
-  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload)) return rowsArrayToObjects(payload);
 
   const candidateKeys = [
-    'transactions', 'trx', 'riwayat', 'orders', 'sales', 'penjualan',
-    'rows', 'records', 'transaksi'
+    'transactions', 'transaksi', 'trx', 'riwayat', 'orders', 'sales',
+    'penjualan', 'rows', 'records', 'result', 'list'
   ];
 
-  for (const key of candidateKeys) {
-    if (Array.isArray(payload[key])) {
-      return payload[key];
+  const objKeys = Object.keys(payload);
+  for (const target of candidateKeys) {
+    const matchedKey = objKeys.find(k => k.toLowerCase() === target.toLowerCase());
+    if (matchedKey && Array.isArray(payload[matchedKey])) {
+      return rowsArrayToObjects(payload[matchedKey]);
     }
   }
 
-  if (payload.data && typeof payload.data === 'object') {
-    if (Array.isArray(payload.data)) return payload.data;
-    for (const key of candidateKeys) {
-      if (Array.isArray(payload.data[key])) {
-        return payload.data[key];
+  if (payload.data) {
+    if (Array.isArray(payload.data)) return rowsArrayToObjects(payload.data);
+    if (typeof payload.data === 'object') {
+      const dataKeys = Object.keys(payload.data);
+      for (const target of candidateKeys) {
+        const matchedKey = dataKeys.find(k => k.toLowerCase() === target.toLowerCase());
+        if (matchedKey && Array.isArray(payload.data[matchedKey])) {
+          return rowsArrayToObjects(payload.data[matchedKey]);
+        }
       }
     }
   }
@@ -569,11 +706,12 @@ function extractTransactionsFromPayload(payload) {
   return null;
 }
 
-async function fetchJsonSafe(url) {
+async function fetchJsonSafe(url, options = { mode: 'cors', cache: 'no-store' }) {
   try {
-    const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+    const res = await fetch(url, options);
     if (!res.ok) return null;
-    return await res.json();
+    const text = await res.text();
+    return JSON.parse(text);
   } catch (e) {
     return null;
   }
@@ -582,28 +720,50 @@ async function fetchJsonSafe(url) {
 async function syncAllDataFromSheet(showFeedback = false) {
   try {
     const stamp = Date.now();
-    const endpoints = [
-      `${APPS_SCRIPT_URL}?action=getAll&t=${stamp}`,
-      `${APPS_SCRIPT_URL}?action=getTransactions&t=${stamp}`,
-      `${APPS_SCRIPT_URL}?t=${stamp}`
+    const userParam = currentUser?.username ? `&username=${encodeURIComponent(currentUser.username)}` : '';
+
+    const requests = [
+      () => fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getAll${userParam}&t=${stamp}`),
+      () => fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getTransactions${userParam}&t=${stamp}`),
+      () => fetchJsonSafe(`${APPS_SCRIPT_URL}?t=${stamp}`),
+      () => fetchJsonSafe(APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'getAll',
+          username: currentUser?.username || ''
+        })
+      }),
+      () => fetchJsonSafe(APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'getTransactions',
+          username: currentUser?.username || ''
+        })
+      })
     ];
 
     let foundSheetTransactions = null;
     let foundSheetProducts = null;
 
-    for (const url of endpoints) {
-      const payload = await fetchJsonSafe(url);
+    for (const runReq of requests) {
+      const payload = await runReq();
       if (!payload) continue;
 
-      if (!foundSheetProducts && Array.isArray(payload.products)) {
-        foundSheetProducts = payload.products;
+      if (!foundSheetProducts) {
+        const rawProds = payload.products || payload.data?.products;
+        if (Array.isArray(rawProds) && rawProds.length > 0) {
+          foundSheetProducts = rowsArrayToObjects(rawProds);
+        }
       }
 
-      const extractedTrx = extractTransactionsFromPayload(payload);
-      if (Array.isArray(extractedTrx) && extractedTrx.length > 0) {
-        foundSheetTransactions = extractedTrx;
-        break;
+      if (!foundSheetTransactions) {
+        const extractedTrx = extractTransactionsFromPayload(payload);
+        if (Array.isArray(extractedTrx) && extractedTrx.length > 0) {
+          foundSheetTransactions = extractedTrx;
+        }
       }
+
+      if (foundSheetProducts && foundSheetTransactions) break;
     }
 
     if (Array.isArray(foundSheetProducts) && foundSheetProducts.length > 0) {
@@ -614,13 +774,22 @@ async function syncAllDataFromSheet(showFeedback = false) {
       }));
     }
 
-    if (Array.isArray(foundSheetTransactions)) {
-      const normalizedSheetTrx = foundSheetTransactions
-        .map((row, idx) => normalizeTransaction(row, idx))
-        .filter(Boolean)
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
+    if (Array.isArray(foundSheetTransactions) && foundSheetTransactions.length > 0) {
+      const sheetMap = new Map();
+      foundSheetTransactions.forEach((row, idx) => {
+        const norm = normalizeTransaction(row, idx);
+        if (norm) sheetMap.set(norm.id, norm);
+      });
 
-      state.transactions = normalizedSheetTrx;
+      // Pertahankan juga transaksi lokal terbaru yang mungkin baru saja dibuat dan belum sempat masuk sheet
+      state.transactions.forEach(localTrx => {
+        if (localTrx && localTrx.id && !sheetMap.has(localTrx.id)) {
+          sheetMap.set(localTrx.id, localTrx);
+        }
+      });
+
+      state.transactions = Array.from(sheetMap.values())
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
     }
 
     saveState();
@@ -847,6 +1016,8 @@ async function selesaikanTransaksi() {
   const trx = {
     id: 'TRX-' + Date.now().toString().slice(-5),
     date: new Date().toISOString(),
+    username: currentUser?.username || '',
+    storeName: currentUser?.storeName || '',
     items: cart.map(c => ({
       id: c.id,
       name: c.name,
@@ -878,8 +1049,14 @@ async function selesaikanTransaksi() {
   try {
     await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'saveTransaction', transaction: trx })
+      body: JSON.stringify({
+        action: 'saveTransaction',
+        ...trx,
+        itemsText: trx.items.map(i => `${i.name} x${i.qty}`).join(', '),
+        transaction: trx
+      })
     });
+    await syncAllDataFromSheet(false);
   } catch (e) {}
 }
 
@@ -1027,7 +1204,7 @@ function filterTransactionsByPeriod(transactions, mode, monthIndex) {
       const diffDays = (now - d) / (1000 * 60 * 60 * 24);
       return diffDays >= -1 && diffDays <= 7;
     }
-    return d.getMonth() === targetMonth;
+    return d.getMonth() === targetMonth && d.getFullYear() === now.getFullYear();
   });
 }
 
@@ -1083,10 +1260,13 @@ function renderTransaksiCards() {
   document.getElementById('trxTotalPiutang').textContent = formatRp(totalPiutang);
 
   if (!filtered.length) {
+    const infoSemua = state.transactions.length > 0
+      ? ` (Total ${state.transactions.length} transaksi tersimpan di periode lain)`
+      : '';
     listEl.innerHTML = `
       <div class="empty-state">
         <i class="fa-solid fa-receipt"></i>
-        <p>Belum ada transaksi pada periode ${periodText}.</p>
+        <p>Belum ada transaksi pada periode ${periodText}${infoSemua}.</p>
       </div>
     `;
     return;
@@ -1269,6 +1449,7 @@ async function handleRegister(e) {
 
     if (data.status === 'success') {
       saveAccount({ ...data.account, _password: password });
+      await syncAllDataFromSheet(false);
       showToast(`Akun dibuat & folder ${username} siap di Drive!`);
     } else {
       showToast(data.message || 'Username sudah digunakan!');
@@ -1300,6 +1481,7 @@ async function handleLogin(e) {
 
     if (data.status === 'success') {
       saveAccount({ ...data.account, _password: password });
+      await syncAllDataFromSheet(false);
       showToast('Berhasil masuk & sesi disimpan!');
     } else {
       showToast(data.message || 'Login gagal');
@@ -1313,6 +1495,9 @@ async function handleLogin(e) {
 
 function handleLogout() {
   saveAccount(null);
+  renderTransaksiCards();
+  renderRekap();
+  syncAllDataFromSheet(false);
   showToast('Sesi berakhir, keluar dari akun');
 }
 
