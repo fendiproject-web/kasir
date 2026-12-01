@@ -194,30 +194,28 @@
         </div>
       </section>
 
-      <!-- ==================== 3. TRANSAKSI ==================== -->
+      <!-- ==================== 3. TRANSAKSI MODERN ==================== -->
       <section id="tab-transaksi" class="tab-view">
-        <div class="section-top">
-          <h2>Riwayat Transaksi</h2>
+        <div class="trx-hero-head">
+          <div>
+            <span class="rekap-kicker">Catatan Penjualan</span>
+            <h2>Riwayat Transaksi</h2>
+          </div>
           <span class="badge-pill" id="trxCountBadge">0 Transaksi</span>
         </div>
 
-        <div class="card-box">
-          <div class="table-wrap">
-            <table class="pos-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Waktu</th>
-                  <th>Metode</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th>Struk</th>
-                </tr>
-              </thead>
-              <tbody id="transaksiTableBody"></tbody>
-            </table>
+        <div class="trx-summary-strip mt-12">
+          <div class="trx-mini-card">
+            <span>Total Masuk</span>
+            <strong id="trxTotalMasuk">Rp 0</strong>
+          </div>
+          <div class="trx-mini-card">
+            <span>Piutang</span>
+            <strong id="trxTotalPiutang">Rp 0</strong>
           </div>
         </div>
+
+        <div id="transaksiCardsList" class="trx-cards-stack mt-14"></div>
       </section>
 
       <!-- ==================== 4. REKAP MODERN & RAPI ==================== -->
