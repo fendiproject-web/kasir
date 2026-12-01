@@ -220,8 +220,7 @@ body[data-ui="glass"] .nav-pill {
 }
 
 body[data-ui="glass"] .nav-pill.active {
-  background: rgba(255, 255, 255, 0.85) !important;
-  color: var(--brand-on-soft) !important;
+  color: #0f172a !important;
 }
 
 body[data-ui="glass"] .sub-table-card,
@@ -430,6 +429,7 @@ body {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid rgba(15, 23, 42, 0.12);
+  gap: 8px;
 }
 
 .header-cart-link {
@@ -441,6 +441,7 @@ body {
   padding: 5px 11px;
   border-radius: 999px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* ==================== MAIN & TABS ==================== */
@@ -454,12 +455,12 @@ body {
 
 .tab-view.active {
   display: block;
-  animation: fadeIn 0.2s ease;
+  animation: tabSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes tabSlideIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ==================== HOME ==================== */
@@ -499,6 +500,12 @@ body {
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.16s ease, background-color 0.2s ease;
+}
+
+.sub-table-card:active {
+  transform: scale(0.96);
 }
 
 .sub-table-card i {
@@ -536,24 +543,32 @@ body {
   margin-bottom: 12px;
 }
 
-.two-filter-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.category-filter-scroll {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
   flex: 1;
-  max-width: 240px;
+}
+
+.category-filter-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .filter-chip {
   background: var(--surface);
   border: 1.5px solid var(--border-color);
   color: var(--text-main);
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  text-align: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
 .filter-chip.active {
@@ -572,6 +587,7 @@ body {
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .product-grid-2col {
@@ -852,17 +868,19 @@ body {
   padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--border-color);
+  gap: 2px;
 }
 
 .rekap-tab {
   border: none;
   background: transparent;
-  padding: 7px 14px;
+  padding: 7px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .rekap-tab.active {
@@ -1226,6 +1244,11 @@ body {
   font-weight: 700;
   cursor: pointer;
   text-align: left;
+  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.swatch-btn:active {
+  transform: scale(0.97);
 }
 
 .swatch-btn.active {
@@ -1271,6 +1294,11 @@ body {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.ui-style-btn:active {
+  transform: scale(0.97);
 }
 
 .ui-style-btn i {
@@ -1365,7 +1393,7 @@ body {
 
 .dropdown-content.open {
   display: block;
-  animation: fadeIn 0.2s ease;
+  animation: tabSlideIn 0.22s ease;
 }
 
 .file-input-hidden {
@@ -1507,7 +1535,7 @@ body {
   gap: 6px;
 }
 
-/* ==================== TAB BAR BAWAH ==================== */
+/* ==================== TAB BAR BAWAH (BISA DIGESER + ANIMASI SLIDING) ==================== */
 .bottom-nav {
   position: fixed;
   bottom: 10px;
@@ -1516,24 +1544,52 @@ body {
   width: calc(100% - 16px);
   max-width: 680px;
   background: var(--brand-main);
-  padding: 6px 8px;
+  padding: 5px;
   border-radius: 999px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 2px;
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
   z-index: 950;
+  overflow: hidden;
+}
+
+.bottom-nav-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bottom-nav-track::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-active-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .nav-pill {
-  flex: 1;
-  min-width: 0;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  min-width: 78px;
   background: transparent;
   border: none;
   color: var(--brand-on-dark);
-  opacity: 0.78;
-  padding: 8px 4px;
+  opacity: 0.8;
+  padding: 8px 12px;
   border-radius: 999px;
   display: inline-flex;
   flex-direction: column;
@@ -1543,10 +1599,16 @@ body {
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
+  transition: color 0.22s ease, opacity 0.22s ease, transform 0.16s ease;
+}
+
+.nav-pill:active {
+  transform: scale(0.94);
 }
 
 .nav-pill i {
   font-size: 15px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-pill span {
@@ -1554,10 +1616,13 @@ body {
 }
 
 .nav-pill.active {
-  background: #ffffff;
   color: #0f172a;
   opacity: 1;
   font-weight: 700;
+}
+
+.nav-pill.active i {
+  transform: translateY(-1px) scale(1.08);
 }
 
 /* ==================== BUTTONS, FORMS, MODALS ==================== */
@@ -1791,7 +1856,13 @@ body {
 .w-100 { width: 100%; }
 
 @media (min-width: 768px) {
+  .bottom-nav-track {
+    justify-content: space-between;
+  }
+
   .nav-pill {
+    flex: 1;
+    min-width: 0;
     flex-direction: row;
     gap: 6px;
     font-size: 12px;
