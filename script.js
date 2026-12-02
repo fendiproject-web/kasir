@@ -1,7 +1,7 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 
-const STORAGE_KEY = 'kasir_publik_state_v22';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v22';
+const STORAGE_KEY = 'kasir_publik_state_v23';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v23';
 const ACCOUNT_KEY = 'kasir_publik_account_v19';
 const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
@@ -910,12 +910,6 @@ async function syncAllDataFromSheet(showFeedback = false) {
         if (norm) sheetMap.set(norm.id, norm);
       });
 
-      state.transactions.forEach(localTrx => {
-        if (localTrx && localTrx.id && !sheetMap.has(localTrx.id)) {
-          sheetMap.set(localTrx.id, localTrx);
-        }
-      });
-
       state.transactions = Array.from(sheetMap.values())
         .sort((a, b) => new Date(b.date) - new Date(a.date));
     }
@@ -1094,6 +1088,8 @@ function updateCartSummary() {
 function renderCart() {
   const count = cart.reduce((s, i) => s + i.qty, 0);
   document.getElementById('mobileCartCount').textContent = count;
+  const drawerBadge = document.getElementById('cartDrawerItemCount');
+  if (drawerBadge) drawerBadge.textContent = `${count} Item`;
 
   const box = document.getElementById('cartItemsContainer');
   if (!cart.length) {
@@ -1103,7 +1099,13 @@ function renderCart() {
       <div class="cart-item-card">
         <div class="cart-item-info">
           <h4>${item.name}</h4>
-          <span><i class="fa-solid fa-bag-shopping qty-inline-icon"></i> ${item.qty} &times; ${formatRp(item.price)} = ${formatRp(item.price * item.qty)}</span>
+          <div class="cart-item-meta">
+            <span class="cart-unit-price">${formatRp(item.price)} / pcs</span>
+            <span class="cart-line-subtotal">
+              <i class="fa-solid fa-bag-shopping qty-inline-icon"></i>
+              ${formatRp(item.price * item.qty)}
+            </span>
+          </div>
         </div>
         <div class="qty-controls">
           <button type="button" class="qty-btn" onclick="changeQty('${item.id}', -1)" title="Kurangi jumlah">
@@ -1374,7 +1376,7 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-// ==================== FILTER PERIODE & TRANSAKSI RAPI ====================
+// ==================== FILTER PERIODE, EDIT & HAPUS TRANSAKSI (DATABASE) ====================
 function filterTransactionsByPeriod(transactions, mode, monthIndex) {
   const now = new Date();
   const targetMonth = Number(monthIndex);
@@ -1423,19 +1425,109 @@ function setTrxMonth(monthVal) {
   renderTransaksiCards();
 }
 
+function openEditTransactionModal(trxId) {
+  const trx = state.transactions.find(t => String(t.id) === String(trxId));
+  if (!trx) return;
+
+  document.getElementById('editTrxId').value = trx.id;
+  document.getElementById('editTrxCodeDisplay').value = trx.id;
+  document.getElementById('editTrxMethod').value = trx.method || 'Tunai';
+  document.getElementById('editTrxStatus').value = trx.status || 'Lunas';
+  document.getElementById('editTrxTotal').value = Number(trx.total) || 0;
+
+  openModal('editTrxModal');
+}
+
+function syncEditTrxStatusByMethod() {
+  const methodVal = document.getElementById('editTrxMethod')?.value;
+  const statusEl = document.getElementById('editTrxStatus');
+  if (!statusEl) return;
+  statusEl.value = methodVal === 'Piutang' ? 'Piutang' : 'Lunas';
+}
+
+async function handleSaveEditedTransaction(e) {
+  e.preventDefault();
+  const trxId = document.getElementById('editTrxId').value;
+  const idx = state.transactions.findIndex(t => String(t.id) === String(trxId));
+  if (idx === -1) return;
+
+  const method = document.getElementById('editTrxMethod').value;
+  const status = document.getElementById('editTrxStatus').value;
+  const total = Math.max(0, Number(document.getElementById('editTrxTotal').value) || 0);
+
+  const btn = document.getElementById('btnSaveEditedTrx');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+  const updatedTrx = {
+    ...state.transactions[idx],
+    method,
+    status,
+    total,
+    subtotal: total,
+    paidAmount: status === 'Piutang' ? 0 : total,
+    changeAmount: 0
+  };
+
+  state.transactions[idx] = updatedTrx;
+  saveState();
+  closeModal('editTrxModal');
+  renderTransaksiCards();
+  renderRekap();
+  renderAccountUI();
+
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'updateTransaction',
+        id: updatedTrx.id,
+        trxId: updatedTrx.id,
+        username: currentUser?.username || '',
+        method: updatedTrx.method,
+        status: updatedTrx.status,
+        total: updatedTrx.total,
+        subtotal: updatedTrx.subtotal,
+        transaction: updatedTrx
+      })
+    });
+    showToast('Transaksi diperbarui di database');
+  } catch (err) {
+    showToast('Tersimpan lokal, gagal sinkron edit ke server');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan';
+  }
+}
+
 function deleteLocalTransaction(trxId) {
   openConfirmDialog({
     title: 'Hapus Transaksi?',
-    message: `Catatan transaksi ${trxId} akan dihapus dari tampilan lokal.`,
+    message: `Transaksi ${trxId} akan dihapus permanen dari aplikasi dan database.`,
     confirmLabel: 'Ya, Hapus',
     iconClass: 'fa-receipt',
-    onConfirm: () => {
+    onConfirm: async () => {
       state.transactions = state.transactions.filter(t => String(t.id) !== String(trxId));
       saveState();
       renderTransaksiCards();
       renderRekap();
       renderAccountUI();
-      showToast('Transaksi dihapus');
+      showToast(`Menghapus ${trxId} dari database...`);
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'deleteTransaction',
+            id: trxId,
+            trxId,
+            username: currentUser?.username || ''
+          })
+        });
+        showToast('Transaksi terhapus dari database');
+      } catch (err) {
+        showToast('Terhapus lokal, gagal menghubungi database');
+      }
     }
   });
 }
@@ -1469,7 +1561,7 @@ function renderTransaksiCards() {
       ? ` (Total ${state.transactions.length} transaksi tersimpan di periode lain)`
       : '';
     listEl.innerHTML = `
-      <div class="empty-state">
+      <div class="empty-state" style="grid-column: 1 / -1;">
         <i class="fa-solid fa-receipt"></i>
         <p>Belum ada transaksi pada periode ${periodText}${infoSemua}.</p>
       </div>
@@ -1517,8 +1609,11 @@ function renderTransaksiCards() {
             <strong class="trx-total-amount">${formatRp(t.total)}</strong>
           </div>
           <div class="trx-card-actions">
-            <button type="button" class="btn-trx-receipt" onclick="bukaStruk('${t.id}')">
+            <button type="button" class="btn-trx-receipt" onclick="bukaStruk('${t.id}')" title="Lihat Struk">
               <i class="fa-solid fa-receipt"></i> Struk
+            </button>
+            <button type="button" class="btn-trx-edit" onclick="openEditTransactionModal('${t.id}')" title="Edit Transaksi">
+              <i class="fa-solid fa-pen"></i>
             </button>
             <button type="button" class="btn-trx-del" onclick="deleteLocalTransaction('${t.id}')" title="Hapus Transaksi">
               <i class="fa-solid fa-trash-can"></i>
@@ -2005,44 +2100,40 @@ function previewSquareImage(event, wrapId, imgId, targetType) {
     if (labelEl) labelEl.textContent = file.name;
     if (dzEl) dzEl.classList.add('has-file');
   } else if (targetType === 'profile') {
-    const labelEl = document.getElementById('editProfFileName');
-    if (labelEl) labelEl.textContent = file.name;
+    const profLabel = document.getElementById('editProfFileName');
+    if (profLabel) profLabel.textContent = file.name;
   } else if (targetType === 'editProduct') {
-    const labelEl = document.getElementById('editProdFileName');
-    if (labelEl) labelEl.textContent = file.name;
+    const editLabel = document.getElementById('editProdFileName');
+    if (editLabel) editLabel.textContent = file.name;
   }
 
   const reader = new FileReader();
-  reader.onload = function (e) {
+  reader.onload = e => {
     const img = new Image();
-    img.onload = function () {
+    img.onload = () => {
       const size = Math.min(img.width, img.height);
-      const targetSize = Math.min(size, 640);
+      const sx = (img.width - size) / 2;
+      const sy = (img.height - size) / 2;
+
       const canvas = document.createElement('canvas');
-      canvas.width = targetSize;
-      canvas.height = targetSize;
-
+      canvas.width = 600;
+      canvas.height = 600;
       const ctx = canvas.getContext('2d');
-      const offsetX = (img.width - size) / 2;
-      const offsetY = (img.height - size) / 2;
+      ctx.drawImage(img, sx, sy, size, size, 0, 0, 600, 600);
 
-      ctx.drawImage(img, offsetX, offsetY, size, size, 0, 0, targetSize, targetSize);
-      const base64Result = canvas.toDataURL('image/jpeg', 0.8);
-
+      const squareDataUrl = canvas.toDataURL('image/jpeg', 0.85);
       if (targetType === 'upload') {
-        uploadSquareBase64 = base64Result;
+        uploadSquareBase64 = squareDataUrl;
       } else if (targetType === 'profile') {
-        editProfileSquareBase64 = base64Result;
+        editProfileSquareBase64 = squareDataUrl;
         removeAvatarFlag = false;
         document.getElementById('btnRemoveAvatar')?.classList.remove('hidden');
       } else if (targetType === 'editProduct') {
-        editProductSquareBase64 = base64Result;
+        editProductSquareBase64 = squareDataUrl;
       }
 
-      const wrap = document.getElementById(wrapId);
-      const previewImg = document.getElementById(imgId);
-      previewImg.src = base64Result;
-      wrap.classList.remove('hidden');
+      document.getElementById(imgId).src = squareDataUrl;
+      document.getElementById(wrapId).classList.remove('hidden');
     };
     img.src = e.target.result;
   };
@@ -2051,24 +2142,22 @@ function previewSquareImage(event, wrapId, imgId, targetType) {
 
 async function handleUploadProduct(e) {
   e.preventDefault();
-  if (!currentUser) {
-    showToast('Silakan buat akun atau masuk dulu');
-    return;
-  }
+  if (!currentUser) return;
+
   if (!uploadSquareBase64) {
-    showToast('Pilih foto barang 1:1 terlebih dahulu');
+    showToast('Pilih foto barang terlebih dahulu');
     return;
   }
 
   const name = document.getElementById('upProdName').value.trim();
   const costPrice = Number(document.getElementById('upProdCostPrice').value) || 0;
-  const price = Number(document.getElementById('upProdPrice').value) || 0;
+  const price = Number(document.getElementById('upProdPrice').value);
   const category = document.getElementById('upProdCategory').value;
   const barcode = document.getElementById('upProdBarcode').value.trim();
 
   const btn = document.getElementById('btnUploadSubmit');
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+  btn.textContent = 'Mengupload ke Drive...';
 
   try {
     const res = await fetch(APPS_SCRIPT_URL, {
@@ -2089,36 +2178,41 @@ async function handleUploadProduct(e) {
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang';
 
-    if (data.status === 'success') {
-      const savedProd = {
+    if (data.status === 'success' && data.product) {
+      state.items.unshift({
         ...data.product,
-        costPrice: Number(data.product?.costPrice ?? costPrice) || 0,
-        price: Number(data.product?.price ?? price) || 0
-      };
-      state.items.unshift(savedProd);
+        costPrice: Number(data.product.costPrice ?? costPrice) || 0,
+        price: Number(data.product.price ?? price) || 0,
+        barcode: data.product.barcode ?? barcode
+      });
       saveState();
+
       document.getElementById('uploadProductForm').reset();
+      uploadSquareBase64 = '';
       document.getElementById('squarePreviewWrap').classList.add('hidden');
       const upLabel = document.getElementById('upProdFileName');
       const upDz = document.getElementById('upProdDropzone');
       if (upLabel) upLabel.textContent = 'Pilih Foto Barang';
       if (upDz) upDz.classList.remove('has-file');
-      uploadSquareBase64 = '';
+
+      openCatalogCategories[category] = true;
+
       renderKasirProducts();
       renderAccountUI();
-      showToast('Barang Berhasil Di Tambahkan');
+      await syncAllDataFromSheet(false);
+      showToast('Barang tersimpan di folder Drive & Sheet!');
     } else {
-      showToast(data.message || 'Gagal upload');
+      showToast(data.message || 'Gagal upload barang');
     }
   } catch (err) {
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang';
-    showToast('Gagal terhubung ke server');
+    showToast('Gagal upload ke server');
   }
 }
 
-function openEditProductModal(prodId) {
-  const item = state.items.find(i => String(i.id) === String(prodId));
+function openEditProductModal(productId) {
+  const item = state.items.find(p => String(p.id) === String(productId));
   if (!item) return;
 
   editProductSquareBase64 = '';
@@ -2130,14 +2224,14 @@ function openEditProductModal(prodId) {
   document.getElementById('editProdName').value = item.name;
   document.getElementById('editProdCostPrice').value = Number(item.costPrice) || 0;
   document.getElementById('editProdPrice').value = Number(item.price) || 0;
-  document.getElementById('editProdCategory').value = item.category || 'Makanan';
+  document.getElementById('editProdCategory').value = item.category;
   document.getElementById('editProdBarcode').value = item.barcode || '';
 
   const wrap = document.getElementById('editProdPreviewWrap');
   const img = document.getElementById('editProdPreviewImg');
-  const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
-  if (imgUrl) {
-    img.src = imgUrl;
+  const existingUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
+  if (existingUrl) {
+    img.src = existingUrl;
     wrap.classList.remove('hidden');
   } else {
     wrap.classList.add('hidden');
@@ -2151,7 +2245,7 @@ async function handleSaveEditedProduct(e) {
   const id = document.getElementById('editProdId').value;
   const name = document.getElementById('editProdName').value.trim();
   const costPrice = Number(document.getElementById('editProdCostPrice').value) || 0;
-  const price = Number(document.getElementById('editProdPrice').value) || 0;
+  const price = Number(document.getElementById('editProdPrice').value);
   const category = document.getElementById('editProdCategory').value;
   const barcode = document.getElementById('editProdBarcode').value.trim();
 
@@ -2177,95 +2271,96 @@ async function handleSaveEditedProduct(e) {
     btn.disabled = false;
     btn.textContent = 'Simpan Perubahan';
 
-    if (data.status === 'success') {
-      const updatedProd = {
-        ...data.product,
-        costPrice: Number(data.product?.costPrice ?? costPrice) || 0,
-        price: Number(data.product?.price ?? price) || 0
-      };
-      const idx = state.items.findIndex(i => String(i.id) === String(id));
-      if (idx !== -1) state.items[idx] = updatedProd;
+    if (data.status === 'success' && data.product) {
+      const idx = state.items.findIndex(p => String(p.id) === String(id));
+      if (idx !== -1) {
+        state.items[idx] = {
+          ...state.items[idx],
+          ...data.product,
+          costPrice: Number(data.product.costPrice ?? costPrice) || 0,
+          price: Number(data.product.price ?? price) || 0,
+          barcode: data.product.barcode ?? barcode
+        };
+      }
       saveState();
-      closeModal('editProductModal');
       renderKasirProducts();
       renderAccountUI();
-      showToast('Barang berhasil diedit');
+      closeModal('editProductModal');
+      showToast('Barang berhasil diperbarui');
     } else {
       showToast(data.message || 'Gagal mengedit barang');
     }
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Simpan Perubahan';
-    showToast('Gagal terhubung ke server');
+    showToast('Gagal menyimpan perubahan');
   }
 }
 
-function deleteProductItem(prodId) {
-  const targetItem = state.items.find(i => String(i.id) === String(prodId));
-  const labelBarang = targetItem?.name ? ` "${targetItem.name}"` : ' ini';
-
+function deleteProductItem(productId) {
+  const target = state.items.find(p => String(p.id) === String(productId));
   openConfirmDialog({
     title: 'Hapus Barang?',
-    message: `Barang${labelBarang} akan dihapus permanen dari katalog toko.`,
+    message: target
+      ? `"${target.name}" akan dihapus permanen dari katalog, Google Sheet, dan Google Drive.`
+      : 'Barang ini akan dihapus permanen dari katalog, Google Sheet, dan Google Drive.',
     confirmLabel: 'Ya, Hapus',
-    iconClass: 'fa-box-open',
+    iconClass: 'fa-trash-can',
     onConfirm: async () => {
-      showToast('Menghapus barang...');
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'deleteProduct', id: prodId })
+          body: JSON.stringify({ action: 'deleteProduct', id: productId })
         });
         const data = await res.json();
         if (data.status === 'success') {
-          state.items = state.items.filter(i => String(i.id) !== String(prodId));
-          cart = cart.filter(c => String(c.id) !== String(prodId));
+          state.items = state.items.filter(p => String(p.id) !== String(productId));
           saveState();
-          renderCart();
           renderKasirProducts();
           renderAccountUI();
-          showToast('Barang dihapus');
+          showToast('Barang terhapus');
         } else {
           showToast(data.message || 'Gagal menghapus barang');
         }
       } catch (err) {
-        showToast('Gagal terhubung ke server');
+        showToast('Gagal menghapus barang');
       }
     }
   });
 }
 
 // ==================== INIT ====================
-document.addEventListener('DOMContentLoaded', () => {
+(function init() {
   const nowMonth = new Date().getMonth();
   activeTrxMonth = nowMonth;
   activeRekapMonth = nowMonth;
 
   syncAuthScreenLock();
-  if (!currentUser) {
-    switchAuthMode('login', false);
-  }
-
   attachLeadingZeroWaInputs();
   applyAppearance();
   updateHeaderVisibility();
-  syncPeriodControlsUI();
+
+  const regWaInput = document.getElementById('regWa');
+  if (regWaInput && !String(regWaInput.value || '').trim()) {
+    regWaInput.value = '0';
+  }
+
   renderKasirProducts();
   renderCart();
   renderTransaksiCards();
   renderRekap();
-  renderAccountUI();
-  syncAllDataFromSheet(false);
-  refreshCurrentSession();
 
-  if (!currentUser) {
-    requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
+  if (currentUser) {
+    renderAccountUI();
+    refreshCurrentSession();
+    syncAllDataFromSheet(false);
+    requestAnimationFrame(updateNavGlider);
   } else {
-    setTimeout(updateNavGlider, 60);
+    switchAuthMode('login', false);
+    requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
   }
 
   window.addEventListener('resize', () => {
-    updateNavGlider();
-    if (activeTabName === 'akun' && currentUser) renderAccountUI();
+    requestAnimationFrame(updateNavGlider);
   });
-});
+})();
