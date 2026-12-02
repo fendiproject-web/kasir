@@ -1,4 +1,5 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
+const GOOGLE_CLIENT_ID = '1003199511576-312hbpbq8qa16252cvdult9qfdncn11k.apps.googleusercontent.com';
 
 const STORAGE_KEY = 'kasir_publik_state_v23';
 const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v23';
@@ -45,6 +46,7 @@ let scannerAnimId = null;
 let scannerActive = false;
 
 let pendingConfirmCallback = null;
+let googleSignInInitialized = false;
 
 // ==================== HIDE / UNHIDE PASSWORD & ANIMASI HALUS AUTH ====================
 function togglePasswordVisibility(inputId, btnEl) {
@@ -90,6 +92,122 @@ function syncAuthScreenLock() {
   if (isLoggedIn) {
     requestAnimationFrame(updateNavGlider);
   }
+}
+
+// ==================== SIGN IN WITH GOOGLE (GOOGLE IDENTITY SERVICES) ====================
+function parseGoogleJwt(token) {
+  const base64Url = token.split('.')[1];
+  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const jsonPayload = decodeURIComponent(
+    atob(base64)
+      .split('')
+      .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+      .join('')
+  );
+  return JSON.parse(jsonPayload);
+}
+
+async function handleGoogleCredentialResponse(response) {
+  if (!response || !response.credential) {
+    showToast('Token Google tidak ditemukan');
+    return;
+  }
+
+  try {
+    const profile = parseGoogleJwt(response.credential);
+    const email = String(profile.email || '').trim().toLowerCase();
+    const fullName = String(profile.name || email.split('@')[0] || 'Penjual KASIRMU').trim();
+    const picture = String(profile.picture || '').trim();
+    const googleSub = String(profile.sub || '').trim();
+
+    if (!email) {
+      showToast('Email akun Google tidak terbaca');
+      return;
+    }
+
+    showToast('Menghubungkan akun Google ke KASIRMU...');
+
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'googleLogin',
+        idToken: response.credential,
+        googleId: googleSub,
+        email,
+        sellerName: fullName,
+        storeName: `Toko ${fullName}`,
+        avatarUrl: picture
+      })
+    });
+
+    const data = await res.json();
+    if (data.status === 'success' && data.account) {
+      saveAccount({
+        ...data.account,
+        avatarUrl: data.account.avatarUrl || picture,
+        _googleAuth: true
+      });
+      await syncAllDataFromSheet(false);
+      switchTab('home');
+      showToast(
+        data.isNewAccount
+          ? `Akun KASIRMU berhasil dibuat lewat Google!`
+          : `Selamat datang kembali, ${data.account.storeName || fullName}!`
+      );
+    } else {
+      showToast(data.message || 'Login dengan Google gagal diproses server');
+    }
+  } catch (err) {
+    showToast('Gagal menghubungkan akun Google ke server');
+  }
+}
+
+function initGoogleSignIn(attempt = 0) {
+  if (googleSignInInitialized) return;
+
+  if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+    if (attempt < 25) {
+      setTimeout(() => initGoogleSignIn(attempt + 1), 250);
+    }
+    return;
+  }
+
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: handleGoogleCredentialResponse,
+    auto_select: false,
+    cancel_on_tap_outside: true
+  });
+
+  const signInContainer = document.getElementById('googleSignInBtn');
+  if (signInContainer) {
+    signInContainer.innerHTML = '';
+    google.accounts.id.renderButton(signInContainer, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      text: 'signin_with',
+      shape: 'pill',
+      logo_alignment: 'left',
+      width: 280
+    });
+  }
+
+  const signUpContainer = document.getElementById('googleSignUpBtn');
+  if (signUpContainer) {
+    signUpContainer.innerHTML = '';
+    google.accounts.id.renderButton(signUpContainer, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      text: 'signup_with',
+      shape: 'pill',
+      logo_alignment: 'left',
+      width: 280
+    });
+  }
+
+  googleSignInInitialized = true;
 }
 
 // ==================== MODAL KONFIRMASI KUSTOM ====================
@@ -935,17 +1053,32 @@ async function syncAllDataFromSheet(showFeedback = false) {
 async function refreshCurrentSession() {
   if (!currentUser || !currentUser.id) return;
   try {
+    const payload = currentUser._googleAuth
+      ? {
+          action: 'googleLogin',
+          googleId: currentUser.googleId || '',
+          email: currentUser.email || '',
+          sellerName: currentUser.sellerName || '',
+          storeName: currentUser.storeName || '',
+          avatarUrl: currentUser.avatarUrl || ''
+        }
+      : {
+          action: 'login',
+          loginId: currentUser.username || currentUser.email,
+          password: currentUser._password || ''
+        };
+
     const res = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
-      body: JSON.stringify({
-        action: 'login',
-        loginId: currentUser.username || currentUser.email,
-        password: currentUser._password || ''
-      })
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (data.status === 'success' && data.account) {
-      saveAccount({ ...data.account, _password: currentUser._password });
+      saveAccount({
+        ...data.account,
+        _password: currentUser._password || '',
+        _googleAuth: Boolean(currentUser._googleAuth)
+      });
     }
   } catch (e) {}
 }
@@ -1739,6 +1872,8 @@ function switchAuthMode(mode, shouldAnimate = true) {
     if (regWa && !String(regWa.value || '').trim()) regWa.value = '0';
   }
 
+  initGoogleSignIn();
+
   if (shouldAnimate) {
     requestAnimationFrame(() => triggerAuthSmoothEntrance(isReg ? 'registerForm' : 'loginForm'));
   }
@@ -1837,6 +1972,9 @@ function handleLogout() {
     confirmLabel: 'Ya, Keluar',
     iconClass: 'fa-arrow-right-from-bracket',
     onConfirm: () => {
+      if (window.google?.accounts?.id) {
+        google.accounts.id.disableAutoSelect();
+      }
       saveAccount(null);
       activeTabName = 'home';
       switchAuthMode('login', false);
@@ -2070,7 +2208,12 @@ async function handleSaveProfile(e) {
     btn.textContent = 'Simpan Profil';
 
     if (data.status === 'success') {
-      saveAccount({ ...data.account, wa, _password: currentUser._password });
+      saveAccount({
+        ...data.account,
+        wa,
+        _password: currentUser._password || '',
+        _googleAuth: Boolean(currentUser._googleAuth)
+      });
       await syncAllDataFromSheet(false);
       closeModal('editProfileModal');
       showToast('Profil berhasil diperbarui');
@@ -2349,6 +2492,8 @@ function deleteProductItem(productId) {
   renderCart();
   renderTransaksiCards();
   renderRekap();
+
+  initGoogleSignIn();
 
   if (currentUser) {
     renderAccountUI();
