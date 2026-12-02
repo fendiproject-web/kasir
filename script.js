@@ -11,6 +11,17 @@ const MONTH_NAMES_ID = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
 
+const PRODUCT_CATEGORIES = [
+  { key: 'Makanan', label: 'Makanan', icon: 'fa-utensils' },
+  { key: 'Jajan', label: 'Jajan', icon: 'fa-cookie-bite' },
+  { key: 'Minuman', label: 'Minuman', icon: 'fa-mug-hot' },
+  { key: 'Barang', label: 'Barang', icon: 'fa-box-open' },
+  { key: 'Sembako', label: 'Sembako', icon: 'fa-wheat-awn' },
+  { key: 'ATK', label: 'ATK', icon: 'fa-pen-ruler' },
+  { key: 'Kesehatan', label: 'Kesehatan', icon: 'fa-kit-medical' },
+  { key: 'Lainnya', label: 'Lainnya', icon: 'fa-layer-group' }
+];
+
 let state = loadState();
 let currentUser = normalizeUserAccount(loadAccount());
 let appearance = loadAppearance();
@@ -32,6 +43,10 @@ let openCatalogCategories = {
   Makanan: false,
   Jajan: false,
   Minuman: false,
+  Barang: false,
+  Sembako: false,
+  ATK: false,
+  Kesehatan: false,
   Lainnya: false
 };
 
@@ -47,6 +62,22 @@ let scannerActive = false;
 
 let pendingConfirmCallback = null;
 let googleSignInInitialized = false;
+
+// ==================== PARSER STOK OPSIONAL ====================
+function parseOptionalStock(rawVal) {
+  if (rawVal === null || rawVal === undefined) return null;
+  const str = String(rawVal).trim();
+  if (str === '' || str.toLowerCase() === 'null' || str.toLowerCase() === 'undefined' || str === '-') {
+    return null;
+  }
+  const num = Number(str);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return Math.floor(num);
+}
+
+function hasTrackedStock(item) {
+  return item && item.stock !== null && item.stock !== undefined && Number.isFinite(Number(item.stock));
+}
 
 // ==================== FILTER DATA STRICT PER AKUN ====================
 function getActiveUsername() {
@@ -266,7 +297,7 @@ function closeConfirmDialog() {
   closeModal('confirmDialogModal');
 }
 
-// ==================== NORMALISASI NOMOR WA (TANPA PAKSA NOMOR DEFAULT) ====================
+// ==================== NORMALISASI NOMOR WA ====================
 function normalizeWaLeadingZero(rawPhone) {
   let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
   if (!digits) return '';
@@ -352,7 +383,9 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    const items = Array.isArray(parsed.items) ? parsed.items : [];
+    const items = Array.isArray(parsed.items)
+      ? parsed.items.map(it => ({ ...it, stock: parseOptionalStock(it.stock) }))
+      : [];
     const mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
     const backupTrx = loadBackupTransactions();
     const trx = mainTrx.length > 0 ? mainTrx : backupTrx;
@@ -718,7 +751,6 @@ function handleDetectedBarcode(code) {
     );
     if (matched) {
       addToCart(matched.id);
-      showToast(`Ditemukan: ${matched.name}`);
     } else {
       showToast(`Barcode ${code} tidak ditemukan di akun ini`);
     }
@@ -1040,17 +1072,26 @@ async function syncAllDataFromSheet(showFeedback = false) {
     }
 
     if (Array.isArray(foundSheetProducts)) {
+      const existingMap = new Map(
+        (Array.isArray(state.items) ? state.items : []).map(item => [String(item.id), item])
+      );
+
       const otherAccountProducts = (Array.isArray(state.items) ? state.items : [])
         .filter(p => !belongsToCurrentAccount(p.username));
 
       const currentAccountProducts = foundSheetProducts
         .filter(p => belongsToCurrentAccount(p.username))
-        .map(p => ({
-          ...p,
-          username: String(p.username || '').trim().toLowerCase(),
-          costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
-          price: parseNumberFlexible(p.price ?? p.hargaJual)
-        }));
+        .map(p => {
+          const prevLocal = existingMap.get(String(p.id));
+          const sheetStock = parseOptionalStock(p.stock ?? p.stok);
+          return {
+            ...p,
+            username: String(p.username || '').trim().toLowerCase(),
+            costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
+            price: parseNumberFlexible(p.price ?? p.hargaJual),
+            stock: sheetStock !== null ? sheetStock : (prevLocal ? parseOptionalStock(prevLocal.stock) : null)
+          };
+        });
 
       state.items = [...currentAccountProducts, ...otherAccountProducts];
     }
@@ -1123,7 +1164,7 @@ async function refreshCurrentSession() {
   } catch (e) {}
 }
 
-// ==================== KASIR ====================
+// ==================== KASIR & MANAJEMEN STOK ====================
 function setKasirFilter(cat) {
   activeKasirFilter = cat;
   syncFilterButtons();
@@ -1131,10 +1172,10 @@ function setKasirFilter(cat) {
 }
 
 function syncFilterButtons() {
-  document.getElementById('filterBtnSemua')?.classList.toggle('active', activeKasirFilter === 'Semua');
-  document.getElementById('filterBtnMakanan')?.classList.toggle('active', activeKasirFilter === 'Makanan');
-  document.getElementById('filterBtnJajan')?.classList.toggle('active', activeKasirFilter === 'Jajan');
-  document.getElementById('filterBtnMinuman')?.classList.toggle('active', activeKasirFilter === 'Minuman');
+  document.querySelectorAll('#categoryFilterScroll .filter-chip').forEach(btn => {
+    const cat = btn.dataset.cat || btn.textContent.trim();
+    btn.classList.toggle('active', cat === activeKasirFilter);
+  });
 }
 
 function renderKasirProducts() {
@@ -1162,11 +1203,23 @@ function renderKasirProducts() {
       ? `https://lh3.googleusercontent.com/d/${item.driveId}`
       : (item.imageUrl || '');
 
+    const tracked = hasTrackedStock(item);
+    const stockVal = tracked ? Number(item.stock) : null;
+    const isOutOfStock = tracked && stockVal <= 0;
+    const isLowStock = tracked && stockVal > 0 && stockVal <= 3;
+
+    const stockBadgeHtml = tracked
+      ? `<span class="prod-stock-pill ${isOutOfStock ? 'is-empty' : (isLowStock ? 'is-low' : '')}">
+           ${isOutOfStock ? 'Habis' : `Stok: ${stockVal}`}
+         </span>`
+      : '';
+
     return `
-      <div class="product-card">
+      <div class="product-card ${isOutOfStock ? 'is-out-of-stock' : ''}">
         <div>
           <div class="prod-thumb">
             <span class="prod-cat-floating">${item.category}</span>
+            ${stockBadgeHtml}
             ${imgUrl
               ? `<img src="${imgUrl}" alt="${item.name}" loading="lazy" />`
               : `<i class="fa-solid fa-image"></i>`}
@@ -1180,7 +1233,12 @@ function renderKasirProducts() {
         </div>
         <div class="prod-bottom">
           <span class="prod-price">${formatRp(item.price)}</span>
-          <button type="button" class="btn-add-circle" onclick="addToCart('${item.id}')" title="Tambah ke Keranjang">
+          <button
+            type="button"
+            class="btn-add-circle"
+            onclick="addToCart('${item.id}')"
+            ${isOutOfStock ? 'disabled title="Stok habis"' : 'title="Tambah ke Keranjang"'}
+          >
             <i class="fa-solid fa-plus"></i>
           </button>
         </div>
@@ -1193,13 +1251,29 @@ function addToCart(id) {
   const accountItems = getAccountProducts();
   const prod = accountItems.find(i => String(i.id) === String(id));
   if (!prod) return;
+
+  const tracked = hasTrackedStock(prod);
+  const availableStock = tracked ? Math.max(0, Number(prod.stock)) : Infinity;
+
+  if (tracked && availableStock <= 0) {
+    showToast(`Stok ${prod.name} sudah habis!`);
+    return;
+  }
+
   const found = cart.find(c => String(c.id) === String(id));
-  if (found) found.qty += 1;
-  else {
+  if (found) {
+    if (tracked && found.qty + 1 > availableStock) {
+      showToast(`Stok ${prod.name} tersisa ${availableStock}`);
+      return;
+    }
+    found.qty += 1;
+    found.stock = tracked ? availableStock : null;
+  } else {
     cart.push({
       ...prod,
       costPrice: Number(prod.costPrice) || 0,
       price: Number(prod.price) || 0,
+      stock: tracked ? availableStock : null,
       qty: 1
     });
   }
@@ -1210,6 +1284,19 @@ function addToCart(id) {
 function changeQty(id, delta) {
   const idx = cart.findIndex(c => String(c.id) === String(id));
   if (idx === -1) return;
+
+  if (delta > 0) {
+    const latestProd = getAccountProducts().find(i => String(i.id) === String(id));
+    const stockLimit = latestProd && hasTrackedStock(latestProd)
+      ? Math.max(0, Number(latestProd.stock))
+      : (hasTrackedStock(cart[idx]) ? Number(cart[idx].stock) : Infinity);
+
+    if (cart[idx].qty + delta > stockLimit) {
+      showToast(`Stok ${cart[idx].name} tersisa ${stockLimit}`);
+      return;
+    }
+  }
+
   cart[idx].qty += delta;
   if (cart[idx].qty <= 0) cart.splice(idx, 1);
   renderCart();
@@ -1299,7 +1386,7 @@ function renderCart() {
   updateCartSummary();
 }
 
-// ==================== CHECKOUT, NOMINAL TUNAI CEPAT & STRUK TERMAL 58MM ====================
+// ==================== CHECKOUT, POTONG STOK OTOMATIS & STRUK TERMAL 58MM ====================
 function openCheckoutModal() {
   if (!cart.length) {
     showToast('Keranjang masih kosong');
@@ -1371,6 +1458,19 @@ async function selesaikanTransaksi() {
     return;
   }
 
+  for (const cartItem of cart) {
+    const prod = state.items.find(
+      p => String(p.id) === String(cartItem.id) && belongsToCurrentAccount(p.username)
+    );
+    if (prod && hasTrackedStock(prod)) {
+      const currentStock = Math.max(0, Number(prod.stock));
+      if (cartItem.qty > currentStock) {
+        showToast(`Stok ${prod.name} tidak cukup (tersisa ${currentStock})`);
+        return;
+      }
+    }
+  }
+
   const { subtotal, diskonRp, pajakRp, total } = hitungRincian();
   const rawCashVal = document.getElementById('uangDiterimaInput')?.value;
   const diterima = selectedPayMethod === 'Tunai'
@@ -1385,6 +1485,27 @@ async function selesaikanTransaksi() {
   }
 
   const kembalian = selectedPayMethod === 'Tunai' ? Math.max(0, diterima - total) : 0;
+
+  const stockUpdates = [];
+  cart.forEach(cartItem => {
+    const prodIdx = state.items.findIndex(
+      p => String(p.id) === String(cartItem.id) && belongsToCurrentAccount(p.username)
+    );
+    if (prodIdx !== -1 && hasTrackedStock(state.items[prodIdx])) {
+      const prevStock = Math.max(0, Number(state.items[prodIdx].stock));
+      const newStock = Math.max(0, prevStock - (Number(cartItem.qty) || 1));
+      state.items[prodIdx].stock = newStock;
+      stockUpdates.push({
+        id: state.items[prodIdx].id,
+        name: state.items[prodIdx].name,
+        costPrice: Number(state.items[prodIdx].costPrice) || 0,
+        price: Number(state.items[prodIdx].price) || 0,
+        category: state.items[prodIdx].category || 'Barang',
+        barcode: state.items[prodIdx].barcode || '',
+        stock: newStock
+      });
+    }
+  });
 
   const trx = {
     id: 'TRX-' + Date.now().toString().slice(-5),
@@ -1414,6 +1535,7 @@ async function selesaikanTransaksi() {
   closeModal('checkoutModal');
   closeCartDrawer();
   clearCart();
+  renderKasirProducts();
   renderTransaksiCards();
   renderRekap();
   renderAccountUI();
@@ -1426,9 +1548,28 @@ async function selesaikanTransaksi() {
         action: 'saveTransaction',
         ...trx,
         itemsText: trx.items.map(i => `${i.name} (${i.qty})`).join(', '),
+        stockUpdates,
         transaction: trx
       })
     });
+
+    for (const upd of stockUpdates) {
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'updateProduct',
+          id: upd.id,
+          name: upd.name,
+          costPrice: upd.costPrice,
+          price: upd.price,
+          category: upd.category,
+          barcode: upd.barcode,
+          stock: upd.stock,
+          imageBase64: ''
+        })
+      });
+    }
+
     await syncAllDataFromSheet(false);
   } catch (e) {}
 }
@@ -2084,6 +2225,13 @@ function renderCatalogItemRow(item) {
   const imgUrl = item.driveId ? `https://lh3.googleusercontent.com/d/${item.driveId}` : item.imageUrl;
   const hargaAwal = Number(item.costPrice) || 0;
   const hargaJual = Number(item.price) || 0;
+  const tracked = hasTrackedStock(item);
+  const stockVal = tracked ? Number(item.stock) : null;
+  const stockBadge = tracked
+    ? `<span class="stock-badge-mini ${stockVal <= 0 ? 'is-empty' : (stockVal <= 3 ? 'is-low' : '')}">
+         <i class="fa-solid fa-cubes"></i> ${stockVal <= 0 ? 'Habis' : `Stok: ${stockVal}`}
+       </span>`
+    : '';
 
   return `
     <div class="stack-row">
@@ -2094,6 +2242,7 @@ function renderCatalogItemRow(item) {
           <div class="my-prod-prices">
             <span class="price-badge-awal">Awal: ${formatRp(hargaAwal)}</span>
             <span class="price-badge-jual">Jual: ${formatRp(hargaJual)}</span>
+            ${stockBadge}
             ${item.barcode ? `<span class="barcode-badge-mini"><i class="fa-solid fa-barcode"></i> ${item.barcode}</span>` : ''}
           </div>
         </div>
@@ -2155,22 +2304,18 @@ function renderAccountUI() {
     return;
   }
 
-  const groups = [
-    { key: 'Makanan', label: 'Makanan', icon: 'fa-utensils', items: [] },
-    { key: 'Jajan', label: 'Jajan', icon: 'fa-cookie-bite', items: [] },
-    { key: 'Minuman', label: 'Minuman', icon: 'fa-mug-hot', items: [] },
-    { key: 'Lainnya', label: 'Lainnya', icon: 'fa-layer-group', items: [] }
-  ];
+  const groups = PRODUCT_CATEGORIES.map(c => ({ ...c, items: [] }));
+  const groupByKey = new Map(groups.map(g => [g.key, g]));
+  const fallbackGroup = groupByKey.get('Lainnya');
 
   filteredItems.forEach(item => {
     const cat = String(item.category || '').trim();
-    if (cat === 'Makanan') groups[0].items.push(item);
-    else if (cat === 'Jajan') groups[1].items.push(item);
-    else if (cat === 'Minuman') groups[2].items.push(item);
-    else groups[3].items.push(item);
+    const targetGroup = groupByKey.get(cat) || fallbackGroup;
+    targetGroup.items.push(item);
   });
 
-  const visibleGroups = groups.filter(g => g.key !== 'Lainnya' || g.items.length > 0);
+  const alwaysVisibleKeys = new Set(['Makanan', 'Jajan', 'Minuman', 'Barang']);
+  const visibleGroups = groups.filter(g => alwaysVisibleKeys.has(g.key) || g.items.length > 0);
 
   myListBox.innerHTML = visibleGroups.map(grp => {
     const isOpen = query ? grp.items.length > 0 : Boolean(openCatalogCategories[grp.key]);
@@ -2381,6 +2526,7 @@ async function handleUploadProduct(e) {
   const costPrice = Number(document.getElementById('upProdCostPrice').value) || 0;
   const price = Number(document.getElementById('upProdPrice').value);
   const category = document.getElementById('upProdCategory').value;
+  const stock = parseOptionalStock(document.getElementById('upProdStock')?.value);
   const barcode = document.getElementById('upProdBarcode').value.trim();
 
   const btn = document.getElementById('btnUploadSubmit');
@@ -2398,6 +2544,7 @@ async function handleUploadProduct(e) {
         costPrice,
         price,
         category,
+        stock: stock === null ? '' : stock,
         barcode,
         imageBase64: uploadSquareBase64
       })
@@ -2407,11 +2554,13 @@ async function handleUploadProduct(e) {
     btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang';
 
     if (data.status === 'success' && data.product) {
+      const serverStock = parseOptionalStock(data.product.stock);
       state.items.unshift({
         ...data.product,
         username: currentUser.username,
         costPrice: Number(data.product.costPrice ?? costPrice) || 0,
         price: Number(data.product.price ?? price) || 0,
+        stock: serverStock !== null ? serverStock : stock,
         barcode: data.product.barcode ?? barcode
       });
       saveState();
@@ -2454,6 +2603,10 @@ function openEditProductModal(productId) {
   document.getElementById('editProdCostPrice').value = Number(item.costPrice) || 0;
   document.getElementById('editProdPrice').value = Number(item.price) || 0;
   document.getElementById('editProdCategory').value = item.category;
+  const editStockInput = document.getElementById('editProdStock');
+  if (editStockInput) {
+    editStockInput.value = hasTrackedStock(item) ? Number(item.stock) : '';
+  }
   document.getElementById('editProdBarcode').value = item.barcode || '';
 
   const wrap = document.getElementById('editProdPreviewWrap');
@@ -2476,6 +2629,7 @@ async function handleSaveEditedProduct(e) {
   const costPrice = Number(document.getElementById('editProdCostPrice').value) || 0;
   const price = Number(document.getElementById('editProdPrice').value);
   const category = document.getElementById('editProdCategory').value;
+  const stock = parseOptionalStock(document.getElementById('editProdStock')?.value);
   const barcode = document.getElementById('editProdBarcode').value.trim();
 
   const btn = document.getElementById('btnSaveEditedProd');
@@ -2492,6 +2646,7 @@ async function handleSaveEditedProduct(e) {
         costPrice,
         price,
         category,
+        stock: stock === null ? '' : stock,
         barcode,
         imageBase64: editProductSquareBase64
       })
@@ -2510,6 +2665,7 @@ async function handleSaveEditedProduct(e) {
           ...data.product,
           costPrice: Number(data.product.costPrice ?? costPrice) || 0,
           price: Number(data.product.price ?? price) || 0,
+          stock,
           barcode: data.product.barcode ?? barcode
         };
       }
