@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 const GOOGLE_CLIENT_ID = '1003199511576-312hbpbq8qa16252cvdult9qfdncn11k.apps.googleusercontent.com';
 
-const STORAGE_KEY = 'kasir_publik_state_v24';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v24';
+const STORAGE_KEY = 'kasir_publik_state_v25';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v25';
 const ACCOUNT_KEY = 'kasir_publik_account_v19';
 const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
@@ -563,7 +563,11 @@ function switchTab(tabName) {
 function toggleCartDrawer() {
   const panel = document.getElementById('cartPanel');
   if (!panel) return;
-  panel.classList.toggle('open');
+  const willOpen = !panel.classList.contains('open');
+  panel.classList.toggle('open', willOpen);
+  if (willOpen) {
+    panel.scrollTo({ top: 0, behavior: 'auto' });
+  }
 }
 
 function goToKasirCategory(cat) {
@@ -1282,7 +1286,7 @@ function renderCart() {
   updateCartSummary();
 }
 
-// ==================== CHECKOUT, NOMINAL TUNAI CEPAT & STRUK TERMAL 58MM ====================
+// ==================== CHECKOUT, NOMINAL TUNAI CEPAT & STRUK ANGGUN ====================
 function openCheckoutModal() {
   if (!cart.length) {
     showToast('Keranjang masih kosong');
@@ -1426,8 +1430,8 @@ function bukaStruk(trxId) {
   const rows = (Array.isArray(trx.items) && trx.items.length > 0)
     ? trx.items.map(i => `
         <div class="mp-item-title">${i.name}</div>
-        <div class="mp-row">
-          <span>(${i.qty}) &times; ${formatRp(i.price)}</span>
+        <div class="mp-row mp-item-sub">
+          <span>${i.qty} &times; ${formatRp(i.price)}</span>
           <strong>${formatRp(i.price * i.qty)}</strong>
         </div>
       `).join('')
@@ -1436,25 +1440,34 @@ function bukaStruk(trxId) {
   const cashLines = trx.method === 'Tunai' ? `
     <div class="mp-row">
       <span>Bayar</span>
-      <span>${formatRp(trx.paidAmount ?? trx.total)}</span>
+      <span class="mp-mono-val">${formatRp(trx.paidAmount ?? trx.total)}</span>
     </div>
     <div class="mp-row">
       <span>Kembali</span>
-      <span>${formatRp(trx.changeAmount ?? 0)}</span>
+      <span class="mp-mono-val">${formatRp(trx.changeAmount ?? 0)}</span>
     </div>
   ` : '';
+
+  const formattedDate = parseDateFlexible(trx.date).toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 
   document.getElementById('receiptContent').innerHTML = `
     <div class="mp-center">
       <div class="mp-title">${storeName}</div>
+      <div class="mp-sub-tagline">Bukti Transaksi Resmi</div>
     </div>
     <div class="mp-line"></div>
     <div class="mp-row">
-      <span>${trx.id}</span>
-      <span>${trx.status}</span>
+      <span class="mp-mono-val">${trx.id}</span>
+      <span class="mp-status-tag">${trx.status}</span>
     </div>
     <div class="mp-row">
-      <span>${parseDateFlexible(trx.date).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</span>
+      <span>${formattedDate}</span>
       <span>${trx.method}</span>
     </div>
     <div class="mp-line"></div>
@@ -1462,23 +1475,23 @@ function bukaStruk(trxId) {
     <div class="mp-line"></div>
     <div class="mp-row">
       <span>Subtotal</span>
-      <span>${formatRp(trx.subtotal)}</span>
+      <span class="mp-mono-val">${formatRp(trx.subtotal)}</span>
     </div>
     ${trx.diskonRp > 0 ? `
       <div class="mp-row">
         <span>Diskon</span>
-        <span>-${formatRp(trx.diskonRp)}</span>
+        <span class="mp-mono-val">-${formatRp(trx.diskonRp)}</span>
       </div>
     ` : ''}
     ${trx.pajakRp > 0 ? `
       <div class="mp-row">
         <span>Pajak</span>
-        <span>${formatRp(trx.pajakRp)}</span>
+        <span class="mp-mono-val">${formatRp(trx.pajakRp)}</span>
       </div>
     ` : ''}
     <div class="mp-total-row">
       <span>TOTAL</span>
-      <span>${formatRp(trx.total)}</span>
+      <strong>${formatRp(trx.total)}</strong>
     </div>
     ${cashLines}
     <div class="mp-line"></div>
@@ -1511,20 +1524,23 @@ function printMiniReceipt() {
         body {
           width: 58mm;
           background: #ffffff;
-          color: #111827;
-          font-family: 'Courier New', Courier, monospace;
-          font-size: 9.5px;
-          line-height: 1.35;
+          color: #18202c;
+          font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+          font-size: 9px;
+          line-height: 1.42;
           padding: 3mm 4mm;
         }
         .mp-center { text-align: center; }
-        .mp-title { font-size: 11px; font-weight: 800; text-transform: uppercase; }
-        .mp-line { border-top: 1px dashed #6b7280; margin: 5px 0; }
-        .mp-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; font-size: 9px; }
-        .mp-item-title { font-weight: 700; font-size: 9.5px; margin-top: 3px; word-break: break-word; }
-        .mp-total-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin: 3px 0; }
-        .mp-foot { text-align: center; font-size: 8.5px; color: #262e3a; margin-top: 4px; line-height: 1.38; }
-        .mp-phone { text-align: center; font-size: 9.5px; font-weight: 800; color: #111827; margin-top: 3px; letter-spacing: 0.2px; }
+        .mp-title { font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #111827; }
+        .mp-sub-tagline { font-size: 7.5px; color: #6b7280; margin-top: 1px; }
+        .mp-line { border-top: 1px dashed #9ca3af; margin: 5px 0; }
+        .mp-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; font-size: 8.5px; color: #374151; }
+        .mp-mono-val, .mp-item-sub strong, .mp-total-row strong { font-family: 'JetBrains Mono', 'Courier New', monospace; font-weight: 700; }
+        .mp-status-tag { font-weight: 700; color: #15803d; }
+        .mp-item-title { font-weight: 700; font-size: 9px; color: #111827; margin-top: 3px; word-break: break-word; }
+        .mp-total-row { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 800; margin: 3px 0; color: #111827; }
+        .mp-foot { text-align: center; font-size: 8px; font-style: italic; color: #4b5563; margin-top: 4px; line-height: 1.4; }
+        .mp-phone { text-align: center; font-size: 8.8px; font-weight: 700; color: #111827; margin-top: 4px; }
       </style>
     </head>
     <body>
