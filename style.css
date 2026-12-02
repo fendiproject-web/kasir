@@ -705,7 +705,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 
 .user-info p {
   font-size: 12px;
-  opacity: 0.88;
+  opacity: 0.9;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1280,6 +1280,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   border: none;
   background: rgba(255, 255, 255, 0.25);
   color: var(--brand-on-dark);
+  font-size: 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1299,6 +1300,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   background: var(--surface);
   border-radius: var(--radius-md);
   padding: 12px;
+  border: 1px solid var(--border-color);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1319,9 +1321,18 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .cart-item-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 700;
   color: var(--brand-on-soft);
+  margin-top: 2px;
+}
+
+.qty-inline-icon {
+  font-size: 10px;
+  opacity: 0.78;
 }
 
 .qty-controls {
@@ -1332,18 +1343,36 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .qty-btn {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid var(--brand-border);
   background: var(--brand-soft);
   color: var(--brand-on-soft);
-  font-weight: 700;
+  font-size: 12px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.qty-btn:active {
+  transform: scale(0.92);
 }
 
 .qty-btn.plus {
+  background: var(--brand-main);
+  color: var(--brand-on-dark);
+  border-color: transparent;
+}
+
+.qty-count-num {
+  min-width: 18px;
+  text-align: center;
+  font-size: 13px;
   font-weight: 800;
+  color: var(--text-main);
 }
 
 .cart-summary {
@@ -1426,7 +1455,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   cursor: pointer;
 }
 
-/* ==================== TRANSAKSI MODERN & ANGGUN ==================== */
+/* ==================== TRANSAKSI MODERN & RAPI ==================== */
 .rekap-title-row {
   display: flex;
   justify-content: space-between;
@@ -1495,7 +1524,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 .trx-cards-stack {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
 }
 
 .trx-item-card {
@@ -1503,11 +1532,11 @@ body:not(.is-auth-locked) .auth-gate-screen {
   background: var(--surface);
   border: 1px solid var(--border-color);
   border-radius: 18px;
-  padding: 14px 15px;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+  padding: 13px 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   overflow: hidden;
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -1520,57 +1549,59 @@ body:not(.is-auth-locked) .auth-gate-screen {
   right: 0;
   height: 3px;
   background: linear-gradient(90deg, var(--brand-main), var(--brand-accent));
-  opacity: 0.72;
+  opacity: 0.75;
 }
 
 .trx-item-card.is-debt-card::before {
   background: linear-gradient(90deg, #e11d48, #fb7185);
-  opacity: 0.9;
-}
-
-.trx-item-card:hover {
-  border-color: var(--brand-border);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  opacity: 0.92;
 }
 
 .trx-item-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .trx-id-group {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .trx-icon-box {
-  width: 38px;
-  height: 38px;
-  border-radius: 13px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   background: var(--brand-soft);
   border: 1px solid var(--brand-border);
   color: var(--brand-on-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 13.5px;
   flex-shrink: 0;
+}
+
+.trx-id-meta {
+  min-width: 0;
 }
 
 .trx-id-code {
   display: block;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: 0.1px;
 }
 
 .trx-meta-sub {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 1px;
@@ -1579,7 +1610,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 .trx-badges-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -1591,16 +1622,18 @@ body:not(.is-auth-locked) .auth-gate-screen {
   background: var(--bg-app);
   color: var(--text-muted);
   border: 1px solid var(--border-color);
+  white-space: nowrap;
 }
 
 .trx-status-pill {
   font-size: 10px;
   font-weight: 800;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-on-soft);
   border: 1px solid var(--brand-border);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -1611,12 +1644,24 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .trx-items-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11.5px;
   color: var(--text-muted);
   background: var(--bg-app);
   border: 1px solid var(--border-color);
   border-radius: 11px;
   padding: 7px 10px;
+}
+
+.trx-items-preview i {
+  color: var(--brand-on-soft);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.trx-items-preview span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1627,7 +1672,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding-top: 9px;
+  padding-top: 8px;
   border-top: 1px dashed var(--border-color);
 }
 
@@ -1644,7 +1689,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .trx-total-amount {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.2px;
@@ -1661,7 +1706,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   background: var(--brand-soft);
   color: var(--brand-on-soft);
   border: 1px solid var(--brand-border);
-  padding: 7px 13px;
+  padding: 7px 12px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
@@ -1683,7 +1728,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   border: 1px solid #fecdd3;
   background: #fff1f2;
   color: #be123c;
-  font-size: 11px;
+  font-size: 11.5px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -3052,8 +3097,11 @@ body:not(.is-auth-locked) .auth-gate-screen {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  font-size: 20px;
+  font-size: 14px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .modal-body {
@@ -3109,6 +3157,45 @@ body:not(.is-auth-locked) .auth-gate-screen {
   background: var(--brand-soft);
   color: var(--brand-on-soft);
   border-color: var(--brand-on-soft);
+}
+
+/* ==================== NOMINAL CEPAT TUNAI & LAINNYA ==================== */
+.cash-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.cash-preset-btn {
+  background: var(--bg-app);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 9px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cash-preset-btn:active {
+  transform: scale(0.96);
+}
+
+.cash-preset-btn.active {
+  background: var(--brand-soft);
+  color: var(--brand-on-soft);
+  border-color: var(--brand-on-soft);
+}
+
+.custom-cash-wrap {
+  animation: tabFadeLift 0.18s ease;
 }
 
 .kembalian-row {
