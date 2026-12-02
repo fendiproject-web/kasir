@@ -178,7 +178,7 @@
           <div class="avatar" id="headerAvatar"><i class="fa-regular fa-user"></i></div>
           <div class="user-info">
             <h1 id="headerTitle">KASIRMU</h1>
-            <p id="headerSubtitle">Kelola toko &amp; transaksi</p>
+            <p id="headerSubtitle">Nama Penjual</p>
           </div>
         </div>
         <div class="header-actions">
@@ -299,7 +299,7 @@
           <aside class="cart-panel" id="cartPanel">
             <div class="cart-header">
               <button type="button" class="back-circle-btn" onclick="toggleCartDrawer()" title="Tutup Keranjang">
-                <i class="fa-solid fa-chevron-left"></i>
+                <i class="fa-solid fa-xmark"></i>
               </button>
               <h2>Keranjang Kasir</h2>
               <button type="button" class="clear-cart-btn" onclick="confirmClearCart()" title="Kosongkan">
@@ -400,11 +400,11 @@
 
         <div class="trx-summary-strip mt-12">
           <div class="trx-mini-card">
-            <span>Total Masuk (<span id="trxPeriodeLabel">Harian</span>)</span>
+            <span><i class="fa-solid fa-circle-check"></i> Total Masuk (<span id="trxPeriodeLabel">Harian</span>)</span>
             <strong id="trxTotalMasuk">Rp 0</strong>
           </div>
           <div class="trx-mini-card">
-            <span>Piutang (<span id="trxCountBadge">0 Trx</span>)</span>
+            <span><i class="fa-solid fa-clock-rotate-left"></i> Piutang (<span id="trxCountBadge">0 Trx</span>)</span>
             <strong id="trxTotalPiutang">Rp 0</strong>
           </div>
         </div>
@@ -807,7 +807,9 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3 id="scannerModalTitle">Scan Barcode</h3>
-        <button type="button" class="close-modal" onclick="closeBarcodeScannerModal()">&times;</button>
+        <button type="button" class="close-modal" onclick="closeBarcodeScannerModal()" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <div class="modal-body">
         <div class="scanner-viewport">
@@ -834,7 +836,9 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3>Edit Profil</h3>
-        <button type="button" class="close-modal" onclick="closeModal('editProfileModal')">&times;</button>
+        <button type="button" class="close-modal" onclick="closeModal('editProfileModal')" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <form onsubmit="handleSaveProfile(event)">
         <div class="modal-body">
@@ -852,7 +856,7 @@
               <img id="editProfPreviewImg" alt="Preview Foto Profil" />
             </div>
             <button type="button" class="btn-danger-soft mt-10 hidden" id="btnRemoveAvatar" onclick="markRemoveAvatar()">
-              <i class="fa-solid fa-trash"></i> Hapus Foto Profil
+              <i class="fa-solid fa-trash-can"></i> Hapus Foto Profil
             </button>
           </div>
           <div class="form-group">
@@ -887,7 +891,9 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3>Edit Barang</h3>
-        <button type="button" class="close-modal" onclick="closeModal('editProductModal')">&times;</button>
+        <button type="button" class="close-modal" onclick="closeModal('editProductModal')" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <form onsubmit="handleSaveEditedProduct(event)">
         <div class="modal-body">
@@ -952,7 +958,9 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3>Pembayaran</h3>
-        <button type="button" class="close-modal" onclick="closeModal('checkoutModal')">&times;</button>
+        <button type="button" class="close-modal" onclick="closeModal('checkoutModal')" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <div class="modal-body">
         <div class="pay-highlight">
@@ -970,8 +978,30 @@
         </div>
 
         <div id="tunaiBox" class="mt-12">
-          <label class="field-lbl">Uang Diterima</label>
-          <input type="number" id="uangDiterimaInput" oninput="hitungKembalian()" />
+          <label class="field-lbl">Nominal Uang Tunai</label>
+          <div class="cash-quick-grid">
+            <button type="button" class="cash-preset-btn active" data-preset="pas" onclick="applyCashPreset('pas', this)">
+              <i class="fa-solid fa-check-double"></i> Uang Pas
+            </button>
+            <button type="button" class="cash-preset-btn" data-preset="20000" onclick="applyCashPreset(20000, this)">
+              20.000
+            </button>
+            <button type="button" class="cash-preset-btn" data-preset="50000" onclick="applyCashPreset(50000, this)">
+              50.000
+            </button>
+            <button type="button" class="cash-preset-btn" data-preset="100000" onclick="applyCashPreset(100000, this)">
+              100.000
+            </button>
+            <button type="button" class="cash-preset-btn is-other" data-preset="lainnya" onclick="applyCashPreset('lainnya', this)">
+              <i class="fa-solid fa-pen-to-square"></i> Lainnya
+            </button>
+          </div>
+
+          <div id="customCashInputWrap" class="custom-cash-wrap hidden mt-10">
+            <label class="field-lbl" for="uangDiterimaInput">Masukkan Nominal Lainnya (Rp)</label>
+            <input type="number" id="uangDiterimaInput" placeholder="Contoh: 75000" min="0" oninput="hitungKembalian()" />
+          </div>
+
           <div class="kembalian-row">
             <span>Kembalian:</span>
             <strong id="kembalianText">Rp 0</strong>
@@ -990,7 +1020,9 @@
     <div class="modal-box modal-sm receipt-modal-box">
       <div class="modal-header no-print">
         <h3>Struk Termal 58mm</h3>
-        <button type="button" class="close-modal" onclick="closeModal('receiptModal')">&times;</button>
+        <button type="button" class="close-modal" onclick="closeModal('receiptModal')" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <div class="modal-body receipt-modal-body">
         <div class="mini-printer-slip" id="receiptContent"></div>
