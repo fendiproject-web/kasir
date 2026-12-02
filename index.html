@@ -263,7 +263,7 @@
         </div>
       </section>
 
-      <!-- ==================== 2. KASIR ==================== -->
+      <!-- ==================== 2. KASIR & KERANJANG MODERN ==================== -->
       <section id="tab-kasir" class="tab-view">
         <div class="kasir-layout">
           <div class="kasir-catalog">
@@ -301,7 +301,10 @@
               <button type="button" class="back-circle-btn" onclick="toggleCartDrawer()" title="Tutup Keranjang">
                 <i class="fa-solid fa-xmark"></i>
               </button>
-              <h2>Keranjang Kasir</h2>
+              <div class="cart-header-title">
+                <h2>Keranjang Kasir</h2>
+                <span class="cart-item-pill" id="cartDrawerItemCount">0 Item</span>
+              </div>
               <button type="button" class="clear-cart-btn" onclick="confirmClearCart()" title="Kosongkan">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
@@ -345,8 +348,10 @@
                 </div>
               </div>
 
-              <button type="button" class="btn-primary w-100" onclick="openCheckoutModal()">
-                Bayar <span id="sumBtnTotal">Rp 0</span>
+              <button type="button" class="btn-primary w-100 cart-pay-cta" onclick="openCheckoutModal()">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Bayar</span>
+                <strong id="sumBtnTotal">Rp 0</strong>
               </button>
             </div>
           </aside>
@@ -779,6 +784,56 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- MODAL EDIT TRANSAKSI (SINKRON DATABASE) -->
+  <div class="modal-backdrop" id="editTrxModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Edit Transaksi</h3>
+        <button type="button" class="close-modal" onclick="closeModal('editTrxModal')" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveEditedTransaction(event)">
+        <div class="modal-body">
+          <input type="hidden" id="editTrxId" />
+          <div class="form-group">
+            <label>Kode Transaksi</label>
+            <input type="text" id="editTrxCodeDisplay" readonly />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="editTrxMethod">Metode Pembayaran</label>
+              <select id="editTrxMethod" onchange="syncEditTrxStatusByMethod()">
+                <option value="Tunai">Tunai</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Transfer">Transfer</option>
+                <option value="E-Wallet">E-Wallet</option>
+                <option value="Piutang">Piutang</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editTrxStatus">Status</label>
+              <select id="editTrxStatus">
+                <option value="Lunas">Lunas</option>
+                <option value="Piutang">Piutang</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="editTrxTotal">Total Nominal (Rp)</label>
+            <input type="number" id="editTrxTotal" min="0" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModal('editTrxModal')">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSaveEditedTrx">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL KONFIRMASI MODERN & ANGGUN -->
