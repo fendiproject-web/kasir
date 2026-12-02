@@ -1,8 +1,8 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYcgeFTJgKjij0uLGUG2H6wZeR6fFD9NZE1kzgUmoaU_2ghShGP6rzragsTvb01MI/exec';
 const GOOGLE_CLIENT_ID = '1003199511576-312hbpbq8qa16252cvdult9qfdncn11k.apps.googleusercontent.com';
 
-const STORAGE_KEY = 'kasir_publik_state_v23';
-const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v23';
+const STORAGE_KEY = 'kasir_publik_state_v24';
+const TRX_BACKUP_KEY = 'kasir_publik_trx_backup_v24';
 const ACCOUNT_KEY = 'kasir_publik_account_v19';
 const APPEARANCE_KEY = 'kasir_publik_appearance_v19';
 
@@ -47,6 +47,28 @@ let scannerActive = false;
 
 let pendingConfirmCallback = null;
 let googleSignInInitialized = false;
+
+// ==================== FILTER DATA STRICT PER AKUN ====================
+function getActiveUsername() {
+  return String(currentUser?.username || '').trim().toLowerCase();
+}
+
+function belongsToCurrentAccount(recordUsername) {
+  const activeUser = getActiveUsername();
+  if (!activeUser) return false;
+  const targetUser = String(recordUsername || '').trim().toLowerCase();
+  return Boolean(targetUser) && targetUser === activeUser;
+}
+
+function getAccountProducts() {
+  return (Array.isArray(state.items) ? state.items : [])
+    .filter(item => belongsToCurrentAccount(item.username));
+}
+
+function getAccountTransactions() {
+  return (Array.isArray(state.transactions) ? state.transactions : [])
+    .filter(trx => belongsToCurrentAccount(trx.username));
+}
 
 // ==================== HIDE / UNHIDE PASSWORD & ANIMASI HALUS AUTH ====================
 function togglePasswordVisibility(inputId, btnEl) {
@@ -142,6 +164,8 @@ async function handleGoogleCredentialResponse(response) {
 
     const data = await res.json();
     if (data.status === 'success' && data.account) {
+      cart = [];
+      renderCart();
       saveAccount({
         ...data.account,
         avatarUrl: data.account.avatarUrl || picture,
@@ -301,38 +325,12 @@ function normalizeUserAccount(acc) {
   if (!acc || typeof acc !== 'object') return null;
   return {
     ...acc,
+    username: String(acc.username || '').trim().toLowerCase(),
     wa: normalizeWaLeadingZero(acc.wa)
   };
 }
 
-// ==================== PENYIMPANAN LOKAL & MIGRASI DATA LAMA ====================
-function recoverLegacyLocalData() {
-  let recoveredItems = [];
-  let recoveredTrx = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key) continue;
-      if (key.startsWith('kasir_publik_state_') || key.startsWith('kasir_publik_trx_backup_')) {
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          if (parsed.length > recoveredTrx.length) recoveredTrx = parsed;
-        } else if (parsed && typeof parsed === 'object') {
-          if (Array.isArray(parsed.items) && parsed.items.length > recoveredItems.length) {
-            recoveredItems = parsed.items;
-          }
-          if (Array.isArray(parsed.transactions) && parsed.transactions.length > recoveredTrx.length) {
-            recoveredTrx = parsed.transactions;
-          }
-        }
-      }
-    }
-  } catch (e) {}
-  return { items: recoveredItems, transactions: recoveredTrx };
-}
-
+// ==================== PENYIMPANAN LOKAL PER AKUN ====================
 function loadBackupTransactions() {
   try {
     const raw = localStorage.getItem(TRX_BACKUP_KEY);
@@ -354,16 +352,10 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    let items = Array.isArray(parsed.items) ? parsed.items : [];
-    let mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+    const items = Array.isArray(parsed.items) ? parsed.items : [];
+    const mainTrx = Array.isArray(parsed.transactions) ? parsed.transactions : [];
     const backupTrx = loadBackupTransactions();
-    let trx = mainTrx.length > 0 ? mainTrx : backupTrx;
-
-    if (items.length === 0 || trx.length === 0) {
-      const legacy = recoverLegacyLocalData();
-      if (items.length === 0 && legacy.items.length > 0) items = legacy.items;
-      if (trx.length === 0 && legacy.transactions.length > 0) trx = legacy.transactions;
-    }
+    const trx = mainTrx.length > 0 ? mainTrx : backupTrx;
 
     return {
       items,
@@ -705,14 +697,15 @@ function handleDetectedBarcode(code) {
   closeBarcodeScannerModal();
 
   if (scannerTargetMode === 'kasir') {
-    const matched = state.items.find(
+    const accountItems = getAccountProducts();
+    const matched = accountItems.find(
       item => String(item.barcode || '').trim().toLowerCase() === code.toLowerCase()
     );
     if (matched) {
       addToCart(matched.id);
       showToast(`Ditemukan: ${matched.name}`);
     } else {
-      showToast(`Barcode ${code} tidak ditemukan`);
+      showToast(`Barcode ${code} tidak ditemukan di akun ini`);
     }
   } else if (scannerTargetMode === 'upload') {
     const upInput = document.getElementById('upProdBarcode');
@@ -732,7 +725,7 @@ function handleDetectedBarcode(code) {
   }
 }
 
-// ==================== PARSER TANGGAL & SINKRONISASI GOOGLE SHEET ====================
+// ==================== PARSER TANGGAL & SINKRONISASI GOOGLE SHEET PER AKUN ====================
 function parseNumberFlexible(val) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
   const str = String(val || '0').trim();
@@ -911,8 +904,13 @@ function normalizeTransaction(raw, indexFallback = 0) {
     getFieldCaseInsensitive(raw, ['id', 'trxId', 'kode', 'noTransaksi', 'kodeTransaksi']) || `TRX-${indexFallback + 1}`
   ).trim();
 
+  const ownerUsername = String(
+    getFieldCaseInsensitive(raw, ['username', 'user', 'akun', 'owner']) || ''
+  ).trim().toLowerCase();
+
   return {
     id,
+    username: ownerUsername,
     date: dateObj.toISOString(),
     items: normalizedItems,
     subtotal: subtotal || total,
@@ -971,26 +969,33 @@ async function fetchJsonSafe(url, options = { mode: 'cors', cache: 'no-store' })
 }
 
 async function syncAllDataFromSheet(showFeedback = false) {
+  const activeUser = getActiveUsername();
+  if (!activeUser) {
+    renderKasirProducts();
+    renderTransaksiCards();
+    renderRekap();
+    return;
+  }
+
   try {
     const stamp = Date.now();
-    const userParam = currentUser?.username ? `&username=${encodeURIComponent(currentUser.username)}` : '';
+    const userParam = `&username=${encodeURIComponent(activeUser)}`;
 
     const requests = [
       () => fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getAll${userParam}&t=${stamp}`),
       () => fetchJsonSafe(`${APPS_SCRIPT_URL}?action=getTransactions${userParam}&t=${stamp}`),
-      () => fetchJsonSafe(`${APPS_SCRIPT_URL}?t=${stamp}`),
       () => fetchJsonSafe(APPS_SCRIPT_URL, {
         method: 'POST',
         body: JSON.stringify({
           action: 'getAll',
-          username: currentUser?.username || ''
+          username: activeUser
         })
       }),
       () => fetchJsonSafe(APPS_SCRIPT_URL, {
         method: 'POST',
         body: JSON.stringify({
           action: 'getTransactions',
-          username: currentUser?.username || ''
+          username: activeUser
         })
       })
     ];
@@ -1004,38 +1009,55 @@ async function syncAllDataFromSheet(showFeedback = false) {
 
       if (!foundSheetProducts) {
         const rawProds = payload.products || payload.data?.products;
-        if (Array.isArray(rawProds) && rawProds.length > 0) {
+        if (Array.isArray(rawProds)) {
           foundSheetProducts = rowsArrayToObjects(rawProds);
         }
       }
 
       if (!foundSheetTransactions) {
         const extractedTrx = extractTransactionsFromPayload(payload);
-        if (Array.isArray(extractedTrx) && extractedTrx.length > 0) {
+        if (Array.isArray(extractedTrx)) {
           foundSheetTransactions = extractedTrx;
         }
       }
 
-      if (foundSheetProducts && foundSheetTransactions) break;
+      if (foundSheetProducts !== null && foundSheetTransactions !== null) break;
     }
 
-    if (Array.isArray(foundSheetProducts) && foundSheetProducts.length > 0) {
-      state.items = foundSheetProducts.map(p => ({
-        ...p,
-        costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
-        price: parseNumberFlexible(p.price ?? p.hargaJual)
-      }));
+    if (Array.isArray(foundSheetProducts)) {
+      const otherAccountProducts = (Array.isArray(state.items) ? state.items : [])
+        .filter(p => !belongsToCurrentAccount(p.username));
+
+      const currentAccountProducts = foundSheetProducts
+        .filter(p => belongsToCurrentAccount(p.username))
+        .map(p => ({
+          ...p,
+          username: String(p.username || '').trim().toLowerCase(),
+          costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
+          price: parseNumberFlexible(p.price ?? p.hargaJual)
+        }));
+
+      state.items = [...currentAccountProducts, ...otherAccountProducts];
     }
 
-    if (Array.isArray(foundSheetTransactions) && foundSheetTransactions.length > 0) {
+    if (Array.isArray(foundSheetTransactions)) {
+      const otherAccountTrx = (Array.isArray(state.transactions) ? state.transactions : [])
+        .filter(t => !belongsToCurrentAccount(t.username));
+
       const sheetMap = new Map();
       foundSheetTransactions.forEach((row, idx) => {
         const norm = normalizeTransaction(row, idx);
-        if (norm) sheetMap.set(norm.id, norm);
+        if (!norm) return;
+        const owner = norm.username || activeUser;
+        if (owner === activeUser) {
+          sheetMap.set(norm.id, { ...norm, username: owner });
+        }
       });
 
-      state.transactions = Array.from(sheetMap.values())
+      const currentAccountTrx = Array.from(sheetMap.values())
         .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      state.transactions = [...currentAccountTrx, ...otherAccountTrx];
     }
 
     saveState();
@@ -1045,11 +1067,8 @@ async function syncAllDataFromSheet(showFeedback = false) {
     renderAccountUI();
 
     if (showFeedback) {
-      showToast(
-        Array.isArray(foundSheetTransactions)
-          ? `Sinkron: ${state.transactions.length} transaksi dari Sheet`
-          : `Menampilkan ${state.transactions.length} transaksi tersimpan`
-      );
+      const countUserTrx = getAccountTransactions().length;
+      showToast(`Sinkron akun @${activeUser}: ${countUserTrx} transaksi`);
     }
   } catch (err) {
     if (showFeedback) showToast('Gagal sinkron ke Google Sheet');
@@ -1107,7 +1126,8 @@ function renderKasirProducts() {
   const grid = document.getElementById('kasirProductGrid');
   if (!grid) return;
 
-  const list = state.items.filter(item => {
+  const accountItems = getAccountProducts();
+  const list = accountItems.filter(item => {
     if (activeKasirFilter === 'Semua') return true;
     return item.category === activeKasirFilter;
   });
@@ -1116,7 +1136,7 @@ function renderKasirProducts() {
     grid.innerHTML = `
       <div class="empty-state" style="grid-column: 1 / -1;">
         <i class="fa-solid fa-box-open"></i>
-        <p>Belum ada barang di kategori ${activeKasirFilter}.</p>
+        <p>Belum ada barang di kategori ${activeKasirFilter} untuk akun ini.</p>
       </div>
     `;
     return;
@@ -1155,7 +1175,8 @@ function renderKasirProducts() {
 }
 
 function addToCart(id) {
-  const prod = state.items.find(i => String(i.id) === String(id));
+  const accountItems = getAccountProducts();
+  const prod = accountItems.find(i => String(i.id) === String(id));
   if (!prod) return;
   const found = cart.find(c => String(c.id) === String(id));
   if (found) found.qty += 1;
@@ -1327,6 +1348,12 @@ function hitungKembalian() {
 }
 
 async function selesaikanTransaksi() {
+  const activeUser = getActiveUsername();
+  if (!activeUser) {
+    showToast('Silakan masuk akun terlebih dahulu');
+    return;
+  }
+
   const { subtotal, diskonRp, pajakRp, total } = hitungRincian();
   const rawCashVal = document.getElementById('uangDiterimaInput')?.value;
   const diterima = selectedPayMethod === 'Tunai'
@@ -1345,7 +1372,7 @@ async function selesaikanTransaksi() {
   const trx = {
     id: 'TRX-' + Date.now().toString().slice(-5),
     date: new Date().toISOString(),
-    username: currentUser?.username || '',
+    username: activeUser,
     storeName: currentUser?.storeName || '',
     items: cart.map(c => ({
       id: c.id,
@@ -1390,7 +1417,7 @@ async function selesaikanTransaksi() {
 }
 
 function bukaStruk(trxId) {
-  const trx = state.transactions.find(t => t.id === trxId);
+  const trx = getAccountTransactions().find(t => t.id === trxId);
   if (!trx) return;
 
   const storeName = currentUser?.storeName || 'KASIRMU';
@@ -1515,7 +1542,7 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-// ==================== FILTER PERIODE, EDIT & HAPUS TRANSAKSI (DATABASE) ====================
+// ==================== FILTER PERIODE, EDIT & HAPUS TRANSAKSI PER AKUN ====================
 function filterTransactionsByPeriod(transactions, mode, monthIndex) {
   const now = new Date();
   const targetMonth = Number(monthIndex);
@@ -1565,7 +1592,7 @@ function setTrxMonth(monthVal) {
 }
 
 function openEditTransactionModal(trxId) {
-  const trx = state.transactions.find(t => String(t.id) === String(trxId));
+  const trx = getAccountTransactions().find(t => String(t.id) === String(trxId));
   if (!trx) return;
 
   document.getElementById('editTrxId').value = trx.id;
@@ -1586,8 +1613,11 @@ function syncEditTrxStatusByMethod() {
 
 async function handleSaveEditedTransaction(e) {
   e.preventDefault();
+  const activeUser = getActiveUsername();
   const trxId = document.getElementById('editTrxId').value;
-  const idx = state.transactions.findIndex(t => String(t.id) === String(trxId));
+  const idx = state.transactions.findIndex(
+    t => String(t.id) === String(trxId) && belongsToCurrentAccount(t.username)
+  );
   if (idx === -1) return;
 
   const method = document.getElementById('editTrxMethod').value;
@@ -1600,6 +1630,7 @@ async function handleSaveEditedTransaction(e) {
 
   const updatedTrx = {
     ...state.transactions[idx],
+    username: activeUser,
     method,
     status,
     total,
@@ -1622,7 +1653,7 @@ async function handleSaveEditedTransaction(e) {
         action: 'updateTransaction',
         id: updatedTrx.id,
         trxId: updatedTrx.id,
-        username: currentUser?.username || '',
+        username: activeUser,
         method: updatedTrx.method,
         status: updatedTrx.status,
         total: updatedTrx.total,
@@ -1630,7 +1661,7 @@ async function handleSaveEditedTransaction(e) {
         transaction: updatedTrx
       })
     });
-    showToast('Transaksi diperbarui di database');
+    showToast('Transaksi diperbarui di akun ini');
   } catch (err) {
     showToast('Tersimpan lokal, gagal sinkron edit ke server');
   } finally {
@@ -1640,13 +1671,16 @@ async function handleSaveEditedTransaction(e) {
 }
 
 function deleteLocalTransaction(trxId) {
+  const activeUser = getActiveUsername();
   openConfirmDialog({
     title: 'Hapus Transaksi?',
-    message: `Transaksi ${trxId} akan dihapus permanen dari aplikasi dan database.`,
+    message: `Transaksi ${trxId} akan dihapus permanen dari akun ini dan database.`,
     confirmLabel: 'Ya, Hapus',
     iconClass: 'fa-receipt',
     onConfirm: async () => {
-      state.transactions = state.transactions.filter(t => String(t.id) !== String(trxId));
+      state.transactions = state.transactions.filter(
+        t => !(String(t.id) === String(trxId) && belongsToCurrentAccount(t.username))
+      );
       saveState();
       renderTransaksiCards();
       renderRekap();
@@ -1660,10 +1694,10 @@ function deleteLocalTransaction(trxId) {
             action: 'deleteTransaction',
             id: trxId,
             trxId,
-            username: currentUser?.username || ''
+            username: activeUser
           })
         });
-        showToast('Transaksi terhapus dari database');
+        showToast('Transaksi terhapus');
       } catch (err) {
         showToast('Terhapus lokal, gagal menghubungi database');
       }
@@ -1677,7 +1711,8 @@ function renderTransaksiCards() {
 
   syncPeriodControlsUI();
 
-  const filtered = filterTransactionsByPeriod(state.transactions, activeTrxMode, activeTrxMonth);
+  const accountTrx = getAccountTransactions();
+  const filtered = filterTransactionsByPeriod(accountTrx, activeTrxMode, activeTrxMonth);
   const monthName = MONTH_NAMES_ID[activeTrxMonth] || 'Bulan Ini';
   const periodText = activeTrxMode === 'bulanan'
     ? monthName
@@ -1696,8 +1731,8 @@ function renderTransaksiCards() {
   document.getElementById('trxTotalPiutang').textContent = formatRp(totalPiutang);
 
   if (!filtered.length) {
-    const infoSemua = state.transactions.length > 0
-      ? ` (Total ${state.transactions.length} transaksi tersimpan di periode lain)`
+    const infoSemua = accountTrx.length > 0
+      ? ` (Total ${accountTrx.length} transaksi di akun ini pada periode lain)`
       : '';
     listEl.innerHTML = `
       <div class="empty-state" style="grid-column: 1 / -1;">
@@ -1764,7 +1799,7 @@ function renderTransaksiCards() {
   }).join('');
 }
 
-// ==================== REKAP ====================
+// ==================== REKAP PER AKUN ====================
 function setRekapMode(mode) {
   activeRekapMode = mode;
   syncPeriodControlsUI();
@@ -1802,7 +1837,8 @@ function getMethodIconClass(method) {
 function renderRekap() {
   syncPeriodControlsUI();
 
-  const list = filterTransactionsByPeriod(state.transactions, activeRekapMode, activeRekapMonth);
+  const accountTrx = getAccountTransactions();
+  const list = filterTransactionsByPeriod(accountTrx, activeRekapMode, activeRekapMonth);
   const monthName = MONTH_NAMES_ID[activeRekapMonth] || 'Bulan Ini';
 
   const omzet = list.reduce((s, t) => s + (Number(t.total) || 0), 0);
@@ -1924,6 +1960,8 @@ async function handleRegister(e) {
     btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU';
 
     if (data.status === 'success') {
+      cart = [];
+      renderCart();
       saveAccount({ ...data.account, wa, _password: password });
       await syncAllDataFromSheet(false);
       switchTab('home');
@@ -1957,6 +1995,8 @@ async function handleLogin(e) {
     btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU';
 
     if (data.status === 'success') {
+      cart = [];
+      renderCart();
       saveAccount({ ...data.account, _password: password });
       await syncAllDataFromSheet(false);
       switchTab('home');
@@ -1981,12 +2021,14 @@ function handleLogout() {
       if (window.google?.accounts?.id) {
         google.accounts.id.disableAutoSelect();
       }
+      cart = [];
+      renderCart();
       saveAccount(null);
       activeTabName = 'home';
       switchAuthMode('login', false);
+      renderKasirProducts();
       renderTransaksiCards();
       renderRekap();
-      syncAllDataFromSheet(false);
       requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
       showToast('Sesi berakhir, keluar dari akun');
     }
@@ -2055,9 +2097,8 @@ function renderAccountUI() {
   document.getElementById('profStoreName').textContent = currentUser.storeName;
   document.getElementById('profUsername').textContent = `@${currentUser.username} · WA: ${displayWa}`;
 
-  const myItems = state.items.filter(
-    i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase()
-  );
+  const myItems = getAccountProducts();
+  const myTrx = getAccountTransactions();
 
   const totalProdEl = document.getElementById('profTotalProducts');
   const totalTrxEl = document.getElementById('profTotalTrx');
@@ -2065,7 +2106,7 @@ function renderAccountUI() {
   const countBadgeEl = document.getElementById('myProdCountBadge');
 
   if (totalProdEl) totalProdEl.textContent = myItems.length;
-  if (totalTrxEl) totalTrxEl.textContent = state.transactions.length;
+  if (totalTrxEl) totalTrxEl.textContent = myTrx.length;
   if (folderEl) folderEl.textContent = currentUser.username;
   if (countBadgeEl) countBadgeEl.textContent = `${myItems.length} Barang`;
 
@@ -2346,6 +2387,7 @@ async function handleUploadProduct(e) {
     if (data.status === 'success' && data.product) {
       state.items.unshift({
         ...data.product,
+        username: currentUser.username,
         costPrice: Number(data.product.costPrice ?? costPrice) || 0,
         price: Number(data.product.price ?? price) || 0,
         barcode: data.product.barcode ?? barcode
@@ -2377,7 +2419,7 @@ async function handleUploadProduct(e) {
 }
 
 function openEditProductModal(productId) {
-  const item = state.items.find(p => String(p.id) === String(productId));
+  const item = getAccountProducts().find(p => String(p.id) === String(productId));
   if (!item) return;
 
   editProductSquareBase64 = '';
@@ -2437,7 +2479,9 @@ async function handleSaveEditedProduct(e) {
     btn.textContent = 'Simpan Perubahan';
 
     if (data.status === 'success' && data.product) {
-      const idx = state.items.findIndex(p => String(p.id) === String(id));
+      const idx = state.items.findIndex(
+        p => String(p.id) === String(id) && belongsToCurrentAccount(p.username)
+      );
       if (idx !== -1) {
         state.items[idx] = {
           ...state.items[idx],
@@ -2463,7 +2507,7 @@ async function handleSaveEditedProduct(e) {
 }
 
 function deleteProductItem(productId) {
-  const target = state.items.find(p => String(p.id) === String(productId));
+  const target = getAccountProducts().find(p => String(p.id) === String(productId));
   openConfirmDialog({
     title: 'Hapus Barang?',
     message: target
@@ -2479,7 +2523,9 @@ function deleteProductItem(productId) {
         });
         const data = await res.json();
         if (data.status === 'success') {
-          state.items = state.items.filter(p => String(p.id) !== String(productId));
+          state.items = state.items.filter(
+            p => !(String(p.id) === String(productId) && belongsToCurrentAccount(p.username))
+          );
           saveState();
           renderKasirProducts();
           renderAccountUI();
