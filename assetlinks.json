@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "app.vercel.kasirfendi.twa",
-        "sha256_cert_fingerprints": ["BE:51:BA:3B:07:0E:5F:8D:00:D0:02:6F:FC:D2:D6:CF:DF:2C:BC:47:56:4A:17:EF:2E:4C:5E:7C:9D:5C:23:87"]
-      }
-    }]
