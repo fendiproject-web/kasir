@@ -151,7 +151,7 @@ async function handleGoogleCredentialResponse(response) {
       switchTab('home');
       showToast(
         data.isNewAccount
-          ? `Akun KASIRMU berhasil dibuat lewat Google!`
+          ? 'Akun KASIRMU berhasil dibuat lewat Google! Lengkapi nomor WA sebelum upload barang.'
           : `Selamat datang kembali, ${data.account.storeName || fullName}!`
       );
     } else {
@@ -242,21 +242,27 @@ function closeConfirmDialog() {
   closeModal('confirmDialogModal');
 }
 
-// ==================== NORMALISASI NOMOR WA (SELALU DIAWALI 0) ====================
+// ==================== NORMALISASI NOMOR WA (TANPA PAKSA NOMOR DEFAULT) ====================
 function normalizeWaLeadingZero(rawPhone) {
   let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
-  if (!digits) return '085854325988';
+  if (!digits) return '';
   if (digits.startsWith('62')) {
     digits = '0' + digits.slice(2);
   } else if (!digits.startsWith('0')) {
     digits = '0' + digits;
   }
   digits = digits.replace(/^0+/, '0');
-  return digits.length >= 2 ? digits : '085854325988';
+  return digits.length >= 2 ? digits : '';
+}
+
+function hasValidWaNumber(rawPhone) {
+  const normalized = normalizeWaLeadingZero(rawPhone);
+  return normalized.length >= 8;
 }
 
 function formatDashedPhone(rawPhone) {
   const normalized = normalizeWaLeadingZero(rawPhone);
+  if (!normalized) return '-';
   const chunks = normalized.match(/.{1,4}/g);
   return chunks ? chunks.join('-') : normalized;
 }
@@ -267,9 +273,14 @@ function attachLeadingZeroWaInputs() {
     if (!input) return;
 
     const ensureZero = () => {
-      let digits = String(input.value || '').replace(/[^0-9]/g, '');
+      const raw = String(input.value || '').trim();
+      if (!raw) {
+        input.value = '';
+        return;
+      }
+      let digits = raw.replace(/[^0-9]/g, '');
       if (!digits) {
-        input.value = '0';
+        input.value = '';
         return;
       }
       if (digits.startsWith('62')) {
@@ -281,11 +292,6 @@ function attachLeadingZeroWaInputs() {
       input.value = digits;
     };
 
-    input.addEventListener('focus', () => {
-      if (!String(input.value || '').trim()) {
-        input.value = '0';
-      }
-    });
     input.addEventListener('input', ensureZero);
     input.addEventListener('blur', ensureZero);
   });
@@ -1869,7 +1875,7 @@ function switchAuthMode(mode, shouldAnimate = true) {
 
   if (isReg) {
     const regWa = document.getElementById('regWa');
-    if (regWa && !String(regWa.value || '').trim()) regWa.value = '0';
+    if (regWa && !String(regWa.value || '').trim()) regWa.value = '';
   }
 
   initGoogleSignIn();
@@ -2043,7 +2049,7 @@ function renderCatalogItemRow(item) {
 function renderAccountUI() {
   if (!currentUser) return;
 
-  const displayWa = normalizeWaLeadingZero(currentUser.wa);
+  const displayWa = normalizeWaLeadingZero(currentUser.wa) || 'Belum diisi';
   document.getElementById('profAvatar').innerHTML = getAvatarHtml(currentUser);
   document.getElementById('profSellerName').textContent = currentUser.sellerName;
   document.getElementById('profStoreName').textContent = currentUser.storeName;
@@ -2130,7 +2136,7 @@ function renderAccountUI() {
 }
 
 // ==================== EDIT PROFIL + UPLOAD & HAPUS FOTO PROFIL ====================
-function openEditProfileModal() {
+function openEditProfileModal(focusWa = false) {
   if (!currentUser) return;
   editProfileSquareBase64 = '';
   removeAvatarFlag = false;
@@ -2161,6 +2167,16 @@ function openEditProfileModal() {
   }
 
   openModal('editProfileModal');
+
+  if (focusWa) {
+    setTimeout(() => {
+      const waInput = document.getElementById('editProfWa');
+      if (waInput) {
+        waInput.focus();
+        waInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 120);
+  }
 }
 
 function markRemoveAvatar() {
@@ -2286,6 +2302,12 @@ function previewSquareImage(event, wrapId, imgId, targetType) {
 async function handleUploadProduct(e) {
   e.preventDefault();
   if (!currentUser) return;
+
+  if (!hasValidWaNumber(currentUser.wa)) {
+    showToast('Wajib isi nomor WA dulu sebelum upload barang!');
+    openEditProfileModal(true);
+    return;
+  }
 
   if (!uploadSquareBase64) {
     showToast('Pilih foto barang terlebih dahulu');
@@ -2485,7 +2507,7 @@ function deleteProductItem(productId) {
 
   const regWaInput = document.getElementById('regWa');
   if (regWaInput && !String(regWaInput.value || '').trim()) {
-    regWaInput.value = '0';
+    regWaInput.value = '';
   }
 
   renderKasirProducts();
