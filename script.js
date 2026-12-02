@@ -24,6 +24,7 @@ let activeRekapMode = 'harian';
 let activeRekapMonth = new Date().getMonth();
 
 let selectedPayMethod = 'Tunai';
+let activeCashPreset = 'pas';
 
 let myCatalogSearchQuery = '';
 let openCatalogCategories = {
@@ -382,11 +383,11 @@ function updateHeaderVisibility() {
   if (currentUser) {
     document.getElementById('headerAvatar').innerHTML = getAvatarHtml(currentUser);
     document.getElementById('headerTitle').textContent = currentUser.storeName;
-    document.getElementById('headerSubtitle').textContent = `@${currentUser.username} • ${currentUser.sellerName}`;
+    document.getElementById('headerSubtitle').textContent = currentUser.sellerName || '';
   } else {
     document.getElementById('headerAvatar').innerHTML = '<i class="fa-regular fa-user"></i>';
     document.getElementById('headerTitle').textContent = 'KASIRMU';
-    document.getElementById('headerSubtitle').textContent = 'Kelola toko & transaksi';
+    document.getElementById('headerSubtitle').textContent = 'Nama Penjual';
   }
 }
 
@@ -1102,12 +1103,16 @@ function renderCart() {
       <div class="cart-item-card">
         <div class="cart-item-info">
           <h4>${item.name}</h4>
-          <span>${formatRp(item.price)} x ${item.qty} = ${formatRp(item.price * item.qty)}</span>
+          <span><i class="fa-solid fa-bag-shopping qty-inline-icon"></i> ${item.qty} &times; ${formatRp(item.price)} = ${formatRp(item.price * item.qty)}</span>
         </div>
         <div class="qty-controls">
-          <button type="button" class="qty-btn" onclick="changeQty('${item.id}', -1)">-</button>
-          <strong>${item.qty}</strong>
-          <button type="button" class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
+          <button type="button" class="qty-btn" onclick="changeQty('${item.id}', -1)" title="Kurangi jumlah">
+            <i class="fa-solid fa-minus"></i>
+          </button>
+          <strong class="qty-count-num">${item.qty}</strong>
+          <button type="button" class="qty-btn plus" onclick="changeQty('${item.id}', 1)" title="Tambah jumlah">
+            <i class="fa-solid fa-plus"></i>
+          </button>
         </div>
       </div>
     `).join('');
@@ -1115,7 +1120,7 @@ function renderCart() {
   updateCartSummary();
 }
 
-// ==================== CHECKOUT & STRUK TERMAL 58MM ====================
+// ==================== CHECKOUT, NOMINAL TUNAI CEPAT & STRUK TERMAL 58MM ====================
 function openCheckoutModal() {
   if (!cart.length) {
     showToast('Keranjang masih kosong');
@@ -1123,8 +1128,10 @@ function openCheckoutModal() {
   }
   const { total } = hitungRincian();
   document.getElementById('modalPayTotal').textContent = formatRp(total);
-  document.getElementById('uangDiterimaInput').value = total;
-  hitungKembalian();
+
+  const firstPresetBtn = document.querySelector('.cash-preset-btn[data-preset="pas"]');
+  applyCashPreset('pas', firstPresetBtn, false);
+
   openModal('checkoutModal');
 }
 
@@ -1132,12 +1139,46 @@ function selectPay(method, el) {
   selectedPayMethod = method;
   document.querySelectorAll('.pay-method').forEach(b => b.classList.remove('active'));
   if (el) el.classList.add('active');
-  document.getElementById('tunaiBox').style.display = method === 'Tunai' ? 'block' : 'none';
+  const isCash = method === 'Tunai';
+  document.getElementById('tunaiBox').style.display = isCash ? 'block' : 'none';
+  if (isCash) {
+    hitungKembalian();
+  }
+}
+
+function applyCashPreset(preset, btnEl, shouldFocusCustom = true) {
+  activeCashPreset = preset;
+  document.querySelectorAll('.cash-preset-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+
+  const customWrap = document.getElementById('customCashInputWrap');
+  const cashInput = document.getElementById('uangDiterimaInput');
+  const { total } = hitungRincian();
+
+  if (preset === 'lainnya') {
+    if (customWrap) customWrap.classList.remove('hidden');
+    if (cashInput) {
+      cashInput.value = '';
+      if (shouldFocusCustom) {
+        setTimeout(() => cashInput.focus(), 40);
+      }
+    }
+  } else {
+    if (customWrap) customWrap.classList.add('hidden');
+    if (cashInput) {
+      cashInput.value = preset === 'pas' ? total : Number(preset);
+    }
+  }
+
+  hitungKembalian();
 }
 
 function hitungKembalian() {
   const { total } = hitungRincian();
-  const diterima = Number(document.getElementById('uangDiterimaInput').value) || 0;
+  const rawVal = document.getElementById('uangDiterimaInput')?.value;
+  const diterima = activeCashPreset === 'pas'
+    ? total
+    : (rawVal === '' || rawVal === undefined ? 0 : (Number(rawVal) || 0));
   const selisih = diterima - total;
   document.getElementById('kembalianText').textContent = selisih >= 0
     ? formatRp(selisih)
@@ -1146,8 +1187,11 @@ function hitungKembalian() {
 
 async function selesaikanTransaksi() {
   const { subtotal, diskonRp, pajakRp, total } = hitungRincian();
+  const rawCashVal = document.getElementById('uangDiterimaInput')?.value;
   const diterima = selectedPayMethod === 'Tunai'
-    ? (Number(document.getElementById('uangDiterimaInput').value) || 0)
+    ? (activeCashPreset === 'pas'
+        ? total
+        : (rawCashVal === '' || rawCashVal === undefined ? 0 : (Number(rawCashVal) || 0)))
     : total;
 
   if (selectedPayMethod === 'Tunai' && diterima < total) {
@@ -1196,7 +1240,7 @@ async function selesaikanTransaksi() {
       body: JSON.stringify({
         action: 'saveTransaction',
         ...trx,
-        itemsText: trx.items.map(i => `${i.name} x${i.qty}`).join(', '),
+        itemsText: trx.items.map(i => `${i.name} (${i.qty})`).join(', '),
         transaction: trx
       })
     });
@@ -1215,7 +1259,7 @@ function bukaStruk(trxId) {
     ? trx.items.map(i => `
         <div class="mp-item-title">${i.name}</div>
         <div class="mp-row">
-          <span>${i.qty} x ${formatRp(i.price)}</span>
+          <span>(${i.qty}) &times; ${formatRp(i.price)}</span>
           <strong>${formatRp(i.price * i.qty)}</strong>
         </div>
       `).join('')
@@ -1330,7 +1374,7 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-// ==================== FILTER PERIODE & TRANSAKSI ANGGUN ====================
+// ==================== FILTER PERIODE & TRANSAKSI RAPI ====================
 function filterTransactionsByPeriod(transactions, mode, monthIndex) {
   const now = new Date();
   const targetMonth = Number(monthIndex);
@@ -1446,7 +1490,7 @@ function renderTransaksiCards() {
       ? t.items.reduce((s, it) => s + (Number(it.qty) || 1), 0)
       : 0;
     const itemSummary = Array.isArray(t.items) && t.items.length > 0
-      ? t.items.map(it => `${it.name} (${it.qty}x)`).join(' • ')
+      ? t.items.map(it => `${it.name} (${it.qty})`).join(' · ')
       : '';
 
     return `
@@ -1454,9 +1498,9 @@ function renderTransaksiCards() {
         <div class="trx-item-top">
           <div class="trx-id-group">
             <span class="trx-icon-box"><i class="fa-solid ${getMethodIconClass(t.method)}"></i></span>
-            <div>
+            <div class="trx-id-meta">
               <strong class="trx-id-code">${t.id}</strong>
-              <span class="trx-meta-sub">${jamStr}${itemCount > 0 ? ` • ${itemCount} item` : ''}</span>
+              <span class="trx-meta-sub"><i class="fa-regular fa-clock"></i> ${jamStr}${itemCount > 0 ? ` · ${itemCount} item` : ''}</span>
             </div>
           </div>
           <div class="trx-badges-right">
@@ -1464,7 +1508,9 @@ function renderTransaksiCards() {
             <span class="trx-status-pill ${isDebt ? 'is-debt' : ''}">${t.status}</span>
           </div>
         </div>
-        ${itemSummary ? `<div class="trx-items-preview">${itemSummary}</div>` : ''}
+        ${itemSummary
+          ? `<div class="trx-items-preview"><i class="fa-solid fa-bag-shopping"></i><span>${itemSummary}</span></div>`
+          : ''}
         <div class="trx-item-bottom">
           <div class="trx-total-wrap">
             <span class="trx-total-caption">Nominal Transaksi</span>
@@ -1475,7 +1521,7 @@ function renderTransaksiCards() {
               <i class="fa-solid fa-receipt"></i> Struk
             </button>
             <button type="button" class="btn-trx-del" onclick="deleteLocalTransaction('${t.id}')" title="Hapus Transaksi">
-              <i class="fa-solid fa-trash"></i>
+              <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
         </div>
@@ -1754,7 +1800,7 @@ function renderCatalogItemRow(item) {
           <i class="fa-solid fa-pen"></i>
         </button>
         <button type="button" class="btn-icon-del" onclick="deleteProductItem('${item.id}')" title="Hapus Barang">
-          <i class="fa-solid fa-trash"></i>
+          <i class="fa-solid fa-trash-can"></i>
         </button>
       </div>
     </div>
@@ -1768,7 +1814,7 @@ function renderAccountUI() {
   document.getElementById('profAvatar').innerHTML = getAvatarHtml(currentUser);
   document.getElementById('profSellerName').textContent = currentUser.sellerName;
   document.getElementById('profStoreName').textContent = currentUser.storeName;
-  document.getElementById('profUsername').textContent = `@${currentUser.username} • WA: ${displayWa}`;
+  document.getElementById('profUsername').textContent = `@${currentUser.username} · WA: ${displayWa}`;
 
   const myItems = state.items.filter(
     i => String(i.username).toLowerCase() === String(currentUser.username).toLowerCase()
