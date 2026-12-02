@@ -208,7 +208,7 @@
 
       <div class="store-location-bar">
         <div class="header-icon-strip" id="headerIconStrip">
-          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Semua')" title="Kasir">
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Semua')" title="Semua Produk">
             <i class="fa-solid fa-cash-register"></i>
           </button>
           <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Makanan')" title="Makanan">
@@ -219,6 +219,12 @@
           </button>
           <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Minuman')" title="Minuman">
             <i class="fa-solid fa-mug-hot"></i>
+          </button>
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Barang')" title="Barang">
+            <i class="fa-solid fa-box-open"></i>
+          </button>
+          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Sembako')" title="Sembako">
+            <i class="fa-solid fa-wheat-awn"></i>
           </button>
         </div>
         <button type="button" class="header-cart-link" onclick="toggleCartDrawer()" id="headerCartTotalText">
@@ -250,13 +256,43 @@
               <i class="fa-solid fa-mug-hot"></i>
               <span>Minuman</span>
             </button>
-            <button type="button" class="sub-table-card" onclick="switchTab('transaksi')">
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Barang')">
+              <i class="fa-solid fa-box-open"></i>
+              <span>Barang</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Sembako')">
+              <i class="fa-solid fa-wheat-awn"></i>
+              <span>Sembako</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('ATK')">
+              <i class="fa-solid fa-pen-ruler"></i>
+              <span>ATK</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Kesehatan')">
+              <i class="fa-solid fa-kit-medical"></i>
+              <span>Kesehatan</span>
+            </button>
+            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Lainnya')">
+              <i class="fa-solid fa-layer-group"></i>
+              <span>Lainnya</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="big-table-box mt-14">
+          <div class="big-table-title">Laporan &amp; Catatan</div>
+          <div class="three-sub-grid small-cards">
+            <button type="button" class="sub-table-card mini-card" onclick="switchTab('transaksi')">
               <i class="fa-solid fa-receipt"></i>
               <span>Transaksi</span>
             </button>
-            <button type="button" class="sub-table-card" onclick="switchTab('rekap')">
+            <button type="button" class="sub-table-card mini-card" onclick="switchTab('rekap')">
               <i class="fa-solid fa-chart-column"></i>
               <span>Rekap</span>
+            </button>
+            <button type="button" class="sub-table-card mini-card" onclick="switchTab('akun')">
+              <i class="fa-solid fa-boxes-stacked"></i>
+              <span>Stok &amp; Barang</span>
             </button>
           </div>
         </div>
@@ -286,17 +322,32 @@
           <div class="kasir-catalog">
             <div class="kasir-toolbar">
               <div class="category-filter-scroll" id="categoryFilterScroll">
-                <button type="button" class="filter-chip active" id="filterBtnSemua" onclick="setKasirFilter('Semua')">
+                <button type="button" class="filter-chip active" data-cat="Semua" onclick="setKasirFilter('Semua')">
                   Semua
                 </button>
-                <button type="button" class="filter-chip" id="filterBtnMakanan" onclick="setKasirFilter('Makanan')">
+                <button type="button" class="filter-chip" data-cat="Makanan" onclick="setKasirFilter('Makanan')">
                   Makanan
                 </button>
-                <button type="button" class="filter-chip" id="filterBtnJajan" onclick="setKasirFilter('Jajan')">
+                <button type="button" class="filter-chip" data-cat="Jajan" onclick="setKasirFilter('Jajan')">
                   Jajan
                 </button>
-                <button type="button" class="filter-chip" id="filterBtnMinuman" onclick="setKasirFilter('Minuman')">
+                <button type="button" class="filter-chip" data-cat="Minuman" onclick="setKasirFilter('Minuman')">
                   Minuman
+                </button>
+                <button type="button" class="filter-chip" data-cat="Barang" onclick="setKasirFilter('Barang')">
+                  Barang
+                </button>
+                <button type="button" class="filter-chip" data-cat="Sembako" onclick="setKasirFilter('Sembako')">
+                  Sembako
+                </button>
+                <button type="button" class="filter-chip" data-cat="ATK" onclick="setKasirFilter('ATK')">
+                  ATK
+                </button>
+                <button type="button" class="filter-chip" data-cat="Kesehatan" onclick="setKasirFilter('Kesehatan')">
+                  Kesehatan
+                </button>
+                <button type="button" class="filter-chip" data-cat="Lainnya" onclick="setKasirFilter('Lainnya')">
+                  Lainnya
                 </button>
               </div>
 
@@ -575,7 +626,7 @@
                 </div>
                 <div class="dropdown-trigger-text">
                   <strong>Tambah Barang Baru</strong>
-                  <span>Harga awal, harga jual, foto 1:1 &amp; barcode</span>
+                  <span>Harga awal, harga jual, stok (opsional), foto &amp; barcode</span>
                 </div>
               </div>
               <div class="dropdown-arrow-circle" id="uploadDropdownArrow">
@@ -587,7 +638,7 @@
               <form id="uploadProductForm" onsubmit="handleUploadProduct(event)">
                 <div class="form-group">
                   <label>Nama Barang</label>
-                  <input type="text" id="upProdName" placeholder="Contoh: Nasi Goreng / Chitato / Es Teh" required />
+                  <input type="text" id="upProdName" placeholder="Contoh: Tisu Paseo / Nasi Goreng / Es Teh" required />
                 </div>
 
                 <div class="form-row-2">
@@ -601,18 +652,28 @@
                   </div>
                 </div>
 
-                <div class="form-group">
-                  <label>Kategori</label>
-                  <select id="upProdCategory">
-                    <option value="Makanan">Makanan</option>
-                    <option value="Jajan">Jajan</option>
-                    <option value="Minuman">Minuman</option>
-                    <option value="Semua">Semua</option>
-                  </select>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>Kategori</label>
+                    <select id="upProdCategory">
+                      <option value="Makanan">Makanan</option>
+                      <option value="Jajan">Jajan</option>
+                      <option value="Minuman">Minuman</option>
+                      <option value="Barang">Barang</option>
+                      <option value="Sembako">Sembako</option>
+                      <option value="ATK">ATK</option>
+                      <option value="Kesehatan">Kesehatan</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Stok (Opsional)</label>
+                    <input type="number" id="upProdStock" placeholder="Kosong = tanpa batas" min="0" />
+                  </div>
                 </div>
 
                 <div class="form-group">
-                  <label>Barcode (Opsional — untuk jajan/minuman)</label>
+                  <label>Barcode (Opsional — untuk barang/jajan/minuman)</label>
                   <div class="barcode-input-row">
                     <input type="text" id="upProdBarcode" placeholder="Kosongkan jika tanpa barcode" />
                     <button type="button" class="btn-scan-inline" onclick="openBarcodeScanner('upload')" title="Scan Barcode">
@@ -659,7 +720,7 @@
               <input
                 type="text"
                 id="myCatalogSearchInput"
-                placeholder="Cari nama barang atau barcode..."
+                placeholder="Cari nama barang, kategori, atau barcode..."
                 oninput="handleMyCatalogSearch(this.value)"
               />
               <button
@@ -890,7 +951,7 @@
             <span class="scanner-laser"></span>
           </div>
         </div>
-        <p class="scanner-hint" id="scannerStatusText">Arahkan kamera ke barcode makanan, jajan, atau minuman.</p>
+        <p class="scanner-hint" id="scannerStatusText">Arahkan kamera ke barcode barang, makanan, jajan, atau minuman.</p>
 
         <div class="form-group mt-12">
           <label>Atau Ketik / Scan Kode Barcode Manual</label>
@@ -984,14 +1045,24 @@
               <input type="number" id="editProdPrice" min="1" required />
             </div>
           </div>
-          <div class="form-group">
-            <label>Kategori</label>
-            <select id="editProdCategory">
-              <option value="Makanan">Makanan</option>
-              <option value="Jajan">Jajan</option>
-              <option value="Minuman">Minuman</option>
-              <option value="Semua">Semua</option>
-            </select>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Kategori</label>
+              <select id="editProdCategory">
+                <option value="Makanan">Makanan</option>
+                <option value="Jajan">Jajan</option>
+                <option value="Minuman">Minuman</option>
+                <option value="Barang">Barang</option>
+                <option value="Sembako">Sembako</option>
+                <option value="ATK">ATK</option>
+                <option value="Kesehatan">Kesehatan</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Stok (Opsional)</label>
+              <input type="number" id="editProdStock" placeholder="Kosong = tanpa batas" min="0" />
+            </div>
           </div>
           <div class="form-group">
             <label>Barcode (Opsional)</label>
