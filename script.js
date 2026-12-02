@@ -536,9 +536,7 @@ function switchTab(tabName) {
   if (pill) pill.classList.add('active');
 
   updateNavGlider();
-
-  const cartPanel = document.getElementById('cartPanel');
-  if (cartPanel) cartPanel.classList.remove('open');
+  closeCartDrawer();
 
   updateHeaderVisibility();
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -560,10 +558,27 @@ function switchTab(tabName) {
   }
 }
 
+function openCartDrawer() {
+  const panel = document.getElementById('cartPanel');
+  if (!panel) return;
+  renderCart();
+  panel.classList.add('open');
+}
+
+function closeCartDrawer() {
+  const panel = document.getElementById('cartPanel');
+  if (!panel) return;
+  panel.classList.remove('open');
+}
+
 function toggleCartDrawer() {
   const panel = document.getElementById('cartPanel');
   if (!panel) return;
-  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    closeCartDrawer();
+  } else {
+    openCartDrawer();
+  }
 }
 
 function goToKasirCategory(cat) {
@@ -1252,6 +1267,8 @@ function renderCart() {
   if (drawerBadge) drawerBadge.textContent = `${count} Item`;
 
   const box = document.getElementById('cartItemsContainer');
+  if (!box) return;
+
   if (!cart.length) {
     box.innerHTML = `<div class="empty-state"><i class="fa-solid fa-basket-shopping"></i><p>Keranjang masih kosong.</p></div>`;
   } else {
@@ -1395,7 +1412,7 @@ async function selesaikanTransaksi() {
   saveState();
 
   closeModal('checkoutModal');
-  document.getElementById('cartPanel').classList.remove('open');
+  closeCartDrawer();
   clearCart();
   renderTransaksiCards();
   renderRekap();
@@ -1505,26 +1522,30 @@ function printMiniReceipt() {
     <head>
       <meta charset="UTF-8" />
       <title>Struk Termal 58mm</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
       <style>
         @page { size: 58mm auto; margin: 0; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
           width: 58mm;
           background: #ffffff;
-          color: #111827;
-          font-family: 'Courier New', Courier, monospace;
-          font-size: 9.5px;
-          line-height: 1.35;
-          padding: 3mm 4mm;
+          color: #0f172a;
+          font-family: 'Plus Jakarta Sans', sans-serif;
+          font-size: 10px;
+          line-height: 1.4;
+          padding: 3.5mm 4mm;
         }
         .mp-center { text-align: center; }
-        .mp-title { font-size: 11px; font-weight: 800; text-transform: uppercase; }
-        .mp-line { border-top: 1px dashed #6b7280; margin: 5px 0; }
-        .mp-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; font-size: 9px; }
-        .mp-item-title { font-weight: 700; font-size: 9.5px; margin-top: 3px; word-break: break-word; }
-        .mp-total-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin: 3px 0; }
-        .mp-foot { text-align: center; font-size: 8.5px; color: #262e3a; margin-top: 4px; line-height: 1.38; }
-        .mp-phone { text-align: center; font-size: 9.5px; font-weight: 800; color: #111827; margin-top: 3px; letter-spacing: 0.2px; }
+        .mp-title { font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+        .mp-line { border-top: 1px dashed #94a3b8; margin: 6px 0; }
+        .mp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 2.5px 0; font-size: 9.5px; }
+        .mp-row span:last-child, .mp-total-row span:last-child { font-family: 'JetBrains Mono', monospace; }
+        .mp-item-title { font-weight: 700; font-size: 10px; margin-top: 3.5px; word-break: break-word; }
+        .mp-total-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; font-weight: 800; margin: 4px 0; }
+        .mp-foot { text-align: center; font-size: 9px; font-weight: 500; color: #334155; margin-top: 5px; line-height: 1.42; }
+        .mp-phone { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; color: #0f172a; margin-top: 3px; letter-spacing: 0.2px; }
       </style>
     </head>
     <body>
@@ -2023,6 +2044,7 @@ function handleLogout() {
       }
       cart = [];
       renderCart();
+      closeCartDrawer();
       saveAccount(null);
       activeTabName = 'home';
       switchAuthMode('login', false);
