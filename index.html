@@ -2,1110 +2,909 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KASIRMU — Kasir &amp; Toko</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASIRMU — Aplikasi Kasir & Rekap Usaha</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
   <link rel="stylesheet" href="style.css" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body data-theme="hijau-tua" data-ui="default">
-  <!-- LAYAR LOGIN / DAFTAR TERPISAH -->
-  <div id="authGateScreen" class="auth-gate-screen" aria-live="polite">
-    <div id="authSection" class="auth-shell-card auth-smooth-card">
-      <div class="auth-hero-banner">
-        <div class="auth-hero-deco-left"></div>
-        <div class="auth-hero-deco-right"></div>
-        <div class="auth-hero-icon auth-center-logo" aria-hidden="true">
-          <i class="fa-solid fa-cash-register"></i>
+<body data-theme="hijau-tua" data-ui="default" class="is-auth-locked">
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- HEADER UTAMA -->
+  <header id="mainAppHeader" class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div id="headerAvatar" class="brand-avatar">
+          <i class="fa-regular fa-user"></i>
         </div>
-        <h1 class="kasirmu-brand-title" id="authCardHeading">KASIRMU</h1>
-        <p id="authCardSubtitle">Masuk &amp; Daftarkan Ke Kasirmu, Raih Mimpimu Dengan Kasirmu</p>
+        <div class="brand-text">
+          <h1 id="headerTitle">KASIRMU</h1>
+          <p id="headerSubtitle">Nama Penjual</p>
+        </div>
       </div>
 
-      <div class="auth-body-inner">
-        <div class="auth-switch-bar">
-          <button type="button" class="auth-tab-btn active" id="btnShowLogin" onclick="switchAuthMode('login')">
-            <i class="fa-solid fa-right-to-bracket"></i> Masuk
-          </button>
-          <button type="button" class="auth-tab-btn" id="btnShowRegister" onclick="switchAuthMode('register')">
-            <i class="fa-solid fa-user-plus"></i> Daftar
-          </button>
+      <button type="button" id="headerCartBtn" class="header-cart-btn" onclick="toggleCartDrawer()">
+        <i class="fa-solid fa-basket-shopping"></i>
+        <span id="headerCartTotalText">Keranjang: Rp 0</span>
+        <span id="mobileCartCount" class="cart-badge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ==================== TAB 1: BERANDA ==================== -->
+    <section id="tab-home" class="tab-view active">
+      <div class="section-heading">
+        <h2>Kategori Barang</h2>
+        <p>Pilih kategori untuk mulai transaksi di kasir</p>
+      </div>
+
+      <div class="category-grid">
+        <button type="button" class="category-card" onclick="goToKasirCategory('Makanan')">
+          <div class="cat-icon-box"><i class="fa-solid fa-utensils"></i></div>
+          <span class="cat-title">Makanan</span>
+          <span class="cat-sub">Menu berat & siap saji</span>
+        </button>
+
+        <button type="button" class="category-card" onclick="goToKasirCategory('Jajan')">
+          <div class="cat-icon-box"><i class="fa-solid fa-cookie-bite"></i></div>
+          <span class="cat-title">Jajan</span>
+          <span class="cat-sub">Camilan & snack</span>
+        </button>
+
+        <button type="button" class="category-card" onclick="goToKasirCategory('Minuman')">
+          <div class="cat-icon-box"><i class="fa-solid fa-mug-hot"></i></div>
+          <span class="cat-title">Minuman</span>
+          <span class="cat-sub">Kopi, teh & minuman segar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KASIR ==================== -->
+    <section id="tab-kasir" class="tab-view">
+      <div class="kasir-layout">
+        <div class="kasir-catalog-col">
+          <div class="kasir-toolbar">
+            <div class="filter-pills">
+              <button type="button" id="filterBtnSemua" class="filter-pill active" onclick="setKasirFilter('Semua')">Semua</button>
+              <button type="button" id="filterBtnMakanan" class="filter-pill" onclick="setKasirFilter('Makanan')">Makanan</button>
+              <button type="button" id="filterBtnJajan" class="filter-pill" onclick="setKasirFilter('Jajan')">Jajan</button>
+              <button type="button" id="filterBtnMinuman" class="filter-pill" onclick="setKasirFilter('Minuman')">Minuman</button>
+            </div>
+            <button type="button" class="btn-scan-barcode" onclick="openBarcodeScanner('kasir')">
+              <i class="fa-solid fa-barcode"></i> Scan Barcode
+            </button>
+          </div>
+
+          <div id="kasirProductGrid" class="product-grid"></div>
         </div>
 
-        <!-- FORM LOGIN -->
-        <form id="loginForm" class="mt-14 auth-form-panel auth-form-smooth" onsubmit="handleLogin(event)">
-          <div class="form-group">
-            <label>Username atau Email</label>
-            <div class="input-icon-wrap">
-              <i class="fa-regular fa-user"></i>
-              <input type="text" id="loginIdentifier" placeholder="Username atau email" required />
+        <!-- KERANJANG (TAMPILAN LAYAR PENUH SAAT DIBUKA) -->
+        <aside id="cartPanel" class="cart-panel">
+          <div class="cart-screen-inner">
+            <div class="cart-header">
+              <div class="cart-title-group">
+                <button type="button" class="btn-back-cart" onclick="toggleCartDrawer()" title="Kembali ke Kasir">
+                  <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <div>
+                  <h2><i class="fa-solid fa-basket-shopping"></i> Keranjang</h2>
+                  <span class="cart-sub-note">Rincian pesanan & pembayaran kasir</span>
+                </div>
+                <span id="cartDrawerItemCount" class="cart-count-pill">0 Item</span>
+              </div>
+              <button type="button" class="btn-clear-cart" onclick="confirmClearCart()">
+                <i class="fa-solid fa-trash-can"></i> Kosongkan
+              </button>
+            </div>
+
+            <div id="cartItemsContainer" class="cart-items"></div>
+
+            <div class="cart-footer-box">
+              <div class="discount-tax-row">
+                <div class="mini-field">
+                  <label for="diskonInput">Diskon (%)</label>
+                  <input type="number" id="diskonInput" min="0" max="100" value="0" oninput="updateCartSummary()" />
+                </div>
+                <div class="mini-field">
+                  <label for="pajakInput">Pajak (%)</label>
+                  <input type="number" id="pajakInput" min="0" max="100" value="0" oninput="updateCartSummary()" />
+                </div>
+              </div>
+
+              <div class="summary-lines">
+                <div class="sum-line"><span>Subtotal</span><strong id="sumSubtotal">Rp 0</strong></div>
+                <div class="sum-line"><span>Diskon</span><strong id="sumDiskon">- Rp 0</strong></div>
+                <div class="sum-line"><span>Pajak</span><strong id="sumPajak">Rp 0</strong></div>
+                <div class="sum-line total"><span>Total Bayar</span><strong id="sumTotal">Rp 0</strong></div>
+              </div>
+
+              <button type="button" class="btn-checkout" onclick="openCheckoutModal()">
+                <span>Bayar Sekarang</span>
+                <strong id="sumBtnTotal">Rp 0</strong>
+              </button>
             </div>
           </div>
-          <div class="form-group">
-            <div class="label-row-between">
-              <label for="loginPassword">Password</label>
-              <a
-                href="https://wa.me/6285854325988?text=Halo%20Admin%20KASIRMU%2C%20saya%20lupa%20kata%20sandi%20akun%20saya."
-                target="_blank"
-                rel="noopener noreferrer"
-                class="forgot-pass-link"
-              >
-                Lupa Kata Sandi?
-              </a>
-            </div>
-            <div class="input-icon-wrap has-toggle-right">
-              <i class="fa-solid fa-lock"></i>
-              <input type="password" id="loginPassword" placeholder="Password" required />
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TRANSAKSI ==================== -->
+    <section id="tab-transaksi" class="tab-view">
+      <div class="section-heading trx-heading-row">
+        <div>
+          <h2>Riwayat Transaksi</h2>
+          <p>Kelola dan pantau transaksi tersimpan</p>
+        </div>
+        <button type="button" class="btn-sync-sheet" onclick="syncAllDataFromSheet(true)">
+          <i class="fa-solid fa-rotate"></i> Sinkron Sheet
+        </button>
+      </div>
+
+      <div class="period-filter-card">
+        <div class="period-top-bar">
+          <div class="period-switch-group">
+            <button type="button" id="trxBtnHarian" class="period-btn active" onclick="setTrxMode('harian')">Harian</button>
+            <button type="button" id="trxBtnMingguan" class="period-btn" onclick="setTrxMode('mingguan')">Mingguan</button>
+            <button type="button" id="trxBtnBulanan" class="period-btn" onclick="setTrxMode('bulanan')">Bulanan</button>
+          </div>
+
+          <div id="trxMonthPickerWrap" class="month-picker-wrap hidden">
+            <i class="fa-regular fa-calendar"></i>
+            <select id="trxMonthSelect" class="month-select" onchange="setTrxMonth(this.value)">
+              <option value="0">Januari</option>
+              <option value="1">Februari</option>
+              <option value="2">Maret</option>
+              <option value="3">April</option>
+              <option value="4">Mei</option>
+              <option value="5">Juni</option>
+              <option value="6">Juli</option>
+              <option value="7">Agustus</option>
+              <option value="8">September</option>
+              <option value="9">Oktober</option>
+              <option value="10">November</option>
+              <option value="11">Desember</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="trx-summary-strip">
+          <div class="trx-sum-box">
+            <span class="trx-sum-label">Periode (<span id="trxPeriodeLabel">Harian</span>)</span>
+            <strong id="trxCountBadge" class="trx-sum-val">0 Trx</strong>
+          </div>
+          <div class="trx-sum-box">
+            <span class="trx-sum-label">Total Masuk</span>
+            <strong id="trxTotalMasuk" class="trx-sum-val is-income">Rp 0</strong>
+          </div>
+          <div class="trx-sum-box">
+            <span class="trx-sum-label">Piutang</span>
+            <strong id="trxTotalPiutang" class="trx-sum-val is-debt">Rp 0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="transaksiCardsList" class="trx-cards-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 4: REKAP ==================== -->
+    <section id="tab-rekap" class="tab-view">
+      <div class="section-heading trx-heading-row">
+        <div>
+          <h2>Rekap Penjualan</h2>
+          <p>Ringkasan omzet, estimasi laba, dan metode pembayaran</p>
+        </div>
+        <span id="rekapPeriodeChip" class="rekap-period-chip">Hari Ini</span>
+      </div>
+
+      <div class="period-filter-card">
+        <div class="period-top-bar">
+          <div class="period-switch-group">
+            <button type="button" id="rekapBtnHarian" class="period-btn active" onclick="setRekapMode('harian')">Harian</button>
+            <button type="button" id="rekapBtnMingguan" class="period-btn" onclick="setRekapMode('mingguan')">Mingguan</button>
+            <button type="button" id="rekapBtnBulanan" class="period-btn" onclick="setRekapMode('bulanan')">Bulanan</button>
+          </div>
+
+          <div id="rekapMonthPickerWrap" class="month-picker-wrap hidden">
+            <i class="fa-regular fa-calendar"></i>
+            <select id="rekapMonthSelect" class="month-select" onchange="setRekapMonth(this.value)">
+              <option value="0">Januari</option>
+              <option value="1">Februari</option>
+              <option value="2">Maret</option>
+              <option value="3">April</option>
+              <option value="4">Mei</option>
+              <option value="5">Juni</option>
+              <option value="6">Juli</option>
+              <option value="7">Agustus</option>
+              <option value="8">September</option>
+              <option value="9">Oktober</option>
+              <option value="10">November</option>
+              <option value="11">Desember</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="rekap-hero-grid">
+        <div class="rekap-hero-card is-omzet">
+          <div class="rekap-hero-top">
+            <span>Total Omzet</span>
+            <i class="fa-solid fa-coins"></i>
+          </div>
+          <strong id="rekapOmzet" class="rekap-hero-amount">Rp 0</strong>
+          <small class="rekap-hero-sub">Periode <span id="rekapPeriodeLabel">Harian</span></small>
+        </div>
+
+        <div class="rekap-hero-card is-laba">
+          <div class="rekap-hero-top">
+            <span>Estimasi Laba</span>
+            <i class="fa-solid fa-arrow-trend-up"></i>
+          </div>
+          <strong id="rekapLaba" class="rekap-hero-amount">Rp 0</strong>
+          <small class="rekap-hero-sub">Selisih jual &amp; harga awal</small>
+        </div>
+      </div>
+
+      <div class="rekap-kpi-row">
+        <div class="rekap-kpi-card">
+          <span class="rekap-kpi-label"><i class="fa-solid fa-receipt"></i> Jumlah Transaksi</span>
+          <strong id="rekapJumlahTrx" class="rekap-kpi-val">0</strong>
+        </div>
+        <div class="rekap-kpi-card">
+          <span class="rekap-kpi-label"><i class="fa-solid fa-scale-balanced"></i> Rata-rata / Trx</span>
+          <strong id="rekapRataTrx" class="rekap-kpi-val">Rp 0</strong>
+        </div>
+        <div class="rekap-kpi-card is-debt-kpi">
+          <span class="rekap-kpi-label"><i class="fa-solid fa-file-invoice-dollar"></i> Total Piutang</span>
+          <strong id="rekapPiutang" class="rekap-kpi-val">Rp 0</strong>
+        </div>
+      </div>
+
+      <div class="rekap-card">
+        <div class="rekap-card-header">
+          <h3><i class="fa-solid fa-wallet"></i> Rincian per Metode Bayar</h3>
+          <span id="rekapMetodeCount" class="rekap-mini-badge">0 Metode</span>
+        </div>
+        <div id="rekapMetodeList" class="stack-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: AKUN ==================== -->
+    <section id="tab-akun" class="tab-view">
+      <!-- FORM LOGIN / DAFTAR -->
+      <div id="authSection" class="auth-card">
+        <div class="auth-brand-top">
+          <div class="auth-logo-mark">
+            <i class="fa-solid fa-store"></i>
+          </div>
+          <h2 id="authCardHeading">KASIRMU</h2>
+          <p id="authCardSubtitle">Masuk &amp; Daftarkan Ke Kasirmu, Raih Mimpimu Dengan Kasirmu</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" id="btnShowLogin" class="auth-tab active" onclick="switchAuthMode('login')">Masuk</button>
+          <button type="button" id="btnShowRegister" class="auth-tab" onclick="switchAuthMode('register')">Daftar Akun</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" class="auth-form">
+          <div class="field">
+            <label for="loginIdentifier">Username atau Email</label>
+            <input type="text" id="loginIdentifier" required placeholder="Contoh: toko_berkah atau email@toko.com" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="loginPassword" required placeholder="Masukkan password" />
               <button
                 type="button"
-                class="toggle-pass-btn"
+                class="btn-toggle-password"
                 onclick="togglePasswordVisibility('loginPassword', this)"
                 aria-label="Tampilkan atau sembunyikan password"
-                title="Tampilkan / Sembunyikan Password"
               >
                 <i class="fa-regular fa-eye"></i>
               </button>
             </div>
           </div>
-          <button type="submit" class="auth-submit-solid w-100 mt-10" id="btnLoginSubmit">
+          <button type="submit" id="btnLoginSubmit" class="btn-primary">
             <i class="fa-solid fa-right-to-bracket"></i> Masuk ke KASIRMU
           </button>
 
-          <div class="auth-google-divider" style="display:flex; align-items:center; gap:10px; margin:14px 0 10px; opacity:0.75; font-size:12px;">
-            <span style="flex:1; height:1px; background:currentColor; opacity:0.25;"></span>
-            <span>atau masuk dengan</span>
-            <span style="flex:1; height:1px; background:currentColor; opacity:0.25;"></span>
+          <div class="google-auth-divider">
+            <span>atau</span>
           </div>
-          <div id="googleSignInBtn" style="display:flex; justify-content:center; width:100%;"></div>
-
-          <div class="auth-helper-footer">
-            <span>Belum punya akun?</span>
-            <button type="button" class="auth-inline-link" onclick="switchAuthMode('register')">
-              Buat akun KASIRMU
-            </button>
+          <div class="google-btn-center">
+            <div id="googleSignInBtn"></div>
           </div>
         </form>
 
-        <!-- FORM DAFTAR AKUN -->
-        <form id="registerForm" class="mt-14 hidden auth-form-panel auth-form-smooth" onsubmit="handleRegister(event)">
-          <div class="form-group">
-            <label>Nama Toko</label>
-            <div class="input-icon-wrap">
-              <i class="fa-solid fa-shop"></i>
-              <input type="text" id="regStoreName" placeholder="Masukkan nama toko" required />
+        <form id="registerForm" onsubmit="handleRegister(event)" class="auth-form hidden">
+          <div class="field">
+            <label for="regStoreName">Nama Toko / Usaha</label>
+            <input type="text" id="regStoreName" required placeholder="Contoh: Warung Mbak Sari" />
+          </div>
+          <div class="field">
+            <label for="regSellerName">Nama Penjual</label>
+            <input type="text" id="regSellerName" required placeholder="Contoh: Sari Wulandari" />
+          </div>
+          <div class="field">
+            <label for="regUsername">Username (otomatis jadi folder Drive)</label>
+            <input type="text" id="regUsername" required placeholder="Contoh: warungsari (huruf kecil & angka)" pattern="[a-zA-Z0-9_]+" />
+          </div>
+          <div class="field">
+            <label for="regWa">Nomor WhatsApp</label>
+            <input type="tel" id="regWa" required placeholder="Contoh: 081234567890" />
+          </div>
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" required placeholder="nama@email.com" />
+          </div>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="regPassword" required placeholder="Buat password" />
+              <button
+                type="button"
+                class="btn-toggle-password"
+                onclick="togglePasswordVisibility('regPassword', this)"
+                aria-label="Tampilkan atau sembunyikan password"
+              >
+                <i class="fa-regular fa-eye"></i>
+              </button>
             </div>
           </div>
-          <div class="form-group">
-            <label>Nama Penjual</label>
-            <div class="input-icon-wrap">
-              <i class="fa-regular fa-id-badge"></i>
-              <input type="text" id="regSellerName" placeholder="Masukkan nama penjual" required />
+          <div class="field">
+            <label for="regConfirmPassword">Konfirmasi Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="regConfirmPassword" required placeholder="Ulangi password" />
+              <button
+                type="button"
+                class="btn-toggle-password"
+                onclick="togglePasswordVisibility('regConfirmPassword', this)"
+                aria-label="Tampilkan atau sembunyikan konfirmasi password"
+              >
+                <i class="fa-regular fa-eye"></i>
+              </button>
             </div>
           </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label>Username</label>
-              <div class="input-icon-wrap">
-                <i class="fa-solid fa-at"></i>
-                <input type="text" id="regUsername" placeholder="username" required />
-              </div>
-            </div>
-            <div class="form-group">
-              <label>Nomor WA</label>
-              <div class="input-icon-wrap">
-                <i class="fa-brands fa-whatsapp"></i>
-                <input type="tel" id="regWa" value="0" placeholder="087800000000" required />
-              </div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Email</label>
-            <div class="input-icon-wrap">
-              <i class="fa-regular fa-envelope"></i>
-              <input type="email" id="regEmail" placeholder="email@gmail.com" required />
-            </div>
-          </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="regPassword">Password</label>
-              <div class="input-icon-wrap has-toggle-right">
-                <i class="fa-solid fa-lock"></i>
-                <input type="password" id="regPassword" placeholder="Password" required />
-                <button
-                  type="button"
-                  class="toggle-pass-btn"
-                  onclick="togglePasswordVisibility('regPassword', this)"
-                  aria-label="Tampilkan atau sembunyikan password"
-                  title="Tampilkan / Sembunyikan Password"
-                >
-                  <i class="fa-regular fa-eye"></i>
-                </button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="regConfirmPassword">Konfirmasi</label>
-              <div class="input-icon-wrap has-toggle-right">
-                <i class="fa-solid fa-shield-halved"></i>
-                <input type="password" id="regConfirmPassword" placeholder="Ulangi" required />
-                <button
-                  type="button"
-                  class="toggle-pass-btn"
-                  onclick="togglePasswordVisibility('regConfirmPassword', this)"
-                  aria-label="Tampilkan atau sembunyikan konfirmasi password"
-                  title="Tampilkan / Sembunyikan Password"
-                >
-                  <i class="fa-regular fa-eye"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-          <button type="submit" class="auth-submit-solid w-100 mt-10" id="btnRegisterSubmit">
+          <button type="submit" id="btnRegisterSubmit" class="btn-primary">
             <i class="fa-solid fa-user-plus"></i> Buat Akun KASIRMU
           </button>
 
-          <div class="auth-google-divider" style="display:flex; align-items:center; gap:10px; margin:14px 0 10px; opacity:0.75; font-size:12px;">
-            <span style="flex:1; height:1px; background:currentColor; opacity:0.25;"></span>
-            <span>atau daftar cepat dengan</span>
-            <span style="flex:1; height:1px; background:currentColor; opacity:0.25;"></span>
+          <div class="google-auth-divider">
+            <span>atau daftar cepat</span>
           </div>
-          <div id="googleSignUpBtn" style="display:flex; justify-content:center; width:100%;"></div>
-
-          <div class="auth-helper-footer">
-            <span>Sudah punya akun?</span>
-            <button type="button" class="auth-inline-link" onclick="switchAuthMode('login')">
-              Masuk di sini
-            </button>
+          <div class="google-btn-center">
+            <div id="googleSignUpBtn"></div>
           </div>
         </form>
+      </div>
+
+      <!-- PROFIL SETELAH LOGIN -->
+      <div id="profileSection" class="profile-wrap hidden">
+        <div class="profile-card">
+          <div class="profile-top">
+            <div id="profAvatar" class="profile-avatar-lg">AK</div>
+            <div class="profile-info">
+              <h2 id="profSellerName">Nama Penjual</h2>
+              <p id="profStoreName" class="store-badge">Nama Toko</p>
+              <span id="profUsername" class="user-handle">@username</span>
+            </div>
+            <div class="profile-actions-right">
+              <button type="button" class="btn-edit-profile" onclick="openEditProfileModal(false)">
+                <i class="fa-solid fa-user-pen"></i> Edit Profil
+              </button>
+              <button type="button" class="btn-logout" onclick="handleLogout()">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar
+              </button>
+            </div>
+          </div>
+
+          <div class="profile-stats">
+            <div class="stat-box">
+              <strong id="profTotalProducts">0</strong>
+              <span>Barang Saya</span>
+            </div>
+            <div class="stat-box">
+              <strong id="profTotalTrx">0</strong>
+              <span>Transaksi</span>
+            </div>
+            <div class="stat-box">
+              <strong id="profFolderName">-</strong>
+              <span>Folder Drive</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PENGATURAN TAMPILAN (TEMA WARNA & GAYA UI) -->
+        <div class="appearance-card">
+          <h3><i class="fa-solid fa-palette"></i> Pengaturan Tampilan</h3>
+
+          <div class="appearance-block">
+            <div class="tone-switch-header">
+              <span class="appearance-label">Tema Warna</span>
+              <div class="tone-pill-switch">
+                <button type="button" id="toneBtnTua" class="tone-pill-btn active" onclick="switchColorToneGroup('tua')">Warna Tua</button>
+                <button type="button" id="toneBtnMuda" class="tone-pill-btn" onclick="switchColorToneGroup('muda')">Warna Muda</button>
+              </div>
+            </div>
+
+            <div id="colorGroupTua" class="color-swatches-grid">
+              <button type="button" class="swatch-btn" data-color="merah-tua" onclick="setColorTheme('merah-tua')">
+                <span class="swatch-dot" style="background:#991b1b;"></span>Merah Tua
+              </button>
+              <button type="button" class="swatch-btn" data-color="biru-tua" onclick="setColorTheme('biru-tua')">
+                <span class="swatch-dot" style="background:#1e40af;"></span>Biru Tua
+              </button>
+              <button type="button" class="swatch-btn" data-color="hijau-tua" onclick="setColorTheme('hijau-tua')">
+                <span class="swatch-dot" style="background:#166534;"></span>Hijau Tua
+              </button>
+              <button type="button" class="swatch-btn" data-color="kuning-tua" onclick="setColorTheme('kuning-tua')">
+                <span class="swatch-dot" style="background:#a16207;"></span>Kuning Tua
+              </button>
+              <button type="button" class="swatch-btn" data-color="ungu-tua" onclick="setColorTheme('ungu-tua')">
+                <span class="swatch-dot" style="background:#6b21a8;"></span>Ungu Tua
+              </button>
+              <button type="button" class="swatch-btn" data-color="hitam" onclick="setColorTheme('hitam')">
+                <span class="swatch-dot" style="background:#111827;"></span>Hitam
+              </button>
+            </div>
+
+            <div id="colorGroupMuda" class="color-swatches-grid hidden">
+              <button type="button" class="swatch-btn" data-color="merah-muda" onclick="setColorTheme('merah-muda')">
+                <span class="swatch-dot" style="background:#fda4af;"></span>Merah Muda
+              </button>
+              <button type="button" class="swatch-btn" data-color="biru-muda" onclick="setColorTheme('biru-muda')">
+                <span class="swatch-dot" style="background:#93c5fd;"></span>Biru Muda
+              </button>
+              <button type="button" class="swatch-btn" data-color="hijau-muda" onclick="setColorTheme('hijau-muda')">
+                <span class="swatch-dot" style="background:#86efac;"></span>Hijau Muda
+              </button>
+              <button type="button" class="swatch-btn" data-color="kuning-muda" onclick="setColorTheme('kuning-muda')">
+                <span class="swatch-dot" style="background:#fde047;"></span>Kuning Muda
+              </button>
+              <button type="button" class="swatch-btn" data-color="ungu-muda" onclick="setColorTheme('ungu-muda')">
+                <span class="swatch-dot" style="background:#d8b4fe;"></span>Ungu Muda
+              </button>
+              <button type="button" class="swatch-btn" data-color="putih" onclick="setColorTheme('putih')">
+                <span class="swatch-dot" style="background:#ffffff; border:1px solid #cbd5e1;"></span>Putih
+              </button>
+            </div>
+          </div>
+
+          <div class="appearance-block">
+            <span class="appearance-label">Gaya UI</span>
+            <div class="ui-style-grid">
+              <button type="button" class="ui-style-btn active" data-ui="default" onclick="setUiStyle('default')">Default</button>
+              <button type="button" class="ui-style-btn" data-ui="minimalis" onclick="setUiStyle('minimalis')">Minimalis</button>
+              <button type="button" class="ui-style-btn" data-ui="glass" onclick="setUiStyle('glass')">Glass</button>
+              <button type="button" class="ui-style-btn" data-ui="neumorphism" onclick="setUiStyle('neumorphism')">Neumorphism</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DROPDOWN UPLOAD BARANG BARU -->
+        <div class="upload-dropdown-card">
+          <button type="button" class="upload-dropdown-header" onclick="toggleUploadDropdown()">
+            <div class="upload-header-left">
+              <span class="upload-header-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+              <div>
+                <h3>Upload Barang Baru</h3>
+                <p>Simpan ke folder Google Drive sesuai username</p>
+              </div>
+            </div>
+            <i id="uploadDropdownArrow" class="fa-solid fa-chevron-down dropdown-arrow"></i>
+          </button>
+
+          <div id="uploadDropdownContent" class="upload-dropdown-content">
+            <form id="uploadProductForm" onsubmit="handleUploadProduct(event)" class="upload-form">
+              <div class="field">
+                <label class="upload-file-box" id="upProdDropzone" for="upProdPhoto">
+                  <span class="upload-file-icon"><i class="fa-regular fa-image"></i></span>
+                  <div class="upload-file-copy">
+                    <strong id="upProdFileName">Pilih Foto Barang</strong>
+                    <small>Otomatis dipotong rasio kotak 1:1</small>
+                  </div>
+                  <span class="upload-file-badge">Galeri</span>
+                </label>
+                <input type="file" id="upProdPhoto" accept="image/*" class="sr-only-file" onchange="previewSquareImage(event, 'squarePreviewWrap', 'squarePreviewImg', 'upload')" />
+              </div>
+
+              <div id="squarePreviewWrap" class="square-preview-wrap hidden">
+                <img id="squarePreviewImg" alt="Preview Kotak 1:1" />
+                <span>Preview Kotak 1:1</span>
+              </div>
+
+              <div class="field">
+                <label for="upProdName">Nama Barang</label>
+                <input type="text" id="upProdName" required placeholder="Contoh: Kopi Susu Gula Aren" />
+              </div>
+
+              <div class="upload-grid-2">
+                <div class="field">
+                  <label for="upProdCostPrice">Harga Awal (Rp)</label>
+                  <input type="number" id="upProdCostPrice" min="0" required placeholder="Contoh: 8000" />
+                </div>
+                <div class="field">
+                  <label for="upProdPrice">Harga Jual (Rp)</label>
+                  <input type="number" id="upProdPrice" min="1" required placeholder="Contoh: 12000" />
+                </div>
+              </div>
+
+              <div class="upload-grid-2">
+                <div class="field">
+                  <label for="upProdCategory">Kategori</label>
+                  <select id="upProdCategory" required>
+                    <option value="Makanan">Makanan</option>
+                    <option value="Jajan">Jajan</option>
+                    <option value="Minuman">Minuman</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="upProdBarcode">Barcode (Opsional)</label>
+                  <div class="barcode-input-group">
+                    <input type="text" id="upProdBarcode" placeholder="Scan / ketik barcode" />
+                    <button type="button" class="btn-mini-scan" onclick="openBarcodeScanner('upload')" title="Scan Barcode">
+                      <i class="fa-solid fa-barcode"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" id="btnUploadSubmit" class="btn-primary">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- DAFTAR BARANG SAYA -->
+        <div class="my-products-card">
+          <div class="my-products-header">
+            <h3>Barang Saya</h3>
+            <span id="myProdCountBadge" class="prod-count-badge">0 Barang</span>
+          </div>
+
+          <div class="my-catalog-search-box">
+            <i class="fa-solid fa-magnifying-glass search-icon-left"></i>
+            <input
+              type="text"
+              id="myCatalogSearchInput"
+              class="my-catalog-search-input"
+              placeholder="Cari nama barang atau barcode..."
+              oninput="handleMyCatalogSearch(this.value)"
+            />
+            <button
+              type="button"
+              id="btnClearCatalogSearch"
+              class="btn-clear-search hidden"
+              onclick="clearMyCatalogSearch()"
+              title="Hapus pencarian"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div id="myUploadedList" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION (FLOATING PILL CAPSULE) -->
+  <nav class="bottom-nav" aria-label="Navigasi Utama">
+    <div id="bottomNavInner" class="bottom-nav-inner">
+      <span id="navActiveGlider" class="nav-active-glider"></span>
+      <button type="button" class="nav-pill active" data-tab="home" onclick="switchTab('home')">
+        <i class="fa-solid fa-house"></i>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="kasir" onclick="switchTab('kasir')">
+        <i class="fa-solid fa-cash-register"></i>
+        <span>Kasir</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="transaksi" onclick="switchTab('transaksi')">
+        <i class="fa-solid fa-receipt"></i>
+        <span>Transaksi</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="rekap" onclick="switchTab('rekap')">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Rekap</span>
+      </button>
+      <button type="button" class="nav-pill" data-tab="akun" onclick="switchTab('akun')">
+        <i class="fa-solid fa-user"></i>
+        <span>Akun</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL CHECKOUT -->
+  <div id="checkoutModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Pembayaran</h3>
+        <button type="button" class="icon-close" onclick="closeModal('checkoutModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="pay-total-banner">
+          <span>Total Tagihan</span>
+          <strong id="modalPayTotal">Rp 0</strong>
+        </div>
+
+        <div class="pay-methods">
+          <button type="button" class="pay-method active" onclick="selectPay('Tunai', this)">Tunai</button>
+          <button type="button" class="pay-method" onclick="selectPay('QRIS', this)">QRIS</button>
+          <button type="button" class="pay-method" onclick="selectPay('Transfer', this)">Transfer</button>
+          <button type="button" class="pay-method" onclick="selectPay('E-Wallet', this)">E-Wallet</button>
+          <button type="button" class="pay-method" onclick="selectPay('Piutang', this)">Piutang</button>
+        </div>
+
+        <div id="tunaiBox" class="field">
+          <label>Nominal Tunai Cepat</label>
+          <div class="cash-preset-grid">
+            <button type="button" class="cash-preset-btn active" data-preset="pas" onclick="applyCashPreset('pas', this)">Uang Pas</button>
+            <button type="button" class="cash-preset-btn" data-preset="10000" onclick="applyCashPreset(10000, this)">Rp 10.000</button>
+            <button type="button" class="cash-preset-btn" data-preset="20000" onclick="applyCashPreset(20000, this)">Rp 20.000</button>
+            <button type="button" class="cash-preset-btn" data-preset="50000" onclick="applyCashPreset(50000, this)">Rp 50.000</button>
+            <button type="button" class="cash-preset-btn" data-preset="100000" onclick="applyCashPreset(100000, this)">Rp 100.000</button>
+            <button type="button" class="cash-preset-btn" data-preset="lainnya" onclick="applyCashPreset('lainnya', this)">Lainnya</button>
+          </div>
+
+          <div id="customCashInputWrap" class="custom-cash-wrap hidden">
+            <label for="uangDiterimaInput">Masukkan Nominal Tunai (Rp)</label>
+            <input type="number" id="uangDiterimaInput" placeholder="Ketik nominal uang diterima" oninput="hitungKembalian()" />
+          </div>
+
+          <div class="kembalian-box">
+            <span>Kembalian</span>
+            <strong id="kembalianText">Rp 0</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" onclick="selesaikanTransaksi()">Konfirmasi &amp; Cetak Struk</button>
       </div>
     </div>
   </div>
 
-  <!-- LAYAR APLIKASI UTAMA (MUNCUL SETELAH LOGIN / DAFTAR) -->
-  <div class="app-wrapper" id="mainAppShell">
-    <!-- HEADER ATAS -->
-    <header class="app-header" id="mainAppHeader">
-      <div class="header-top">
-        <div class="user-profile" id="headerProfileArea" onclick="switchTab('akun')">
-          <div class="avatar" id="headerAvatar"><i class="fa-regular fa-user"></i></div>
-          <div class="user-info">
-            <h1 id="headerTitle">KASIRMU</h1>
-            <p id="headerSubtitle">Nama Penjual</p>
-          </div>
-        </div>
-        <div class="header-actions">
-          <button type="button" class="icon-btn cart-trigger-mobile" id="btnOpenCart" onclick="toggleCartDrawer()" title="Buka Keranjang">
-            <i class="fa-solid fa-bag-shopping"></i>
-            <span class="cart-badge" id="mobileCartCount">0</span>
+  <!-- MODAL STRUK MINI 58MM -->
+  <div id="receiptModal" class="modal">
+    <div class="modal-box receipt-modal-box">
+      <div class="modal-head">
+        <h3>Struk Pembayaran</h3>
+        <button type="button" class="icon-close" onclick="closeModal('receiptModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body receipt-modal-body">
+        <div id="receiptContent" class="mini-printer-slip"></div>
+        <div class="receipt-actions-row">
+          <button type="button" class="btn-primary btn-print-receipt" onclick="printMiniReceipt()">
+            <i class="fa-solid fa-print"></i> Cetak Struk (58mm)
+          </button>
+          <button type="button" class="btn-secondary-close" onclick="closeModal('receiptModal')">
+            Selesai
           </button>
         </div>
       </div>
-
-      <div class="store-location-bar">
-        <div class="header-icon-strip" id="headerIconStrip">
-          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Semua')" title="Kasir">
-            <i class="fa-solid fa-cash-register"></i>
-          </button>
-          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Makanan')" title="Makanan">
-            <i class="fa-solid fa-utensils"></i>
-          </button>
-          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Jajan')" title="Jajan">
-            <i class="fa-solid fa-cookie-bite"></i>
-          </button>
-          <button type="button" class="header-quick-icon" onclick="goToKasirCategory('Minuman')" title="Minuman">
-            <i class="fa-solid fa-mug-hot"></i>
-          </button>
-        </div>
-        <button type="button" class="header-cart-link" onclick="toggleCartDrawer()" id="headerCartTotalText">
-          Keranjang: Rp 0
-        </button>
-      </div>
-    </header>
-
-    <!-- KONTEN UTAMA -->
-    <main class="main-container">
-      <!-- ==================== 1. HOME ==================== -->
-      <section id="tab-home" class="tab-view active">
-        <div class="big-table-box">
-          <div class="big-table-title">Menu Utama</div>
-          <div class="three-sub-grid">
-            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Semua')">
-              <i class="fa-solid fa-border-all"></i>
-              <span>Semua</span>
-            </button>
-            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Makanan')">
-              <i class="fa-solid fa-utensils"></i>
-              <span>Makanan</span>
-            </button>
-            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Jajan')">
-              <i class="fa-solid fa-cookie-bite"></i>
-              <span>Jajan</span>
-            </button>
-            <button type="button" class="sub-table-card" onclick="goToKasirCategory('Minuman')">
-              <i class="fa-solid fa-mug-hot"></i>
-              <span>Minuman</span>
-            </button>
-            <button type="button" class="sub-table-card" onclick="switchTab('transaksi')">
-              <i class="fa-solid fa-receipt"></i>
-              <span>Transaksi</span>
-            </button>
-            <button type="button" class="sub-table-card" onclick="switchTab('rekap')">
-              <i class="fa-solid fa-chart-column"></i>
-              <span>Rekap</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="big-table-box mt-14">
-          <div class="big-table-title">Kanal &amp; Lainnya</div>
-          <div class="three-sub-grid small-cards">
-            <a class="sub-table-card mini-card" href="https://tiktok.com/@fenditiktok__" target="_blank" rel="noopener noreferrer">
-              <i class="fa-brands fa-tiktok"></i>
-              <span>TikTok</span>
-            </a>
-            <a class="sub-table-card mini-card" href="https://wa.me/6285854325988" target="_blank" rel="noopener noreferrer">
-              <i class="fa-brands fa-whatsapp"></i>
-              <span>WhatsApp</span>
-            </a>
-            <a class="sub-table-card mini-card" href="https://saweria.co/fendimadura" target="_blank" rel="noopener noreferrer">
-              <i class="fa-solid fa-hand-holding-heart"></i>
-              <span>Donasi</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 2. KASIR & KERANJANG MODERN ==================== -->
-      <section id="tab-kasir" class="tab-view">
-        <div class="kasir-layout">
-          <div class="kasir-catalog">
-            <div class="kasir-toolbar">
-              <div class="category-filter-scroll" id="categoryFilterScroll">
-                <button type="button" class="filter-chip active" id="filterBtnSemua" onclick="setKasirFilter('Semua')">
-                  Semua
-                </button>
-                <button type="button" class="filter-chip" id="filterBtnMakanan" onclick="setKasirFilter('Makanan')">
-                  Makanan
-                </button>
-                <button type="button" class="filter-chip" id="filterBtnJajan" onclick="setKasirFilter('Jajan')">
-                  Jajan
-                </button>
-                <button type="button" class="filter-chip" id="filterBtnMinuman" onclick="setKasirFilter('Minuman')">
-                  Minuman
-                </button>
-              </div>
-
-              <div class="kasir-action-pills">
-                <button type="button" class="btn-scan-kasir" onclick="openBarcodeScanner('kasir')">
-                  <i class="fa-solid fa-barcode"></i> Scan
-                </button>
-                <button type="button" class="btn-add-mini" onclick="syncAllDataFromSheet(true)" title="Muat Ulang">
-                  <i class="fa-solid fa-rotate"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="product-grid-2col" id="kasirProductGrid"></div>
-          </div>
-
-          <aside class="cart-panel" id="cartPanel">
-            <div class="cart-header">
-              <button type="button" class="back-circle-btn" onclick="toggleCartDrawer()" title="Tutup Keranjang">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-              <div class="cart-header-title">
-                <h2>Keranjang Kasir</h2>
-                <span class="cart-item-pill" id="cartDrawerItemCount">0 Item</span>
-              </div>
-              <button type="button" class="clear-cart-btn" onclick="confirmClearCart()" title="Kosongkan">
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
-            </div>
-
-            <div class="cart-items" id="cartItemsContainer">
-              <div class="empty-state">
-                <i class="fa-solid fa-basket-shopping"></i>
-                <p>Keranjang masih kosong.</p>
-              </div>
-            </div>
-
-            <div class="cart-summary">
-              <div class="form-row-2 compact-inputs">
-                <div>
-                  <label>Diskon (%)</label>
-                  <input type="number" id="diskonInput" value="0" min="0" max="100" oninput="updateCartSummary()" />
-                </div>
-                <div>
-                  <label>Pajak (%)</label>
-                  <input type="number" id="pajakInput" value="0" min="0" max="100" oninput="updateCartSummary()" />
-                </div>
-              </div>
-
-              <div class="summary-rows">
-                <div class="summary-row">
-                  <span>Subtotal</span>
-                  <span id="sumSubtotal">Rp 0</span>
-                </div>
-                <div class="summary-row">
-                  <span>Diskon</span>
-                  <span id="sumDiskon">- Rp 0</span>
-                </div>
-                <div class="summary-row">
-                  <span>Pajak</span>
-                  <span id="sumPajak">Rp 0</span>
-                </div>
-                <div class="summary-row total-row">
-                  <span>Total Bayar</span>
-                  <span id="sumTotal">Rp 0</span>
-                </div>
-              </div>
-
-              <button type="button" class="btn-primary w-100 cart-pay-cta" onclick="openCheckoutModal()">
-                <i class="fa-solid fa-credit-card"></i>
-                <span>Bayar</span>
-                <strong id="sumBtnTotal">Rp 0</strong>
-              </button>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- ==================== 3. TRANSAKSI MODERN + HARIAN/MINGGUAN/BULANAN ==================== -->
-      <section id="tab-transaksi" class="tab-view">
-        <div class="rekap-hero-bar">
-          <div class="rekap-hero-text">
-            <div class="rekap-title-row">
-              <div>
-                <span class="rekap-kicker">Catatan Penjualan</span>
-                <h2>Riwayat Transaksi</h2>
-              </div>
-              <button type="button" class="btn-sync-pill" onclick="syncAllDataFromSheet(true)" title="Sinkronkan dari Spreadsheet">
-                <i class="fa-solid fa-rotate"></i> Sync Sheet
-              </button>
-            </div>
-          </div>
-          <div class="rekap-switch">
-            <button type="button" class="rekap-tab active" id="trxBtnHarian" onclick="setTrxMode('harian')">
-              Harian
-            </button>
-            <button type="button" class="rekap-tab" id="trxBtnMingguan" onclick="setTrxMode('mingguan')">
-              Mingguan
-            </button>
-            <button type="button" class="rekap-tab" id="trxBtnBulanan" onclick="setTrxMode('bulanan')">
-              Bulanan
-            </button>
-          </div>
-        </div>
-
-        <div class="period-month-picker hidden mt-10" id="trxMonthPickerWrap">
-          <label for="trxMonthSelect"><i class="fa-regular fa-calendar-days"></i> Pilih Bulan:</label>
-          <select id="trxMonthSelect" onchange="setTrxMonth(this.value)">
-            <option value="0">Januari</option>
-            <option value="1">Februari</option>
-            <option value="2">Maret</option>
-            <option value="3">April</option>
-            <option value="4">Mei</option>
-            <option value="5">Juni</option>
-            <option value="6">Juli</option>
-            <option value="7">Agustus</option>
-            <option value="8">September</option>
-            <option value="9">Oktober</option>
-            <option value="10">November</option>
-            <option value="11">Desember</option>
-          </select>
-        </div>
-
-        <div class="trx-summary-strip mt-12">
-          <div class="trx-mini-card">
-            <span><i class="fa-solid fa-circle-check"></i> Total Masuk (<span id="trxPeriodeLabel">Harian</span>)</span>
-            <strong id="trxTotalMasuk">Rp 0</strong>
-          </div>
-          <div class="trx-mini-card">
-            <span><i class="fa-solid fa-clock-rotate-left"></i> Piutang (<span id="trxCountBadge">0 Trx</span>)</span>
-            <strong id="trxTotalPiutang">Rp 0</strong>
-          </div>
-        </div>
-
-        <div id="transaksiCardsList" class="trx-cards-stack mt-14"></div>
-      </section>
-
-      <!-- ==================== 4. REKAP MODERN + HARIAN/MINGGUAN/BULANAN ==================== -->
-      <section id="tab-rekap" class="tab-view">
-        <div class="rekap-hero-bar">
-          <div class="rekap-hero-text">
-            <span class="rekap-kicker">Laporan Performa Toko</span>
-            <h2>Rekap Hasil</h2>
-          </div>
-          <div class="rekap-switch">
-            <button type="button" class="rekap-tab active" id="rekapBtnHarian" onclick="setRekapMode('harian')">
-              Harian
-            </button>
-            <button type="button" class="rekap-tab" id="rekapBtnMingguan" onclick="setRekapMode('mingguan')">
-              Mingguan
-            </button>
-            <button type="button" class="rekap-tab" id="rekapBtnBulanan" onclick="setRekapMode('bulanan')">
-              Bulanan
-            </button>
-          </div>
-        </div>
-
-        <div class="period-month-picker hidden mt-10" id="rekapMonthPickerWrap">
-          <label for="rekapMonthSelect"><i class="fa-regular fa-calendar-days"></i> Pilih Bulan:</label>
-          <select id="rekapMonthSelect" onchange="setRekapMonth(this.value)">
-            <option value="0">Januari</option>
-            <option value="1">Februari</option>
-            <option value="2">Maret</option>
-            <option value="3">April</option>
-            <option value="4">Mei</option>
-            <option value="5">Juni</option>
-            <option value="6">Juli</option>
-            <option value="7">Agustus</option>
-            <option value="8">September</option>
-            <option value="9">Oktober</option>
-            <option value="10">November</option>
-            <option value="11">Desember</option>
-          </select>
-        </div>
-
-        <div class="rekap-featured-banner mt-12">
-          <div class="rekap-featured-top">
-            <span class="rekap-featured-label">Total Omzet (<span id="rekapPeriodeLabel">Harian</span>)</span>
-            <span class="rekap-period-chip" id="rekapPeriodeChip">Hari Ini</span>
-          </div>
-          <strong class="rekap-featured-amount" id="rekapOmzet">Rp 0</strong>
-          <div class="rekap-featured-sub">
-            <span><i class="fa-solid fa-coins"></i> Laba Bersih: <strong id="rekapLaba">Rp 0</strong></span>
-            <span><i class="fa-solid fa-receipt"></i> <strong id="rekapJumlahTrx">0</strong> Transaksi</span>
-          </div>
-        </div>
-
-        <div class="rekap-kpi-grid mt-12">
-          <div class="rekap-kpi-card">
-            <div class="rekap-kpi-icon icon-profit">
-              <i class="fa-solid fa-arrow-trend-up"></i>
-            </div>
-            <div class="rekap-kpi-info">
-              <span>Rata-Rata / Trx</span>
-              <strong id="rekapRataTrx">Rp 0</strong>
-            </div>
-          </div>
-
-          <div class="rekap-kpi-card">
-            <div class="rekap-kpi-icon icon-debt">
-              <i class="fa-solid fa-clock-rotate-left"></i>
-            </div>
-            <div class="rekap-kpi-info">
-              <span>Piutang Aktif</span>
-              <strong id="rekapPiutang">Rp 0</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-box mt-14 rekap-method-card">
-          <div class="card-section-head">
-            <div class="card-head-title">
-              <i class="fa-solid fa-wallet"></i>
-              <h3>Ringkasan Metode Pembayaran</h3>
-            </div>
-            <span class="badge-pill" id="rekapMetodeCount">0 Metode</span>
-          </div>
-          <div id="rekapMetodeList" class="rekap-method-list mt-12"></div>
-        </div>
-      </section>
-
-      <!-- ==================== 5. AKUN (SETELAH LOGIN) ==================== -->
-      <section id="tab-akun" class="tab-view">
-        <div id="profileSection" class="akun-stable-stack">
-          <div class="profile-hero-card">
-            <div class="profile-cover-strip">
-              <div class="profile-top-actions">
-                <button type="button" class="hero-pill-btn" onclick="openEditProfileModal()" title="Edit Profil">
-                  <i class="fa-solid fa-pen"></i>
-                  <span>Edit Profil</span>
-                </button>
-                <button type="button" class="hero-pill-btn danger-pill" onclick="handleLogout()" title="Keluar Akun">
-                  <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                  <span>Keluar</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="profile-hero-content">
-              <div class="profile-avatar-ring">
-                <div class="profile-avatar-lg" id="profAvatar">AK</div>
-              </div>
-
-              <div class="profile-identity-block">
-                <div class="prof-store-pill">
-                  <i class="fa-solid fa-store"></i>
-                  <span id="profStoreName">Nama Toko</span>
-                </div>
-                <h3 id="profSellerName">Nama Penjual</h3>
-                <p id="profUsername" class="prof-sub-meta">@username • WA: 08xxx</p>
-              </div>
-
-              <div class="profile-mini-stats">
-                <div class="p-stat-box">
-                  <span class="p-stat-label">Barang Saya</span>
-                  <strong class="p-stat-val" id="profTotalProducts">0</strong>
-                </div>
-                <div class="p-stat-box">
-                  <span class="p-stat-label">Transaksi</span>
-                  <strong class="p-stat-val" id="profTotalTrx">0</strong>
-                </div>
-                <div class="p-stat-box">
-                  <span class="p-stat-label">Folder Drive</span>
-                  <strong class="p-stat-val status-active" id="profFolderName">-</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- DROPDOWN UPLOAD BARANG -->
-          <div class="dropdown-upload-box mt-14">
-            <button type="button" class="dropdown-trigger" id="uploadDropdownTrigger" onclick="toggleUploadDropdown()">
-              <div class="dropdown-trigger-left">
-                <div class="dz-header-badge">
-                  <i class="fa-solid fa-plus"></i>
-                </div>
-                <div class="dropdown-trigger-text">
-                  <strong>Tambah Barang Baru</strong>
-                  <span>Harga awal, harga jual, foto 1:1 &amp; barcode</span>
-                </div>
-              </div>
-              <div class="dropdown-arrow-circle" id="uploadDropdownArrow">
-                <i class="fa-solid fa-chevron-down"></i>
-              </div>
-            </button>
-
-            <div class="dropdown-content" id="uploadDropdownContent">
-              <form id="uploadProductForm" onsubmit="handleUploadProduct(event)">
-                <div class="form-group">
-                  <label>Nama Barang</label>
-                  <input type="text" id="upProdName" placeholder="Contoh: Nasi Goreng / Chitato / Es Teh" required />
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label>Harga Awal (Rp)</label>
-                    <input type="number" id="upProdCostPrice" placeholder="0" min="0" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Harga Jual (Rp)</label>
-                    <input type="number" id="upProdPrice" placeholder="0" min="1" required />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label>Kategori</label>
-                  <select id="upProdCategory">
-                    <option value="Makanan">Makanan</option>
-                    <option value="Jajan">Jajan</option>
-                    <option value="Minuman">Minuman</option>
-                    <option value="Semua">Semua</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label>Barcode (Opsional — untuk jajan/minuman)</label>
-                  <div class="barcode-input-row">
-                    <input type="text" id="upProdBarcode" placeholder="Kosongkan jika tanpa barcode" />
-                    <button type="button" class="btn-scan-inline" onclick="openBarcodeScanner('upload')" title="Scan Barcode">
-                      <i class="fa-solid fa-barcode"></i> Scan
-                    </button>
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label>Foto Barang (Otomatis Rasio 1:1)</label>
-                  <input type="file" id="upProdPhoto" class="file-input-hidden" accept="image/*" required onchange="previewSquareImage(event, 'squarePreviewWrap', 'squarePreviewImg', 'upload')" />
-                  <label for="upProdPhoto" class="custom-upload-dropzone" id="upProdDropzone">
-                    <div class="upload-dz-icon"><i class="fa-regular fa-image"></i></div>
-                    <div class="upload-dz-text">
-                      <strong id="upProdFileName">Pilih Foto Barang</strong>
-                      <span>Ketuk untuk buka galeri • Rasio otomatis 1:1</span>
-                    </div>
-                  </label>
-                </div>
-
-                <div id="squarePreviewWrap" class="square-preview-wrap hidden">
-                  <img id="squarePreviewImg" alt="Preview 1:1" />
-                </div>
-
-                <button type="submit" class="btn-primary w-100 mt-12" id="btnUploadSubmit">
-                  <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Barang
-                </button>
-              </form>
-            </div>
-          </div>
-
-          <!-- KATALOG BARANG SAYA (DROPDOWN PER KATEGORI + PENCARIAN) -->
-          <div class="card-box mt-14">
-            <div class="card-section-head">
-              <div class="card-head-title">
-                <i class="fa-solid fa-boxes-stacked"></i>
-                <h3>Katalog Barang Saya</h3>
-              </div>
-              <span class="badge-pill" id="myProdCountBadge">0 Barang</span>
-            </div>
-
-            <div class="catalog-search-wrap mt-12">
-              <i class="fa-solid fa-magnifying-glass"></i>
-              <input
-                type="text"
-                id="myCatalogSearchInput"
-                placeholder="Cari nama barang atau barcode..."
-                oninput="handleMyCatalogSearch(this.value)"
-              />
-              <button
-                type="button"
-                class="catalog-clear-search hidden"
-                id="btnClearCatalogSearch"
-                onclick="clearMyCatalogSearch()"
-                title="Hapus pencarian"
-              >
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <div id="myUploadedList" class="catalog-category-stack mt-12"></div>
-          </div>
-        </div>
-
-        <!-- PENGATURAN WARNA & GAYA UI -->
-        <div class="card-box mt-14" id="appearanceCardBox">
-          <div class="card-section-head">
-            <div class="card-head-title">
-              <i class="fa-solid fa-palette"></i>
-              <h3>Tampilan &amp; Tema</h3>
-            </div>
-            <div class="tone-switch-pills">
-              <button type="button" class="tone-pill active" id="toneBtnTua" onclick="switchColorToneGroup('tua')">Tua</button>
-              <button type="button" class="tone-pill" id="toneBtnMuda" onclick="switchColorToneGroup('muda')">Muda</button>
-            </div>
-          </div>
-
-          <!-- GRUP WARNA TUA -->
-          <div class="color-swatch-grid mt-12" id="colorGroupTua">
-            <button type="button" class="swatch-btn active" data-color="hijau-tua" onclick="setColorTheme('hijau-tua')">
-              <span class="swatch-dot" style="background:#1b4332;"></span>
-              <span>Hijau Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="biru-tua" onclick="setColorTheme('biru-tua')">
-              <span class="swatch-dot" style="background:#1e3a8a;"></span>
-              <span>Biru Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="ungu-tua" onclick="setColorTheme('ungu-tua')">
-              <span class="swatch-dot" style="background:#5b21b6;"></span>
-              <span>Ungu Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="merah-tua" onclick="setColorTheme('merah-tua')">
-              <span class="swatch-dot" style="background:#9f1239;"></span>
-              <span>Merah Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="oranye-tua" onclick="setColorTheme('oranye-tua')">
-              <span class="swatch-dot" style="background:#9a3412;"></span>
-              <span>Oranye Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="teal-tua" onclick="setColorTheme('teal-tua')">
-              <span class="swatch-dot" style="background:#115e59;"></span>
-              <span>Teal Tua</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="hitam" onclick="setColorTheme('hitam')">
-              <span class="swatch-dot" style="background:#18181b;"></span>
-              <span>Hitam</span>
-            </button>
-          </div>
-
-          <!-- GRUP WARNA MUDA -->
-          <div class="color-swatch-grid mt-12 hidden" id="colorGroupMuda">
-            <button type="button" class="swatch-btn" data-color="hijau-muda" onclick="setColorTheme('hijau-muda')">
-              <span class="swatch-dot" style="background:#86efac;"></span>
-              <span>Hijau Muda</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="biru-muda" onclick="setColorTheme('biru-muda')">
-              <span class="swatch-dot" style="background:#93c5fd;"></span>
-              <span>Biru Muda</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="ungu-muda" onclick="setColorTheme('ungu-muda')">
-              <span class="swatch-dot" style="background:#d8b4fe;"></span>
-              <span>Ungu Muda</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="merah-muda" onclick="setColorTheme('merah-muda')">
-              <span class="swatch-dot" style="background:#fda4af;"></span>
-              <span>Merah Muda</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="oranye-muda" onclick="setColorTheme('oranye-muda')">
-              <span class="swatch-dot" style="background:#fdba74;"></span>
-              <span>Oranye Muda</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="teal-muda" onclick="setColorTheme('teal-muda')">
-              <span class="swatch-dot" style="background:#5eead4;"></span>
-              <span>Teal Muda</span>
-            </button>
-            <button type="button" class="swatch-btn" data-color="putih" onclick="setColorTheme('putih')">
-              <span class="swatch-dot swatch-white" style="background:#ffffff;"></span>
-              <span>Putih</span>
-            </button>
-          </div>
-
-          <div class="ui-divider"></div>
-
-          <label class="field-lbl">Gaya Desain UI</label>
-          <div class="ui-style-grid mt-10">
-            <button type="button" class="ui-style-btn active" data-ui="default" onclick="setUiStyle('default')">
-              <i class="fa-solid fa-layer-group"></i>
-              <span>Default</span>
-            </button>
-            <button type="button" class="ui-style-btn" data-ui="glass" onclick="setUiStyle('glass')">
-              <i class="fa-solid fa-wand-magic-sparkles"></i>
-              <span>Glass</span>
-            </button>
-            <button type="button" class="ui-style-btn" data-ui="neumorphism" onclick="setUiStyle('neumorphism')">
-              <i class="fa-solid fa-cube"></i>
-              <span>Neumorphism</span>
-            </button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB BAR BAWAH TETAP + KOTAK SLIDING ANIMASI -->
-    <nav class="bottom-nav" id="bottomNav">
-      <div class="bottom-nav-inner" id="bottomNavInner">
-        <span class="nav-active-glider" id="navActiveGlider"></span>
-        <button type="button" class="nav-pill active" data-tab="home" onclick="switchTab('home')">
-          <i class="fa-solid fa-house"></i>
-          <span>Home</span>
-        </button>
-        <button type="button" class="nav-pill" data-tab="kasir" onclick="switchTab('kasir')">
-          <i class="fa-solid fa-cash-register"></i>
-          <span>Kasir</span>
-        </button>
-        <button type="button" class="nav-pill" data-tab="transaksi" onclick="switchTab('transaksi')">
-          <i class="fa-solid fa-receipt"></i>
-          <span>Transaksi</span>
-        </button>
-        <button type="button" class="nav-pill" data-tab="rekap" onclick="switchTab('rekap')">
-          <i class="fa-solid fa-chart-column"></i>
-          <span>Rekap</span>
-        </button>
-        <button type="button" class="nav-pill" data-tab="akun" onclick="switchTab('akun')">
-          <i class="fa-solid fa-user"></i>
-          <span>Akun</span>
-        </button>
-      </div>
-    </nav>
+    </div>
   </div>
 
-  <!-- MODAL EDIT TRANSAKSI (SINKRON DATABASE) -->
-  <div class="modal-backdrop" id="editTrxModal">
+  <!-- MODAL EDIT TRANSAKSI -->
+  <div id="editTrxModal" class="modal">
     <div class="modal-box">
-      <div class="modal-header">
+      <div class="modal-head">
         <h3>Edit Transaksi</h3>
-        <button type="button" class="close-modal" onclick="closeModal('editTrxModal')" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <button type="button" class="icon-close" onclick="closeModal('editTrxModal')"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <form onsubmit="handleSaveEditedTransaction(event)">
-        <div class="modal-body">
-          <input type="hidden" id="editTrxId" />
-          <div class="form-group">
-            <label>Kode Transaksi</label>
-            <input type="text" id="editTrxCodeDisplay" readonly />
+      <form id="editTrxForm" onsubmit="handleSaveEditedTransaction(event)" class="modal-body">
+        <input type="hidden" id="editTrxId" />
+        <div class="field">
+          <label for="editTrxCodeDisplay">Kode Transaksi</label>
+          <input type="text" id="editTrxCodeDisplay" readonly />
+        </div>
+        <div class="upload-grid-2">
+          <div class="field">
+            <label for="editTrxMethod">Metode Bayar</label>
+            <select id="editTrxMethod" onchange="syncEditTrxStatusByMethod()">
+              <option value="Tunai">Tunai</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Transfer">Transfer</option>
+              <option value="E-Wallet">E-Wallet</option>
+              <option value="Piutang">Piutang</option>
+            </select>
           </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="editTrxMethod">Metode Pembayaran</label>
-              <select id="editTrxMethod" onchange="syncEditTrxStatusByMethod()">
-                <option value="Tunai">Tunai</option>
-                <option value="QRIS">QRIS</option>
-                <option value="Transfer">Transfer</option>
-                <option value="E-Wallet">E-Wallet</option>
-                <option value="Piutang">Piutang</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="editTrxStatus">Status</label>
-              <select id="editTrxStatus">
-                <option value="Lunas">Lunas</option>
-                <option value="Piutang">Piutang</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="editTrxTotal">Total Nominal (Rp)</label>
-            <input type="number" id="editTrxTotal" min="0" required />
+          <div class="field">
+            <label for="editTrxStatus">Status</label>
+            <select id="editTrxStatus">
+              <option value="Lunas">Lunas</option>
+              <option value="Piutang">Piutang</option>
+            </select>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-outline" onclick="closeModal('editTrxModal')">Batal</button>
-          <button type="submit" class="btn-primary" id="btnSaveEditedTrx">
-            <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
-          </button>
+        <div class="field">
+          <label for="editTrxTotal">Nominal Total (Rp)</label>
+          <input type="number" id="editTrxTotal" min="0" required />
         </div>
+        <button type="submit" id="btnSaveEditedTrx" class="btn-primary">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+        </button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL KONFIRMASI MODERN & ANGGUN -->
-  <div class="modal-backdrop" id="confirmDialogModal">
-    <div class="modal-box confirm-dialog-box">
+  <!-- MODAL EDIT PROFIL -->
+  <div id="editProfileModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Edit Profil Akun</h3>
+        <button type="button" class="icon-close" onclick="closeModal('editProfileModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="editProfileForm" onsubmit="handleSaveProfile(event)" class="modal-body">
+        <div class="field">
+          <label class="upload-file-box compact" for="editProfPhoto">
+            <span class="upload-file-icon"><i class="fa-regular fa-user"></i></span>
+            <div class="upload-file-copy">
+              <strong id="editProfFileName">Pilih Foto Profil Baru</strong>
+              <small>Rasio kotak 1:1 otomatis</small>
+            </div>
+            <span class="upload-file-badge">Foto</span>
+          </label>
+          <input type="file" id="editProfPhoto" accept="image/*" class="sr-only-file" onchange="previewSquareImage(event, 'editProfPreviewWrap', 'editProfPreviewImg', 'profile')" />
+        </div>
+
+        <div id="editProfPreviewWrap" class="square-preview-wrap hidden">
+          <img id="editProfPreviewImg" alt="Preview Foto Profil" />
+          <span>Preview Foto Profil</span>
+        </div>
+
+        <button type="button" id="btnRemoveAvatar" class="btn-remove-avatar hidden" onclick="markRemoveAvatar()">
+          <i class="fa-solid fa-trash-can"></i> Hapus Foto Profil
+        </button>
+
+        <div class="field">
+          <label for="editProfStoreName">Nama Toko / Usaha</label>
+          <input type="text" id="editProfStoreName" required />
+        </div>
+        <div class="field">
+          <label for="editProfSellerName">Nama Penjual</label>
+          <input type="text" id="editProfSellerName" required />
+        </div>
+        <div class="field">
+          <label for="editProfUsername">Username (Folder Drive)</label>
+          <input type="text" id="editProfUsername" required pattern="[a-zA-Z0-9_]+" />
+        </div>
+        <div class="field">
+          <label for="editProfWa">Nomor WhatsApp (Wajib sebelum upload barang)</label>
+          <input type="tel" id="editProfWa" required placeholder="Contoh: 081234567890" />
+        </div>
+        <button type="submit" id="btnSaveProfile" class="btn-primary">Simpan Profil</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT BARANG -->
+  <div id="editProductModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Edit Barang</h3>
+        <button type="button" class="icon-close" onclick="closeModal('editProductModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="editProductForm" onsubmit="handleSaveEditedProduct(event)" class="modal-body">
+        <input type="hidden" id="editProdId" />
+        <div class="field">
+          <label class="upload-file-box compact" for="editProdPhoto">
+            <span class="upload-file-icon"><i class="fa-regular fa-image"></i></span>
+            <div class="upload-file-copy">
+              <strong id="editProdFileName">Ganti Foto Barang</strong>
+              <small>Kosongkan bila tidak diganti</small>
+            </div>
+            <span class="upload-file-badge">Galeri</span>
+          </label>
+          <input type="file" id="editProdPhoto" accept="image/*" class="sr-only-file" onchange="previewSquareImage(event, 'editProdPreviewWrap', 'editProdPreviewImg', 'editProduct')" />
+        </div>
+        <div id="editProdPreviewWrap" class="square-preview-wrap hidden">
+          <img id="editProdPreviewImg" alt="Preview Edit Barang" />
+          <span>Preview Foto Barang</span>
+        </div>
+        <div class="field">
+          <label for="editProdName">Nama Barang</label>
+          <input type="text" id="editProdName" required />
+        </div>
+        <div class="upload-grid-2">
+          <div class="field">
+            <label for="editProdCostPrice">Harga Awal (Rp)</label>
+            <input type="number" id="editProdCostPrice" min="0" required />
+          </div>
+          <div class="field">
+            <label for="editProdPrice">Harga Jual (Rp)</label>
+            <input type="number" id="editProdPrice" min="1" required />
+          </div>
+        </div>
+        <div class="upload-grid-2">
+          <div class="field">
+            <label for="editProdCategory">Kategori</label>
+            <select id="editProdCategory" required>
+              <option value="Makanan">Makanan</option>
+              <option value="Jajan">Jajan</option>
+              <option value="Minuman">Minuman</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editProdBarcode">Barcode</label>
+            <div class="barcode-input-group">
+              <input type="text" id="editProdBarcode" placeholder="Kode barcode" />
+              <button type="button" class="btn-mini-scan" onclick="openBarcodeScanner('editProduct')" title="Scan Barcode">
+                <i class="fa-solid fa-barcode"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button type="submit" id="btnSaveEditedProd" class="btn-primary">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL SCANNER BARCODE -->
+  <div id="barcodeScannerModal" class="modal">
+    <div class="modal-box scanner-modal-box">
+      <div class="modal-head">
+        <h3 id="scannerModalTitle">Scan Barcode</h3>
+        <button type="button" class="icon-close" onclick="closeBarcodeScannerModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="scanner-viewport-wrap">
+          <video id="barcodeVideo" class="scanner-video" playsinline muted></video>
+          <div class="scanner-aim-box">
+            <span class="scanner-laser"></span>
+          </div>
+        </div>
+        <p id="scannerStatusText" class="scanner-status-text">Menyiapkan kamera...</p>
+
+        <div class="field">
+          <label for="manualBarcodeInput">Atau Ketik / Input Scanner USB Barcode</label>
+          <div class="barcode-input-group">
+            <input
+              type="text"
+              id="manualBarcodeInput"
+              placeholder="Contoh: 8991001122334"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();submitManualBarcode();}"
+            />
+            <button type="button" class="btn-primary btn-inline-submit" onclick="submitManualBarcode()">
+              Proses
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI KUSTOM -->
+  <div id="confirmDialogModal" class="modal confirm-modal">
+    <div class="modal-box confirm-modal-box">
       <div class="confirm-dialog-body">
-        <div class="confirm-icon-badge" id="confirmDialogIcon">
+        <div id="confirmDialogIcon" class="confirm-icon-badge">
           <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
-        <h3 class="confirm-dialog-title" id="confirmDialogTitle">Konfirmasi</h3>
-        <p class="confirm-dialog-desc" id="confirmDialogMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
-        <div class="confirm-dialog-actions">
-          <button type="button" class="btn-outline confirm-btn-cancel" id="btnConfirmCancel" onclick="closeConfirmDialog()">
+        <h3 id="confirmDialogTitle" class="confirm-dialog-title">Konfirmasi Tindakan</h3>
+        <p id="confirmDialogMessage" class="confirm-dialog-message">Apakah Anda yakin ingin melanjutkan?</p>
+        <div class="confirm-actions-row">
+          <button type="button" class="btn-confirm-cancel" onclick="closeConfirmDialog()">
             Batal
           </button>
-          <button type="button" class="confirm-btn-danger" id="btnConfirmProceed">
+          <button type="button" id="btnConfirmProceed" class="btn-confirm-danger">
             <i class="fa-solid fa-trash-can"></i> Ya, Hapus
           </button>
         </div>
       </div>
     </div>
   </div>
-
-  <!-- MODAL SCAN BARCODE (KASIR & UPLOAD/EDIT) -->
-  <div class="modal-backdrop" id="barcodeScannerModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3 id="scannerModalTitle">Scan Barcode</h3>
-        <button type="button" class="close-modal" onclick="closeBarcodeScannerModal()" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="scanner-viewport">
-          <video id="barcodeVideo" playsinline muted></video>
-          <div class="scanner-aim-box">
-            <span class="scanner-laser"></span>
-          </div>
-        </div>
-        <p class="scanner-hint" id="scannerStatusText">Arahkan kamera ke barcode makanan, jajan, atau minuman.</p>
-
-        <div class="form-group mt-12">
-          <label>Atau Ketik / Scan Kode Barcode Manual</label>
-          <div class="barcode-input-row">
-            <input type="text" id="manualBarcodeInput" placeholder="Contoh: 8991002104512" onkeydown="if(event.key==='Enter'){event.preventDefault();submitManualBarcode();}" />
-            <button type="button" class="btn-primary" onclick="submitManualBarcode()">Pakai</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL EDIT PROFIL + UPLOAD & HAPUS FOTO PROFIL -->
-  <div class="modal-backdrop" id="editProfileModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Edit Profil</h3>
-        <button type="button" class="close-modal" onclick="closeModal('editProfileModal')" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveProfile(event)">
-        <div class="modal-body">
-          <div class="form-group">
-            <label>Foto Profil dari Galeri (1:1)</label>
-            <input type="file" id="editProfPhoto" class="file-input-hidden" accept="image/*" onchange="previewSquareImage(event, 'editProfPreviewWrap', 'editProfPreviewImg', 'profile')" />
-            <label for="editProfPhoto" class="custom-upload-dropzone compact-dz">
-              <div class="upload-dz-icon"><i class="fa-solid fa-camera"></i></div>
-              <div class="upload-dz-text">
-                <strong id="editProfFileName">Pilih Foto Profil Baru</strong>
-                <span>Ketuk untuk ganti foto dari galeri</span>
-              </div>
-            </label>
-            <div id="editProfPreviewWrap" class="square-preview-wrap hidden">
-              <img id="editProfPreviewImg" alt="Preview Foto Profil" />
-            </div>
-            <button type="button" class="btn-danger-soft mt-10 hidden" id="btnRemoveAvatar" onclick="markRemoveAvatar()">
-              <i class="fa-solid fa-trash-can"></i> Hapus Foto Profil
-            </button>
-          </div>
-          <div class="form-group">
-            <label>Nama Toko</label>
-            <input type="text" id="editProfStoreName" required />
-          </div>
-          <div class="form-group">
-            <label>Nama Penjual</label>
-            <input type="text" id="editProfSellerName" required />
-          </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label>Username</label>
-              <input type="text" id="editProfUsername" required />
-            </div>
-            <div class="form-group">
-              <label>Nomor WA</label>
-              <input type="tel" id="editProfWa" required />
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-outline" onclick="closeModal('editProfileModal')">Batal</button>
-          <button type="submit" class="btn-primary" id="btnSaveProfile">Simpan Profil</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL EDIT BARANG -->
-  <div class="modal-backdrop" id="editProductModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Edit Barang</h3>
-        <button type="button" class="close-modal" onclick="closeModal('editProductModal')" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveEditedProduct(event)">
-        <div class="modal-body">
-          <input type="hidden" id="editProdId" />
-          <div class="form-group">
-            <label>Nama Barang</label>
-            <input type="text" id="editProdName" required />
-          </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label>Harga Awal (Rp)</label>
-              <input type="number" id="editProdCostPrice" min="0" required />
-            </div>
-            <div class="form-group">
-              <label>Harga Jual (Rp)</label>
-              <input type="number" id="editProdPrice" min="1" required />
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Kategori</label>
-            <select id="editProdCategory">
-              <option value="Makanan">Makanan</option>
-              <option value="Jajan">Jajan</option>
-              <option value="Minuman">Minuman</option>
-              <option value="Semua">Semua</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Barcode (Opsional)</label>
-            <div class="barcode-input-row">
-              <input type="text" id="editProdBarcode" placeholder="Kosongkan jika tanpa barcode" />
-              <button type="button" class="btn-scan-inline" onclick="openBarcodeScanner('editProduct')" title="Scan Barcode">
-                <i class="fa-solid fa-barcode"></i> Scan
-              </button>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Ganti Foto dari Galeri (Opsional, 1:1)</label>
-            <input type="file" id="editProdPhoto" class="file-input-hidden" accept="image/*" onchange="previewSquareImage(event, 'editProdPreviewWrap', 'editProdPreviewImg', 'editProduct')" />
-            <label for="editProdPhoto" class="custom-upload-dropzone compact-dz">
-              <div class="upload-dz-icon"><i class="fa-regular fa-images"></i></div>
-              <div class="upload-dz-text">
-                <strong id="editProdFileName">Ganti Foto Barang</strong>
-                <span>Ketuk jika ingin mengganti foto</span>
-              </div>
-            </label>
-            <div id="editProdPreviewWrap" class="square-preview-wrap hidden">
-              <img id="editProdPreviewImg" alt="Preview Edit Barang" />
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-outline" onclick="closeModal('editProductModal')">Batal</button>
-          <button type="submit" class="btn-primary" id="btnSaveEditedProd">Simpan Perubahan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL PEMBAYARAN -->
-  <div class="modal-backdrop" id="checkoutModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Pembayaran</h3>
-        <button type="button" class="close-modal" onclick="closeModal('checkoutModal')" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="pay-highlight">
-          <span>Total Tagihan</span>
-          <h2 id="modalPayTotal">Rp 0</h2>
-        </div>
-
-        <label class="field-lbl">Metode Pembayaran</label>
-        <div class="pay-methods-grid">
-          <button type="button" class="pay-method active" data-pay="Tunai" onclick="selectPay('Tunai', this)">Tunai</button>
-          <button type="button" class="pay-method" data-pay="QRIS" onclick="selectPay('QRIS', this)">QRIS</button>
-          <button type="button" class="pay-method" data-pay="Transfer" onclick="selectPay('Transfer', this)">Transfer</button>
-          <button type="button" class="pay-method" data-pay="E-Wallet" onclick="selectPay('E-Wallet', this)">E-Wallet</button>
-          <button type="button" class="pay-method" data-pay="Piutang" onclick="selectPay('Piutang', this)">Piutang</button>
-        </div>
-
-        <div id="tunaiBox" class="mt-12">
-          <label class="field-lbl">Nominal Uang Tunai</label>
-          <div class="cash-quick-grid">
-            <button type="button" class="cash-preset-btn active" data-preset="pas" onclick="applyCashPreset('pas', this)">
-              <i class="fa-solid fa-check-double"></i> Uang Pas
-            </button>
-            <button type="button" class="cash-preset-btn" data-preset="20000" onclick="applyCashPreset(20000, this)">
-              20.000
-            </button>
-            <button type="button" class="cash-preset-btn" data-preset="50000" onclick="applyCashPreset(50000, this)">
-              50.000
-            </button>
-            <button type="button" class="cash-preset-btn" data-preset="100000" onclick="applyCashPreset(100000, this)">
-              100.000
-            </button>
-            <button type="button" class="cash-preset-btn is-other" data-preset="lainnya" onclick="applyCashPreset('lainnya', this)">
-              <i class="fa-solid fa-pen-to-square"></i> Lainnya
-            </button>
-          </div>
-
-          <div id="customCashInputWrap" class="custom-cash-wrap hidden mt-10">
-            <label class="field-lbl" for="uangDiterimaInput">Masukkan Nominal Lainnya (Rp)</label>
-            <input type="number" id="uangDiterimaInput" placeholder="Contoh: 75000" min="0" oninput="hitungKembalian()" />
-          </div>
-
-          <div class="kembalian-row">
-            <span>Kembalian:</span>
-            <strong id="kembalianText">Rp 0</strong>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-outline" onclick="closeModal('checkoutModal')">Batal</button>
-        <button type="button" class="btn-primary" onclick="selesaikanTransaksi()">Simpan &amp; Cetak</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL STRUK TERMAL (58MM) -->
-  <div class="modal-backdrop" id="receiptModal">
-    <div class="modal-box modal-sm receipt-modal-box">
-      <div class="modal-header no-print">
-        <h3>Struk Termal 58mm</h3>
-        <button type="button" class="close-modal" onclick="closeModal('receiptModal')" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="modal-body receipt-modal-body">
-        <div class="mini-printer-slip" id="receiptContent"></div>
-      </div>
-      <div class="modal-footer no-print">
-        <button type="button" class="btn-primary w-100" onclick="printMiniReceipt()">
-          <i class="fa-solid fa-print"></i> Cetak Struk Termal
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toastContainer" class="toast-container no-print"></div>
 
   <script src="script.js"></script>
 </body>
