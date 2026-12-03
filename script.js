@@ -63,6 +63,43 @@ let scannerActive = false;
 let pendingConfirmCallback = null;
 let googleSignInInitialized = false;
 
+// ==================== BLOKIR TEKAN LAMA, KLIK KANAN & DRAG ====================
+function installLongPressAndImageGuard() {
+  document.addEventListener('contextmenu', e => {
+    const target = e.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('dragstart', e => {
+    const target = e.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('selectstart', e => {
+    const target = e.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  document.addEventListener('touchstart', e => {
+    if (e.touches && e.touches.length > 1) {
+      const target = e.target;
+      if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+        return;
+      }
+      e.preventDefault();
+    }
+  }, { passive: false });
+}
+
 // ==================== PARSER STOK OPSIONAL ====================
 function parseOptionalStock(rawVal) {
   if (rawVal === null || rawVal === undefined) return null;
@@ -514,7 +551,7 @@ function getAvatarHtml(user) {
     ? `https://lh3.googleusercontent.com/d/${user.avatarId}`
     : (user.avatarUrl || '');
   if (avatarUrl) {
-    return `<img src="${avatarUrl}" alt="Foto Profil" />`;
+    return `<img src="${avatarUrl}" alt="Foto Profil" draggable="false" />`;
   }
   return (user.storeName || 'AK').slice(0, 2).toUpperCase();
 }
@@ -1213,7 +1250,7 @@ function renderKasirProducts() {
             <span class="prod-cat-floating">${item.category}</span>
             ${stockBadgeHtml}
             ${imgUrl
-              ? `<img src="${imgUrl}" alt="${item.name}" loading="lazy" />`
+              ? `<img src="${imgUrl}" alt="${item.name}" loading="lazy" draggable="false" />`
               : `<i class="fa-solid fa-image"></i>`}
           </div>
           <div class="prod-barcode-row">
@@ -1746,6 +1783,9 @@ function renderSoldProductsTable(filteredTransactions) {
         ? Number(it.price)
         : (matchedProd ? (Number(matchedProd.price) || 0) : 0);
 
+      const labaPerUnit = Math.max(0, hargaJual - hargaAwal);
+      const totalLabaItem = labaPerUnit * qty;
+
       const mapKey = matchedProd ? `id:${matchedProd.id}` : (rawId ? `id:${rawId}` : `name:${keyName}`);
       const displayName = matchedProd ? matchedProd.name : rawName;
 
@@ -1753,15 +1793,15 @@ function renderSoldProductsTable(filteredTransactions) {
         recapMap.set(mapKey, {
           name: displayName,
           qty: 0,
-          costPrice: hargaAwal,
-          price: hargaJual
+          price: hargaJual,
+          profit: 0
         });
       }
 
       const entry = recapMap.get(mapKey);
       entry.qty += qty;
-      if (hargaAwal > 0) entry.costPrice = hargaAwal;
       if (hargaJual > 0) entry.price = hargaJual;
+      entry.profit += totalLabaItem;
     });
   });
 
@@ -1779,10 +1819,10 @@ function renderSoldProductsTable(filteredTransactions) {
 
   tbody.innerHTML = rows.map(r => `
     <tr>
-      <td><strong>${r.name}</strong></td>
+      <td><span class="sold-prod-name">${r.name}</span></td>
       <td class="col-center">${r.qty}</td>
-      <td class="col-right">${formatRp(r.costPrice)}</td>
       <td class="col-right">${formatRp(r.price)}</td>
+      <td class="col-right"><span class="sold-profit-val">${formatRp(r.profit)}</span></td>
     </tr>
   `).join('');
 }
@@ -2272,7 +2312,7 @@ function renderCatalogItemRow(item) {
   return `
     <div class="stack-row">
       <div class="my-prod-left">
-        ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" />` : ''}
+        ${imgUrl ? `<img src="${imgUrl}" class="my-prod-thumb" alt="${item.name}" draggable="false" />` : ''}
         <div class="my-prod-meta">
           <strong class="my-prod-name">${item.name}</strong>
           <div class="my-prod-prices">
@@ -2756,6 +2796,8 @@ function deleteProductItem(productId) {
 
 // ==================== INIT ====================
 (function init() {
+  installLongPressAndImageGuard();
+
   const nowMonth = new Date().getMonth();
   activeTrxMonth = nowMonth;
   activeRekapMonth = nowMonth;
