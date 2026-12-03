@@ -63,6 +63,15 @@ let scannerActive = false;
 let pendingConfirmCallback = null;
 let googleSignInInitialized = false;
 
+// State tekan lama + geser glider tab bawah
+let navLongPressTimer = null;
+let navIsLongPressReady = false;
+let navIsDraggingGlider = false;
+let navPressStartX = 0;
+let navPressStartY = 0;
+let navHoveredTab = null;
+let navSuppressNextClick = false;
+
 // ==================== BLOKIR TEKAN LAMA, KLIK KANAN & DRAG ====================
 function installLongPressAndImageGuard() {
   document.addEventListener('contextmenu', e => {
@@ -79,6 +88,214 @@ function installLongPressAndImageGuard() {
       return;
     }
     e.preventDefault();
+  });
+}
+
+// ==================== TEKAN LAMA LALU GESER GLIDER TAB BAWAH ====================
+function getClosestNavPillAtClientX(clientX) {
+  const pills = Array.from(document.querySelectorAll('#bottomNavInner .nav-pill'));
+  if (!pills.length) return null;
+
+  let closestPill = null;
+  let minDist = Infinity;
+
+  pills.forEach(pill => {
+    const rect = pill.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const dist = Math.abs(clientX - centerX);
+    if (clientX >= rect.left && clientX <= rect.right) {
+      if (dist < minDist + rect.width) {
+        minDist = dist - rect.width;
+        closestPill = pill;
+      }
+    } else if (dist < minDist) {
+      minDist = dist;
+      closestPill = pill;
+    }
+  });
+
+  return closestPill;
+}
+
+function positionGliderAtClientX(clientX) {
+  const inner = document.getElementById('bottomNavInner');
+  const glider = document.getElementById('navActiveGlider');
+  if (!inner || !glider) return null;
+
+  const innerRect = inner.getBoundingClientRect();
+  const targetPill = getClosestNavPillAtClientX(clientX);
+  if (!targetPill) return null;
+
+  const gliderWidth = targetPill.offsetWidth;
+  const minX = 0;
+  const maxX = Math.max(0, inner.clientWidth - gliderWidth);
+  const rawLeft = clientX - innerRect.left - gliderWidth / 2;
+  const clampedX = Math.max(minX, Math.min(maxX, rawLeft));
+
+  glider.style.transition = 'none';
+  glider.style.width = `${gliderWidth}px`;
+  glider.style.transform = `translateX(${clampedX}px) scale(1.06)`;
+
+  document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
+    p.classList.toggle('drag-hover', p === targetPill);
+  });
+
+  return targetPill.dataset.tab || null;
+}
+
+function clearNavLongPressTimer() {
+  if (navLongPressTimer) {
+    clearTimeout(navLongPressTimer);
+    navLongPressTimer = null;
+  }
+}
+
+function resetNavGliderDragState(restoreToActive = true) {
+  clearNavLongPressTimer();
+  const inner = document.getElementById('bottomNavInner');
+  const glider = document.getElementById('navActiveGlider');
+
+  if (inner) {
+    inner.classList.remove('is-glider-dragging', 'is-glider-armed');
+    inner.style.touchAction = '';
+  }
+  document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
+    p.classList.remove('drag-hover');
+  });
+
+  if (glider) {
+    glider.style.transition = '';
+  }
+
+  navIsLongPressReady = false;
+  navIsDraggingGlider = false;
+  navHoveredTab = null;
+
+  if (restoreToActive) {
+    requestAnimationFrame(updateNavGlider);
+  }
+}
+
+function installDraggableNavGlider() {
+  const inner = document.getElementById('bottomNavInner');
+  if (!inner) return;
+
+  inner.addEventListener('touchstart', e => {
+    if (!currentUser || !e.touches || e.touches.length !== 1) return;
+    const pill = e.target.closest ? e.target.closest('.nav-pill') : null;
+    if (!pill) return;
+
+    const touch = e.touches[0];
+    navPressStartX = touch.clientX;
+    navPressStartY = touch.clientY;
+    navIsLongPressReady = false;
+    navIsDraggingGlider = false;
+    navHoveredTab = pill.dataset.tab || null;
+
+    clearNavLongPressTimer();
+    navLongPressTimer = setTimeout(() => {
+      navIsLongPressReady = true;
+      navIsDraggingGlider = true;
+      navSuppressNextClick = true;
+      inner.classList.add('is-glider-armed', 'is-glider-dragging');
+      inner.style.touchAction = 'none';
+      if (navigator.vibrate) {
+        try { navigator.vibrate(18); } catch (err) {}
+      }
+      const hovered = positionGliderAtClientX(navPressStartX);
+      if (hovered) navHoveredTab = hovered;
+    }, 220);
+  }, { passive: true });
+
+  inner.addEventListener('touchmove', e => {
+    if (!e.touches || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+
+    if (!navIsLongPressReady) {
+      const dx = Math.abs(touch.clientX - navPressStartX);
+      const dy = Math.abs(touch.clientY - navPressStartY);
+      if (dx > 12 || dy > 12) {
+        clearNavLongPressTimer();
+      }
+      return;
+    }
+
+    if (navIsDraggingGlider) {
+      if (e.cancelable) e.preventDefault();
+      const hovered = positionGliderAtClientX(touch.clientX);
+      if (hovered) navHoveredTab = hovered;
+    }
+  }, { passive: false });
+
+  const finishGliderTouch = e => {
+    const wasDragging = navIsDraggingGlider;
+    const targetTab = navHoveredTab;
+
+    clearNavLongPressTimer();
+
+    if (wasDragging) {
+      if (e && e.cancelable) e.preventDefault();
+      resetNavGliderDragState(false);
+      if (targetTab && targetTab !== activeTabName) {
+        switchTab(targetTab);
+      } else {
+        requestAnimationFrame(updateNavGlider);
+      }
+      setTimeout(() => {
+        navSuppressNextClick = false;
+      }, 60);
+      return;
+    }
+
+    resetNavGliderDragState(true);
+  };
+
+  inner.addEventListener('touchend', finishGliderTouch, { passive: false });
+  inner.addEventListener('touchcancel', finishGliderTouch, { passive: false });
+
+  // Dukungan juga tekan lama + geser pakai mouse di desktop
+  let mouseHoldTimer = null;
+  let mouseDragging = false;
+
+  inner.addEventListener('mousedown', e => {
+    if (!currentUser || e.button !== 0) return;
+    const pill = e.target.closest ? e.target.closest('.nav-pill') : null;
+    if (!pill) return;
+
+    navPressStartX = e.clientX;
+    navHoveredTab = pill.dataset.tab || null;
+    mouseDragging = false;
+
+    clearTimeout(mouseHoldTimer);
+    mouseHoldTimer = setTimeout(() => {
+      mouseDragging = true;
+      navSuppressNextClick = true;
+      inner.classList.add('is-glider-armed', 'is-glider-dragging');
+      const hovered = positionGliderAtClientX(navPressStartX);
+      if (hovered) navHoveredTab = hovered;
+    }, 240);
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!mouseDragging) return;
+    const hovered = positionGliderAtClientX(e.clientX);
+    if (hovered) navHoveredTab = hovered;
+  });
+
+  document.addEventListener('mouseup', () => {
+    clearTimeout(mouseHoldTimer);
+    if (!mouseDragging) return;
+    const targetTab = navHoveredTab;
+    mouseDragging = false;
+    resetNavGliderDragState(false);
+    if (targetTab && targetTab !== activeTabName) {
+      switchTab(targetTab);
+    } else {
+      requestAnimationFrame(updateNavGlider);
+    }
+    setTimeout(() => {
+      navSuppressNextClick = false;
+    }, 60);
   });
 }
 
@@ -560,6 +777,7 @@ function updateHeaderVisibility() {
 }
 
 function updateNavGlider() {
+  if (navIsDraggingGlider) return;
   const inner = document.getElementById('bottomNavInner');
   const glider = document.getElementById('navActiveGlider');
   const activePill = document.querySelector('.nav-pill.active');
@@ -570,6 +788,11 @@ function updateNavGlider() {
 }
 
 function switchTab(tabName) {
+  if (navSuppressNextClick) {
+    navSuppressNextClick = false;
+    return;
+  }
+
   if (!currentUser) {
     syncAuthScreenLock();
     switchAuthMode('login', true);
@@ -2779,6 +3002,7 @@ function deleteProductItem(productId) {
 // ==================== INIT ====================
 (function init() {
   installLongPressAndImageGuard();
+  installDraggableNavGlider();
 
   const nowMonth = new Date().getMonth();
   activeTrxMonth = nowMonth;
