@@ -214,11 +214,11 @@ body[data-theme="putih"] .nav-active-glider {
 body[data-ui="glass"] {
   background-color: var(--bg-app);
   background-image:
-    radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--brand-main) 18%, transparent) 0%, transparent 45%),
-    radial-gradient(circle at 88% 86%, color-mix(in srgb, var(--brand-accent) 16%, transparent) 0%, transparent 48%);
+    radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--brand-main) 20%, transparent) 0%, transparent 45%),
+    radial-gradient(circle at 88% 86%, color-mix(in srgb, var(--brand-accent) 18%, transparent) 0%, transparent 48%);
 }
 
-/* Pakai blur ringan & merata supaya scroll/geser tetap 60fps tanpa patah-patah */
+/* Blur ringan & merata agar scroll/geser tetap smooth */
 body[data-ui="glass"] .big-table-box,
 body[data-ui="glass"] .card-box,
 body[data-ui="glass"] .product-card,
@@ -229,13 +229,13 @@ body[data-ui="glass"] .cart-item-card,
 body[data-ui="glass"] .dropdown-upload-box,
 body[data-ui="glass"] .profile-hero-card,
 body[data-ui="glass"] .modal-box {
-  background: rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.74) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
   box-shadow:
     0 8px 20px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
   transform: translateZ(0);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
 }
@@ -247,11 +247,11 @@ body[data-ui="glass"] .p-stat-box,
 body[data-ui="glass"] .stack-row,
 body[data-ui="glass"] .rekap-method-row,
 body[data-ui="glass"] .cat-dropdown-card {
-  background: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.68) !important;
   border: 1px solid rgba(255, 255, 255, 0.88) !important;
   box-shadow:
     0 4px 12px rgba(15, 23, 42, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
@@ -269,12 +269,12 @@ body[data-ui="glass"] .app-header {
     inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
 }
 
-/* Bottom Nav Liquid Glass dengan gelembung mengikuti sentuhan/geser */
+/* Bottom Nav Liquid Glass dengan lensa kaca bening yang ikut digeser */
 body[data-ui="glass"] .bottom-nav {
-  background: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.66) !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
   box-shadow:
     0 10px 24px rgba(15, 23, 42, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
@@ -292,11 +292,16 @@ body[data-ui="glass"] .nav-pill.active {
 }
 
 body[data-ui="glass"] .nav-active-glider {
-  background: rgba(255, 255, 255, 0.94) !important;
+  background: radial-gradient(
+    circle at 50% 25%,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.58) 75%,
+    color-mix(in srgb, var(--brand-main) 14%, rgba(255, 255, 255, 0.5)) 100%
+  ) !important;
   border: 1px solid rgba(255, 255, 255, 0.98) !important;
   box-shadow:
-    0 6px 16px rgba(15, 23, 42, 0.12),
-    inset 0 1px 1px #ffffff !important;
+    0 6px 16px rgba(15, 23, 42, 0.1),
+    inset 0 1.5px 1px rgba(255, 255, 255, 1) !important;
 }
 
 body[data-ui="glass"] .product-card:active,
@@ -2995,6 +3000,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   border-radius: 999px;
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
   z-index: 950;
+  touch-action: none;
 }
 
 .bottom-nav-inner {
@@ -3004,7 +3010,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   align-items: center;
   width: 100%;
   gap: 2px;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .nav-active-glider {
@@ -3048,6 +3054,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
+  touch-action: none;
   transition: color 0.2s ease, opacity 0.2s ease, transform 0.16s ease;
 }
 
@@ -3667,7 +3674,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 /* ==================== BLOKIR TEKAN LAMA, SELEKSI TEKS & DRAG GAMBAR ==================== */
 html,
 body,
-body *:not(input):not(textarea):not(select):not([contenteditable="true"]) {
+body *:not(input):not(textarea):not(select):not([contenteditable="true"]):not(.bottom-nav):not(.bottom-nav *) {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
@@ -3681,7 +3688,6 @@ a,
 button {
   -webkit-user-drag: none;
   user-drag: none;
-  -webkit-touch-callout: none;
 }
 
 input,
