@@ -72,8 +72,48 @@ let navPressStartY = 0;
 let navHoveredTab = null;
 let navSuppressNextClick = false;
 
-// ==================== BLOKIR TEKAN LAMA TEKS SAJA (TAB TIDAK DIBLOKIR) ====================
+// ==================== BLOKIR SELECT TEKS SAJA (TAB TIDAK DIBLOKIR) ====================
+function injectTextSelectionGuardStyle() {
+  if (document.getElementById('kasirmuTextGuardStyle')) return;
+  const style = document.createElement('style');
+  style.id = 'kasirmuTextGuardStyle';
+  style.textContent = `
+    body :not(input):not(textarea):not(select):not([contenteditable="true"]):not(#bottomNavInner):not(#bottomNavInner *):not(.bottom-nav):not(.bottom-nav *) {
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+    }
+    input, textarea, select, [contenteditable="true"] {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      -webkit-touch-callout: default !important;
+    }
+    #bottomNavInner, #bottomNavInner *, .bottom-nav, .bottom-nav * {
+      -webkit-touch-callout: default !important;
+    }
+  `;
+  (document.head || document.documentElement).appendChild(style);
+}
+
+function clearAnyActiveTextSelection() {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && sel.rangeCount > 0) {
+      const anchor = sel.anchorNode;
+      const anchorEl = anchor && anchor.nodeType === 1 ? anchor : anchor?.parentElement;
+      if (anchorEl && anchorEl.closest && anchorEl.closest('input, textarea, select, [contenteditable="true"]')) {
+        return;
+      }
+      sel.removeAllRanges();
+    }
+  } catch (e) {}
+}
+
 function installLongPressAndImageGuard() {
+  injectTextSelectionGuardStyle();
+
   document.addEventListener('selectstart', e => {
     const target = e.target;
     if (!target || !target.closest) return;
@@ -81,6 +121,15 @@ function installLongPressAndImageGuard() {
       return;
     }
     e.preventDefault();
+    clearAnyActiveTextSelection();
+  }, { capture: true });
+
+  document.addEventListener('selectionchange', () => {
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.closest && activeEl.closest('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+    clearAnyActiveTextSelection();
   });
 
   document.addEventListener('contextmenu', e => {
@@ -90,7 +139,7 @@ function installLongPressAndImageGuard() {
       return;
     }
     e.preventDefault();
-  });
+  }, { capture: true });
 
   document.addEventListener('dragstart', e => {
     const target = e.target;
@@ -99,7 +148,7 @@ function installLongPressAndImageGuard() {
       return;
     }
     e.preventDefault();
-  });
+  }, { capture: true });
 }
 
 // ==================== TEKAN LAMA LALU GESER GLIDER TAB BAWAH ====================
