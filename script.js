@@ -1072,26 +1072,18 @@ async function syncAllDataFromSheet(showFeedback = false) {
     }
 
     if (Array.isArray(foundSheetProducts)) {
-      const existingMap = new Map(
-        (Array.isArray(state.items) ? state.items : []).map(item => [String(item.id), item])
-      );
-
       const otherAccountProducts = (Array.isArray(state.items) ? state.items : [])
         .filter(p => !belongsToCurrentAccount(p.username));
 
       const currentAccountProducts = foundSheetProducts
         .filter(p => belongsToCurrentAccount(p.username))
-        .map(p => {
-          const prevLocal = existingMap.get(String(p.id));
-          const sheetStock = parseOptionalStock(p.stock ?? p.stok);
-          return {
-            ...p,
-            username: String(p.username || '').trim().toLowerCase(),
-            costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
-            price: parseNumberFlexible(p.price ?? p.hargaJual),
-            stock: sheetStock !== null ? sheetStock : (prevLocal ? parseOptionalStock(prevLocal.stock) : null)
-          };
-        });
+        .map(p => ({
+          ...p,
+          username: String(p.username || '').trim().toLowerCase(),
+          costPrice: parseNumberFlexible(p.costPrice ?? p.hargaAwal),
+          price: parseNumberFlexible(p.price ?? p.hargaJual),
+          stock: parseOptionalStock(p.stock ?? p.stok)
+        }));
 
       state.items = [...currentAccountProducts, ...otherAccountProducts];
     }
@@ -1486,24 +1478,13 @@ async function selesaikanTransaksi() {
 
   const kembalian = selectedPayMethod === 'Tunai' ? Math.max(0, diterima - total) : 0;
 
-  const stockUpdates = [];
   cart.forEach(cartItem => {
     const prodIdx = state.items.findIndex(
       p => String(p.id) === String(cartItem.id) && belongsToCurrentAccount(p.username)
     );
     if (prodIdx !== -1 && hasTrackedStock(state.items[prodIdx])) {
       const prevStock = Math.max(0, Number(state.items[prodIdx].stock));
-      const newStock = Math.max(0, prevStock - (Number(cartItem.qty) || 1));
-      state.items[prodIdx].stock = newStock;
-      stockUpdates.push({
-        id: state.items[prodIdx].id,
-        name: state.items[prodIdx].name,
-        costPrice: Number(state.items[prodIdx].costPrice) || 0,
-        price: Number(state.items[prodIdx].price) || 0,
-        category: state.items[prodIdx].category || 'Barang',
-        barcode: state.items[prodIdx].barcode || '',
-        stock: newStock
-      });
+      state.items[prodIdx].stock = Math.max(0, prevStock - (Number(cartItem.qty) || 1));
     }
   });
 
@@ -1548,28 +1529,9 @@ async function selesaikanTransaksi() {
         action: 'saveTransaction',
         ...trx,
         itemsText: trx.items.map(i => `${i.name} (${i.qty})`).join(', '),
-        stockUpdates,
         transaction: trx
       })
     });
-
-    for (const upd of stockUpdates) {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'updateProduct',
-          id: upd.id,
-          name: upd.name,
-          costPrice: upd.costPrice,
-          price: upd.price,
-          category: upd.category,
-          barcode: upd.barcode,
-          stock: upd.stock,
-          imageBase64: ''
-        })
-      });
-    }
-
     await syncAllDataFromSheet(false);
   } catch (e) {}
 }
@@ -1704,7 +1666,7 @@ function printMiniReceipt() {
   printWin.document.close();
 }
 
-// ==================== FILTER PERIODE, EDIT & HAPUS TRANSAKSI PER AKUN ====================
+// ==================== FILTER PERIODE, EDIT, HAPUS & PRODUK TERJUAL PER AKUN ====================
 function filterTransactionsByPeriod(transactions, mode, monthIndex) {
   const now = new Date();
   const targetMonth = Number(monthIndex);
@@ -1751,6 +1713,78 @@ function setTrxMode(mode) {
 function setTrxMonth(monthVal) {
   activeTrxMonth = Number(monthVal);
   renderTransaksiCards();
+}
+
+function renderSoldProductsTable(filteredTransactions) {
+  const tbody = document.getElementById('soldItemsTableBody');
+  const badge = document.getElementById('soldSummaryBadge');
+  if (!tbody) return;
+
+  const accountProducts = getAccountProducts();
+  const prodById = new Map(accountProducts.map(p => [String(p.id).trim(), p]));
+  const prodByName = new Map(
+    accountProducts.map(p => [String(p.name || '').trim().toLowerCase(), p])
+  );
+
+  const recapMap = new Map();
+
+  (Array.isArray(filteredTransactions) ? filteredTransactions : []).forEach(trx => {
+    const items = Array.isArray(trx.items) ? trx.items : [];
+    items.forEach(it => {
+      const rawId = String(it.id || '').trim();
+      const rawName = String(it.name || 'Barang').trim();
+      const keyName = rawName.toLowerCase();
+      const qty = Math.max(1, Number(it.qty) || 1);
+
+      const matchedProd = (rawId && prodById.get(rawId)) || prodByName.get(keyName) || null;
+
+      const hargaAwal = Number(it.costPrice) > 0
+        ? Number(it.costPrice)
+        : (matchedProd ? (Number(matchedProd.costPrice) || 0) : 0);
+
+      const hargaJual = Number(it.price) > 0
+        ? Number(it.price)
+        : (matchedProd ? (Number(matchedProd.price) || 0) : 0);
+
+      const mapKey = matchedProd ? `id:${matchedProd.id}` : (rawId ? `id:${rawId}` : `name:${keyName}`);
+      const displayName = matchedProd ? matchedProd.name : rawName;
+
+      if (!recapMap.has(mapKey)) {
+        recapMap.set(mapKey, {
+          name: displayName,
+          qty: 0,
+          costPrice: hargaAwal,
+          price: hargaJual
+        });
+      }
+
+      const entry = recapMap.get(mapKey);
+      entry.qty += qty;
+      if (hargaAwal > 0) entry.costPrice = hargaAwal;
+      if (hargaJual > 0) entry.price = hargaJual;
+    });
+  });
+
+  const rows = Array.from(recapMap.values()).sort((a, b) => b.qty - a.qty);
+  if (badge) badge.textContent = `${rows.length} Jenis`;
+
+  if (!rows.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="4" class="sold-empty-cell">Belum ada produk terjual pada periode ini.</td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${r.name}</strong></td>
+      <td class="col-center">${r.qty}</td>
+      <td class="col-right">${formatRp(r.costPrice)}</td>
+      <td class="col-right">${formatRp(r.price)}</td>
+    </tr>
+  `).join('');
 }
 
 function openEditTransactionModal(trxId) {
@@ -1891,6 +1925,8 @@ function renderTransaksiCards() {
   document.getElementById('trxCountBadge').textContent = `${filtered.length} Trx`;
   document.getElementById('trxTotalMasuk').textContent = formatRp(totalMasuk);
   document.getElementById('trxTotalPiutang').textContent = formatRp(totalPiutang);
+
+  renderSoldProductsTable(filtered);
 
   if (!filtered.length) {
     const infoSemua = accountTrx.length > 0
