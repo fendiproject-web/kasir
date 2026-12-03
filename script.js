@@ -96,6 +96,12 @@ function getClosestNavPillAtClientX(clientX) {
   const pills = Array.from(document.querySelectorAll('#bottomNavInner .nav-pill'));
   if (!pills.length) return null;
 
+  const insidePill = pills.find(pill => {
+    const rect = pill.getBoundingClientRect();
+    return clientX >= rect.left && clientX <= rect.right;
+  });
+  if (insidePill) return insidePill;
+
   let closestPill = null;
   let minDist = Infinity;
 
@@ -103,12 +109,7 @@ function getClosestNavPillAtClientX(clientX) {
     const rect = pill.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const dist = Math.abs(clientX - centerX);
-    if (clientX >= rect.left && clientX <= rect.right) {
-      if (dist < minDist + rect.width) {
-        minDist = dist - rect.width;
-        closestPill = pill;
-      }
-    } else if (dist < minDist) {
+    if (dist < minDist) {
       minDist = dist;
       closestPill = pill;
     }
@@ -123,24 +124,29 @@ function positionGliderAtClientX(clientX) {
   if (!inner || !glider) return null;
 
   const innerRect = inner.getBoundingClientRect();
-  const targetPill = getClosestNavPillAtClientX(clientX);
-  if (!targetPill) return null;
-
-  const gliderWidth = targetPill.offsetWidth;
+  const gliderWidth = glider.offsetWidth || (document.querySelector('#bottomNavInner .nav-pill')?.offsetWidth || 64);
   const minX = 0;
   const maxX = Math.max(0, inner.clientWidth - gliderWidth);
   const rawLeft = clientX - innerRect.left - gliderWidth / 2;
   const clampedX = Math.max(minX, Math.min(maxX, rawLeft));
 
+  // Hitung titik tengah aktual glider di layar agar deteksi tab selalu presisi
+  const gliderCenterX = innerRect.left + clampedX + gliderWidth / 2;
+  const targetPill = getClosestNavPillAtClientX(gliderCenterX);
+
+  glider.classList.add('is-lifted');
   glider.style.transition = 'none';
   glider.style.width = `${gliderWidth}px`;
-  glider.style.transform = `translateX(${clampedX}px) scale(1.06)`;
+  glider.style.boxShadow = '0 10px 22px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.14)';
+  glider.style.transform = `translate3d(${clampedX}px, -5px, 0) scale(1.08)`;
 
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
-    p.classList.toggle('drag-hover', p === targetPill);
+    const isMatch = p === targetPill;
+    p.classList.toggle('drag-hover', isMatch);
+    p.style.transform = isMatch ? 'translateY(-2px)' : 'translateY(0)';
   });
 
-  return targetPill.dataset.tab || null;
+  return targetPill ? (targetPill.dataset.tab || null) : null;
 }
 
 function clearNavLongPressTimer() {
@@ -150,7 +156,18 @@ function clearNavLongPressTimer() {
   }
 }
 
-function resetNavGliderDragState(restoreToActive = true) {
+function snapGliderToPill(pill) {
+  const glider = document.getElementById('navActiveGlider');
+  if (!glider || !pill) return;
+
+  glider.classList.remove('is-lifted');
+  glider.style.boxShadow = '';
+  glider.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+  glider.style.width = `${pill.offsetWidth}px`;
+  glider.style.transform = `translate3d(${pill.offsetLeft}px, 0px, 0) scale(1)`;
+}
+
+function resetNavGliderDragState(restoreToActive = true, targetTabName = null) {
   clearNavLongPressTimer();
   const inner = document.getElementById('bottomNavInner');
   const glider = document.getElementById('navActiveGlider');
@@ -161,15 +178,25 @@ function resetNavGliderDragState(restoreToActive = true) {
   }
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
     p.classList.remove('drag-hover');
+    p.style.transform = '';
   });
 
   if (glider) {
-    glider.style.transition = '';
+    glider.classList.remove('is-lifted');
+    glider.style.boxShadow = '';
   }
 
   navIsLongPressReady = false;
   navIsDraggingGlider = false;
   navHoveredTab = null;
+
+  if (targetTabName) {
+    const targetPill = document.querySelector(`#bottomNavInner .nav-pill[data-tab="${targetTabName}"]`);
+    if (targetPill) {
+      snapGliderToPill(targetPill);
+      return;
+    }
+  }
 
   if (restoreToActive) {
     requestAnimationFrame(updateNavGlider);
@@ -204,7 +231,7 @@ function installDraggableNavGlider() {
       }
       const hovered = positionGliderAtClientX(navPressStartX);
       if (hovered) navHoveredTab = hovered;
-    }, 220);
+    }, 200);
   }, { passive: true });
 
   inner.addEventListener('touchmove', e => {
@@ -229,21 +256,23 @@ function installDraggableNavGlider() {
 
   const finishGliderTouch = e => {
     const wasDragging = navIsDraggingGlider;
-    const targetTab = navHoveredTab;
+    const targetTab = navHoveredTab || activeTabName;
 
     clearNavLongPressTimer();
 
     if (wasDragging) {
       if (e && e.cancelable) e.preventDefault();
-      resetNavGliderDragState(false);
+      resetNavGliderDragState(false, targetTab);
       if (targetTab && targetTab !== activeTabName) {
         switchTab(targetTab);
       } else {
-        requestAnimationFrame(updateNavGlider);
+        const currentPill = document.querySelector(`#bottomNavInner .nav-pill[data-tab="${activeTabName}"]`);
+        if (currentPill) snapGliderToPill(currentPill);
+        else requestAnimationFrame(updateNavGlider);
       }
       setTimeout(() => {
         navSuppressNextClick = false;
-      }, 60);
+      }, 80);
       return;
     }
 
@@ -273,7 +302,7 @@ function installDraggableNavGlider() {
       inner.classList.add('is-glider-armed', 'is-glider-dragging');
       const hovered = positionGliderAtClientX(navPressStartX);
       if (hovered) navHoveredTab = hovered;
-    }, 240);
+    }, 220);
   });
 
   document.addEventListener('mousemove', e => {
@@ -285,17 +314,19 @@ function installDraggableNavGlider() {
   document.addEventListener('mouseup', () => {
     clearTimeout(mouseHoldTimer);
     if (!mouseDragging) return;
-    const targetTab = navHoveredTab;
+    const targetTab = navHoveredTab || activeTabName;
     mouseDragging = false;
-    resetNavGliderDragState(false);
+    resetNavGliderDragState(false, targetTab);
     if (targetTab && targetTab !== activeTabName) {
       switchTab(targetTab);
     } else {
-      requestAnimationFrame(updateNavGlider);
+      const currentPill = document.querySelector(`#bottomNavInner .nav-pill[data-tab="${activeTabName}"]`);
+      if (currentPill) snapGliderToPill(currentPill);
+      else requestAnimationFrame(updateNavGlider);
     }
     setTimeout(() => {
       navSuppressNextClick = false;
-    }, 60);
+    }, 80);
   });
 }
 
@@ -783,8 +814,10 @@ function updateNavGlider() {
   const activePill = document.querySelector('.nav-pill.active');
   if (!inner || !glider || !activePill) return;
 
+  glider.classList.remove('is-lifted');
+  glider.style.boxShadow = '';
   glider.style.width = `${activePill.offsetWidth}px`;
-  glider.style.transform = `translateX(${activePill.offsetLeft}px)`;
+  glider.style.transform = `translate3d(${activePill.offsetLeft}px, 0px, 0) scale(1)`;
 }
 
 function switchTab(tabName) {
