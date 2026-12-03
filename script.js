@@ -72,11 +72,21 @@ let navPressStartY = 0;
 let navHoveredTab = null;
 let navSuppressNextClick = false;
 
-// ==================== BLOKIR TEKAN LAMA, KLIK KANAN & DRAG ====================
+// ==================== BLOKIR TEKAN LAMA TEKS SAJA (TAB TIDAK DIBLOKIR) ====================
 function installLongPressAndImageGuard() {
+  document.addEventListener('selectstart', e => {
+    const target = e.target;
+    if (!target || !target.closest) return;
+    if (target.closest('input, textarea, select, [contenteditable="true"], #bottomNavInner, .bottom-nav')) {
+      return;
+    }
+    e.preventDefault();
+  });
+
   document.addEventListener('contextmenu', e => {
     const target = e.target;
-    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+    if (!target || !target.closest) return;
+    if (target.closest('input, textarea, select, [contenteditable="true"], #bottomNavInner, .bottom-nav')) {
       return;
     }
     e.preventDefault();
@@ -84,7 +94,8 @@ function installLongPressAndImageGuard() {
 
   document.addEventListener('dragstart', e => {
     const target = e.target;
-    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+    if (!target || !target.closest) return;
+    if (target.closest('input, textarea, select, [contenteditable="true"], #bottomNavInner, .bottom-nav')) {
       return;
     }
     e.preventDefault();
@@ -133,7 +144,6 @@ function positionGliderAtClientX(clientX) {
   const gliderCenterX = innerRect.left + clampedX + gliderWidth / 2;
   const targetPill = getClosestNavPillAtClientX(gliderCenterX);
 
-  // Efek "keangkat ke depan": membesar (scale 1.12) tanpa naik ke atas (Y tetap 0)
   glider.classList.add('is-lifted');
   glider.style.transition = 'none';
   glider.style.width = `${gliderWidth}px`;
@@ -249,7 +259,6 @@ function installDraggableNavGlider() {
   const inner = document.getElementById('bottomNavInner');
   if (!inner) return;
 
-  // Cegah klik sintetik setelah drag selesai agar tidak memicu switchTab ganda
   inner.addEventListener('click', e => {
     if (navSuppressNextClick) {
       e.preventDefault();
@@ -330,7 +339,6 @@ function installDraggableNavGlider() {
   inner.addEventListener('touchend', finishGliderTouch, { passive: false });
   inner.addEventListener('touchcancel', finishGliderTouch, { passive: false });
 
-  // Dukungan juga tekan lama + geser pakai mouse di desktop
   let mouseHoldTimer = null;
   let mouseDragging = false;
 
