@@ -483,6 +483,35 @@
         </div>
 
         <div id="transaksiCardsList" class="trx-cards-stack mt-14"></div>
+
+        <!-- TABEL PRODUK TERJUAL OTOMATIS DI BAWAH TRANSAKSI -->
+        <div class="card-box mt-14 sold-items-summary-card">
+          <div class="card-section-head">
+            <div class="card-head-title">
+              <i class="fa-solid fa-table-list"></i>
+              <h3>Produk Terjual</h3>
+            </div>
+            <span class="badge-pill" id="soldSummaryBadge">0 Jenis</span>
+          </div>
+
+          <div class="sold-table-wrap mt-12">
+            <table class="sold-items-table">
+              <thead>
+                <tr>
+                  <th>Nama Barang</th>
+                  <th class="col-center">Terjual</th>
+                  <th class="col-right">Harga A</th>
+                  <th class="col-right">Harga J</th>
+                </tr>
+              </thead>
+              <tbody id="soldItemsTableBody">
+                <tr>
+                  <td colspan="4" class="sold-empty-cell">Belum ada produk terjual pada periode ini.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== 4. REKAP MODERN + HARIAN/MINGGUAN/BULANAN ==================== -->
@@ -638,7 +667,7 @@
               <form id="uploadProductForm" onsubmit="handleUploadProduct(event)">
                 <div class="form-group">
                   <label>Nama Barang</label>
-                  <input type="text" id="upProdName" placeholder="Contoh: Tisu Paseo / Nasi Goreng / Es Teh" required />
+                  <input type="text" id="upProdName" placeholder="Contoh: Buku Tulis / Tisu / Nasi Goreng" required />
                 </div>
 
                 <div class="form-row-2">
