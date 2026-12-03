@@ -3519,6 +3519,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
     padding: 6px;
   }
 }
+
 /* ==================== BADGE STOK PRODUK ==================== */
 .prod-stock-pill {
   position: absolute;
@@ -3577,4 +3578,115 @@ body:not(.is-auth-locked) .auth-gate-screen {
 .stock-badge-mini.is-empty {
   background: rgba(220, 38, 38, 0.14);
   color: #dc2626;
+}
+
+/* ==================== BLOKIR TEKAN LAMA, SELEKSI TEKS & DRAG GAMBAR ==================== */
+html,
+body,
+body *:not(input):not(textarea):not(select):not([contenteditable="true"]) {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img,
+svg,
+a,
+button {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* ==================== TABEL PRODUK TERJUAL RAPI ==================== */
+.sold-items-summary-card {
+  border-radius: 18px;
+}
+
+.sold-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sold-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.sold-items-table th {
+  padding: 11px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-align: left;
+  background: rgba(148, 163, 184, 0.14);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  white-space: nowrap;
+}
+
+.sold-items-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  vertical-align: middle;
+}
+
+.sold-items-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sold-prod-name {
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sold-items-table .col-center {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sold-items-table .col-right {
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sold-profit-val {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+body[data-theme="hijau-tua"] .sold-profit-val,
+body[data-theme="biru-tua"] .sold-profit-val,
+body[data-theme="ungu-tua"] .sold-profit-val,
+body[data-theme="merah-tua"] .sold-profit-val,
+body[data-theme="oranye-tua"] .sold-profit-val,
+body[data-theme="teal-tua"] .sold-profit-val,
+body[data-theme="hitam"] .sold-profit-val {
+  color: #4ade80;
+}
+
+.sold-empty-cell {
+  text-align: center;
+  opacity: 0.72;
+  padding: 18px 12px !important;
 }
