@@ -130,20 +130,20 @@ function positionGliderAtClientX(clientX) {
   const rawLeft = clientX - innerRect.left - gliderWidth / 2;
   const clampedX = Math.max(minX, Math.min(maxX, rawLeft));
 
-  // Hitung titik tengah aktual glider di layar agar deteksi tab selalu presisi
   const gliderCenterX = innerRect.left + clampedX + gliderWidth / 2;
   const targetPill = getClosestNavPillAtClientX(gliderCenterX);
 
+  // Efek "keangkat ke depan": membesar (scale 1.12) tanpa naik ke atas (Y tetap 0)
   glider.classList.add('is-lifted');
   glider.style.transition = 'none';
   glider.style.width = `${gliderWidth}px`;
-  glider.style.boxShadow = '0 10px 22px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.14)';
-  glider.style.transform = `translate3d(${clampedX}px, -5px, 0) scale(1.08)`;
+  glider.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.45)';
+  glider.style.transform = `translate3d(${clampedX}px, 0px, 0) scale(1.12)`;
 
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
     const isMatch = p === targetPill;
     p.classList.toggle('drag-hover', isMatch);
-    p.style.transform = isMatch ? 'translateY(-2px)' : 'translateY(0)';
+    p.style.transform = isMatch ? 'scale(1.05)' : 'scale(1)';
   });
 
   return targetPill ? (targetPill.dataset.tab || null) : null;
@@ -162,7 +162,7 @@ function snapGliderToPill(pill) {
 
   glider.classList.remove('is-lifted');
   glider.style.boxShadow = '';
-  glider.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+  glider.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), width 160ms cubic-bezier(0.22, 1, 0.36, 1)';
   glider.style.width = `${pill.offsetWidth}px`;
   glider.style.transform = `translate3d(${pill.offsetLeft}px, 0px, 0) scale(1)`;
 }
@@ -203,9 +203,60 @@ function resetNavGliderDragState(restoreToActive = true, targetTabName = null) {
   }
 }
 
+function applyTabSwitchImmediate(tabName) {
+  if (!currentUser) {
+    syncAuthScreenLock();
+    switchAuthMode('login', true);
+    return;
+  }
+
+  activeTabName = tabName;
+
+  document.querySelectorAll('.tab-view').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+
+  const sec = document.getElementById(`tab-${tabName}`);
+  if (sec) sec.classList.add('active');
+
+  const pill = document.querySelector(`.nav-pill[data-tab="${tabName}"]`);
+  if (pill) {
+    pill.classList.add('active');
+    snapGliderToPill(pill);
+  }
+
+  closeCartDrawer();
+  updateHeaderVisibility();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  if (tabName === 'kasir') {
+    syncFilterButtons();
+    renderKasirProducts();
+  } else if (tabName === 'transaksi') {
+    syncPeriodControlsUI();
+    renderTransaksiCards();
+    syncAllDataFromSheet(false);
+  } else if (tabName === 'rekap') {
+    syncPeriodControlsUI();
+    renderRekap();
+    syncAllDataFromSheet(false);
+  } else if (tabName === 'akun') {
+    renderAccountUI();
+    applyAppearance();
+  }
+}
+
 function installDraggableNavGlider() {
   const inner = document.getElementById('bottomNavInner');
   if (!inner) return;
+
+  // Cegah klik sintetik setelah drag selesai agar tidak memicu switchTab ganda
+  inner.addEventListener('click', e => {
+    if (navSuppressNextClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      navSuppressNextClick = false;
+    }
+  }, true);
 
   inner.addEventListener('touchstart', e => {
     if (!currentUser || !e.touches || e.touches.length !== 1) return;
@@ -217,13 +268,13 @@ function installDraggableNavGlider() {
     navPressStartY = touch.clientY;
     navIsLongPressReady = false;
     navIsDraggingGlider = false;
+    navSuppressNextClick = false;
     navHoveredTab = pill.dataset.tab || null;
 
     clearNavLongPressTimer();
     navLongPressTimer = setTimeout(() => {
       navIsLongPressReady = true;
       navIsDraggingGlider = true;
-      navSuppressNextClick = true;
       inner.classList.add('is-glider-armed', 'is-glider-dragging');
       inner.style.touchAction = 'none';
       if (navigator.vibrate) {
@@ -261,18 +312,15 @@ function installDraggableNavGlider() {
     clearNavLongPressTimer();
 
     if (wasDragging) {
+      navSuppressNextClick = true;
       if (e && e.cancelable) e.preventDefault();
       resetNavGliderDragState(false, targetTab);
-      if (targetTab && targetTab !== activeTabName) {
-        switchTab(targetTab);
-      } else {
-        const currentPill = document.querySelector(`#bottomNavInner .nav-pill[data-tab="${activeTabName}"]`);
-        if (currentPill) snapGliderToPill(currentPill);
-        else requestAnimationFrame(updateNavGlider);
+      if (targetTab) {
+        applyTabSwitchImmediate(targetTab);
       }
       setTimeout(() => {
         navSuppressNextClick = false;
-      }, 80);
+      }, 150);
       return;
     }
 
@@ -294,11 +342,11 @@ function installDraggableNavGlider() {
     navPressStartX = e.clientX;
     navHoveredTab = pill.dataset.tab || null;
     mouseDragging = false;
+    navSuppressNextClick = false;
 
     clearTimeout(mouseHoldTimer);
     mouseHoldTimer = setTimeout(() => {
       mouseDragging = true;
-      navSuppressNextClick = true;
       inner.classList.add('is-glider-armed', 'is-glider-dragging');
       const hovered = positionGliderAtClientX(navPressStartX);
       if (hovered) navHoveredTab = hovered;
@@ -316,17 +364,14 @@ function installDraggableNavGlider() {
     if (!mouseDragging) return;
     const targetTab = navHoveredTab || activeTabName;
     mouseDragging = false;
+    navSuppressNextClick = true;
     resetNavGliderDragState(false, targetTab);
-    if (targetTab && targetTab !== activeTabName) {
-      switchTab(targetTab);
-    } else {
-      const currentPill = document.querySelector(`#bottomNavInner .nav-pill[data-tab="${activeTabName}"]`);
-      if (currentPill) snapGliderToPill(currentPill);
-      else requestAnimationFrame(updateNavGlider);
+    if (targetTab) {
+      applyTabSwitchImmediate(targetTab);
     }
     setTimeout(() => {
       navSuppressNextClick = false;
-    }, 80);
+    }, 150);
   });
 }
 
