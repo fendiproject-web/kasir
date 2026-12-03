@@ -188,13 +188,102 @@ body[data-theme="putih"] .nav-active-glider {
   background: #e2e8f0;
 }
 
-/* ==================== GAYA UI (DEFAULT, GLASS, NEUMORPHISM) ==================== */
+/* ==================== GAYA UI: LIQUID GLASS & ANIMASI SPRING ==================== */
+@keyframes liquidOrbFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -12px, 0) scale(1.06);
+  }
+}
+
+@keyframes liquidOrbFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 14px, 0) scale(1.05);
+  }
+}
+
+@keyframes liquidSpecularSweep {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 0.15;
+  }
+  100% {
+    transform: translateX(230%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes liquidSpringPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.965);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 body[data-ui="glass"] {
-  background:
-    radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.24), transparent 36%),
-    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.26), transparent 38%),
-    radial-gradient(circle at 50% 90%, rgba(52, 211, 153, 0.22), transparent 42%),
-    var(--bg-app);
+  position: relative;
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(circle at 14% 12%, color-mix(in srgb, var(--brand-main) 24%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.24) 0%, transparent 40%),
+    radial-gradient(circle at 52% 88%, color-mix(in srgb, var(--brand-accent) 22%, transparent) 0%, transparent 46%);
+  background-attachment: fixed;
+}
+
+body[data-ui="glass"]::before,
+body[data-ui="glass"]::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(46px);
+  will-change: transform;
+}
+
+body[data-ui="glass"]::before {
+  width: 260px;
+  height: 260px;
+  top: 6%;
+  left: -60px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand-main) 34%, rgba(255, 255, 255, 0.5)), transparent 70%);
+  animation: liquidOrbFloatA 11s ease-in-out infinite;
+}
+
+body[data-ui="glass"]::after {
+  width: 280px;
+  height: 280px;
+  bottom: 10%;
+  right: -70px;
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.34), color-mix(in srgb, var(--brand-accent) 18%, transparent) 68%);
+  animation: liquidOrbFloatB 13s ease-in-out infinite;
+}
+
+body[data-ui="glass"] .app-wrapper,
+body[data-ui="glass"] .bottom-nav,
+body[data-ui="glass"] .cart-panel,
+body[data-ui="glass"] .modal-backdrop {
+  position: relative;
+  z-index: 1;
 }
 
 body[data-ui="glass"] .app-header,
@@ -209,11 +298,60 @@ body[data-ui="glass"] .cart-item-card,
 body[data-ui="glass"] .dropdown-upload-box,
 body[data-ui="glass"] .profile-hero-card,
 body[data-ui="glass"] .modal-box {
-  background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(18px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.82) !important;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 100%) !important;
+  backdrop-filter: blur(24px) saturate(185%) brightness(1.03) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 14px 34px rgba(15, 23, 42, 0.09),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35) !important;
+  transition:
+    transform 0.32s cubic-bezier(0.34, 1.45, 0.64, 1),
+    box-shadow 0.28s ease,
+    border-color 0.25s ease,
+    background 0.28s ease;
+}
+
+body[data-ui="glass"] .product-card::after,
+body[data-ui="glass"] .rekap-featured-banner::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -40%;
+  width: 48%;
+  height: 140%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+
+body[data-ui="glass"] .product-card:hover {
+  transform: translateY(-3px) scale(1.012);
+  border-color: rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 18px 36px rgba(15, 23, 42, 0.12),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98) !important;
+}
+
+body[data-ui="glass"] .product-card:hover::after {
+  animation: liquidSpecularSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-ui="glass"] .product-card:active,
+body[data-ui="glass"] .sub-table-card:active,
+body[data-ui="glass"] .swatch-btn:active,
+body[data-ui="glass"] .ui-style-btn:active {
+  transform: scale(0.965) !important;
 }
 
 body[data-ui="glass"] .app-header,
@@ -230,7 +368,13 @@ body[data-ui="glass"] .nav-pill.active {
 }
 
 body[data-ui="glass"] .nav-active-glider {
-  background: rgba(255, 255, 255, 0.92) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.84)) !important;
+  box-shadow:
+    0 6px 16px rgba(15, 23, 42, 0.12),
+    inset 0 1.5px 1px #ffffff !important;
+  transition:
+    transform 0.42s cubic-bezier(0.32, 1.48, 0.52, 1),
+    width 0.42s cubic-bezier(0.32, 1.48, 0.52, 1) !important;
 }
 
 body[data-ui="glass"] .sub-table-card,
@@ -241,9 +385,33 @@ body[data-ui="glass"] .stack-row,
 body[data-ui="glass"] .rekap-method-row,
 body[data-ui="glass"] .cat-dropdown-card {
   background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
   border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow:
+    0 6px 16px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
 }
 
+body[data-ui="glass"] .tab-view.active {
+  animation: liquidSpringPop 0.36s cubic-bezier(0.32, 1.36, 0.54, 1);
+}
+
+body[data-ui="glass"] .modal-backdrop.open .modal-box {
+  animation: liquidSpringPop 0.32s cubic-bezier(0.32, 1.38, 0.54, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-ui="glass"]::before,
+  body[data-ui="glass"]::after,
+  body[data-ui="glass"] .product-card:hover::after,
+  body[data-ui="glass"] .tab-view.active,
+  body[data-ui="glass"] .modal-backdrop.open .modal-box {
+    animation: none !important;
+  }
+}
+
+/* ==================== GAYA UI: NEUMORPHISM ==================== */
 body[data-ui="neumorphism"] .big-table-box,
 body[data-ui="neumorphism"] .card-box,
 body[data-ui="neumorphism"] .product-card,
@@ -1000,7 +1168,6 @@ body:not(.is-auth-locked) .auth-gate-screen {
   flex-shrink: 0;
 }
 
-/* Grid Produk Kecil: 2 kolom di HP, 4 kolom di Tablet, 5 kolom di Desktop */
 .product-grid-2col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3307,7 +3474,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   font-size: 14px;
 }
 
-/* ==================== STRUK TERMAL 58MM (FONT ANGGUN & MODERN) ==================== */
+/* ==================== STRUK TERMAL 58MM ==================== */
 .mini-printer-slip {
   width: 58mm;
   max-width: 100%;
