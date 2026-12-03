@@ -71,7 +71,7 @@ function installLongPressAndImageGuard() {
       return;
     }
     e.preventDefault();
-  }, { passive: false });
+  });
 
   document.addEventListener('dragstart', e => {
     const target = e.target;
@@ -79,25 +79,7 @@ function installLongPressAndImageGuard() {
       return;
     }
     e.preventDefault();
-  }, { passive: false });
-
-  document.addEventListener('selectstart', e => {
-    const target = e.target;
-    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
-      return;
-    }
-    e.preventDefault();
-  }, { passive: false });
-
-  document.addEventListener('touchstart', e => {
-    if (e.touches && e.touches.length > 1) {
-      const target = e.target;
-      if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
-        return;
-      }
-      e.preventDefault();
-    }
-  }, { passive: false });
+  });
 }
 
 // ==================== PARSER STOK OPSIONAL ====================
