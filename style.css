@@ -3671,34 +3671,18 @@ body:not(.is-auth-locked) .auth-gate-screen {
   color: #dc2626;
 }
 
-/* ==================== BLOKIR TEKAN LAMA, SELEKSI TEKS & DRAG GAMBAR ==================== */
-html,
-body,
-body *:not(input):not(textarea):not(select):not([contenteditable="true"]):not(.bottom-nav):not(.bottom-nav *) {
+/* ==================== PROTEKSI GAMBAR SAJA (TEKAN LAMA / SAVE / DRAG) ==================== */
+img,
+svg,
+canvas,
+video {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-}
-
-img,
-svg,
-a,
-button {
   -webkit-user-drag: none;
   user-drag: none;
-}
-
-input,
-textarea,
-select,
-[contenteditable="true"] {
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
 }
 
 /* ==================== TABEL PRODUK TERJUAL RAPI ==================== */
