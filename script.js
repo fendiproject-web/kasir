@@ -71,53 +71,9 @@ let navPressStartX = 0;
 let navPressStartY = 0;
 let navHoveredTab = null;
 let navSuppressNextClick = false;
-let navClickLiftTimeout = null;
+let navTapAnimTimeout = null;
 
-// ==================== BLOKIR SELECT TEKS SAJA & GLIDER TEMBUS PANDANG ====================
-function injectTextSelectionGuardStyle() {
-  if (document.getElementById('kasirmuTextGuardStyle')) return;
-  const style = document.createElement('style');
-  style.id = 'kasirmuTextGuardStyle';
-  style.textContent = `
-    body :not(input):not(textarea):not(select):not([contenteditable="true"]):not(#bottomNavInner):not(#bottomNavInner *):not(.bottom-nav):not(.bottom-nav *) {
-      -webkit-user-select: none !important;
-      -moz-user-select: none !important;
-      -ms-user-select: none !important;
-      user-select: none !important;
-      -webkit-touch-callout: none !important;
-    }
-    input, textarea, select, [contenteditable="true"] {
-      -webkit-user-select: text !important;
-      user-select: text !important;
-      -webkit-touch-callout: default !important;
-    }
-    #bottomNavInner, #bottomNavInner *, .bottom-nav, .bottom-nav * {
-      -webkit-touch-callout: default !important;
-    }
-    #navActiveGlider {
-      background: rgba(255, 255, 255, 0.28) !important;
-      -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
-      backdrop-filter: blur(8px) saturate(140%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.45) !important;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-      z-index: 1;
-    }
-    #navActiveGlider.is-lifted,
-    #bottomNavInner.is-glider-dragging #navActiveGlider {
-      background: rgba(255, 255, 255, 0.22) !important;
-      -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
-      backdrop-filter: blur(10px) saturate(150%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.55) !important;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.45) !important;
-    }
-    #bottomNavInner .nav-pill {
-      position: relative;
-      z-index: 2;
-    }
-  `;
-  (document.head || document.documentElement).appendChild(style);
-}
-
+// ==================== PROTEKSI SELEKSI TEKS SAJA ====================
 function clearAnyActiveTextSelection() {
   try {
     const sel = window.getSelection ? window.getSelection() : null;
@@ -133,8 +89,6 @@ function clearAnyActiveTextSelection() {
 }
 
 function installLongPressAndImageGuard() {
-  injectTextSelectionGuardStyle();
-
   document.addEventListener('selectstart', e => {
     const target = e.target;
     if (!target || !target.closest) return;
@@ -172,7 +126,30 @@ function installLongPressAndImageGuard() {
   }, { capture: true });
 }
 
-// ==================== TEKAN LAMA LALU GESER & ANIMASI KLIK GLIDER TAB BAWAH ====================
+// ==================== GLIDER TAB BAWAH (GESER MELEBIHI TAB BAR + TAP SAMA SEPERTI GESER) ====================
+function computeOvershootScale(clientY, navEl) {
+  if (!navEl || typeof clientY !== 'number') return 1.04;
+  const rect = navEl.getBoundingClientRect();
+  let overshoot = 0;
+
+  if (clientY < rect.top) {
+    overshoot = rect.top - clientY;
+  } else if (clientY > rect.bottom) {
+    overshoot = clientY - rect.bottom;
+  }
+
+  if (overshoot <= 0) return 1.04;
+  return Math.min(1.24, 1.04 + (overshoot / 135) * 0.2);
+}
+
+function setGliderPose(glider, x, width, scale = 1, lifted = false, expanded = false) {
+  if (!glider) return;
+  glider.classList.toggle('is-lifted', Boolean(lifted));
+  glider.classList.toggle('is-over-expanded', Boolean(expanded));
+  glider.style.width = `${width}px`;
+  glider.style.transform = `translate3d(${x}px, 0px, 0) scale(${Number(scale).toFixed(3)})`;
+}
+
 function getClosestNavPillAtClientX(clientX) {
   const pills = Array.from(document.querySelectorAll('#bottomNavInner .nav-pill'));
   if (!pills.length) return null;
@@ -199,31 +176,29 @@ function getClosestNavPillAtClientX(clientX) {
   return closestPill;
 }
 
-function positionGliderAtClientX(clientX) {
+function positionGliderAtPointer(clientX, clientY) {
+  const nav = document.querySelector('.bottom-nav');
   const inner = document.getElementById('bottomNavInner');
   const glider = document.getElementById('navActiveGlider');
   if (!inner || !glider) return null;
 
-  if (navClickLiftTimeout) {
-    clearTimeout(navClickLiftTimeout);
-    navClickLiftTimeout = null;
+  if (navTapAnimTimeout) {
+    clearTimeout(navTapAnimTimeout);
+    navTapAnimTimeout = null;
   }
 
   const innerRect = inner.getBoundingClientRect();
   const gliderWidth = glider.offsetWidth || (document.querySelector('#bottomNavInner .nav-pill')?.offsetWidth || 64);
-  const minX = 0;
   const maxX = Math.max(0, inner.clientWidth - gliderWidth);
-  const rawLeft = clientX - innerRect.left - gliderWidth / 2;
-  const clampedX = Math.max(minX, Math.min(maxX, rawLeft));
+  const clampedX = Math.max(0, Math.min(maxX, clientX - innerRect.left - gliderWidth / 2));
 
   const gliderCenterX = innerRect.left + clampedX + gliderWidth / 2;
   const targetPill = getClosestNavPillAtClientX(gliderCenterX);
+  const scale = computeOvershootScale(clientY, nav);
+  const isExpanded = scale > 1.05;
 
-  glider.classList.add('is-lifted');
   glider.style.transition = 'none';
-  glider.style.width = `${gliderWidth}px`;
-  glider.style.boxShadow = '0 6px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.45)';
-  glider.style.transform = `translate3d(${clampedX}px, 0px, 0) scale(1.04)`;
+  setGliderPose(glider, clampedX, gliderWidth, scale, true, isExpanded);
 
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
     const isMatch = p === targetPill;
@@ -234,31 +209,26 @@ function positionGliderAtClientX(clientX) {
   return targetPill ? (targetPill.dataset.tab || null) : null;
 }
 
-function animateGliderClickToPill(pill) {
+function triggerGliderTapAnimation(pill) {
   const glider = document.getElementById('navActiveGlider');
   if (!glider || !pill) return;
 
-  if (navClickLiftTimeout) {
-    clearTimeout(navClickLiftTimeout);
-    navClickLiftTimeout = null;
+  if (navTapAnimTimeout) {
+    clearTimeout(navTapAnimTimeout);
+    navTapAnimTimeout = null;
   }
 
   const targetLeft = pill.offsetLeft;
   const targetWidth = pill.offsetWidth;
 
-  glider.classList.add('is-lifted');
-  glider.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease';
-  glider.style.width = `${targetWidth}px`;
-  glider.style.boxShadow = '0 6px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.45)';
-  glider.style.transform = `translate3d(${targetLeft}px, 0px, 0) scale(1.04)`;
+  glider.style.transition = 'transform 175ms cubic-bezier(0.22, 1, 0.36, 1), width 175ms cubic-bezier(0.22, 1, 0.36, 1)';
+  setGliderPose(glider, targetLeft, targetWidth, 1.12, true, true);
 
-  navClickLiftTimeout = setTimeout(() => {
+  navTapAnimTimeout = setTimeout(() => {
     if (navIsDraggingGlider) return;
-    glider.classList.remove('is-lifted');
-    glider.style.boxShadow = '';
-    glider.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), width 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease';
-    glider.style.transform = `translate3d(${targetLeft}px, 0px, 0) scale(1)`;
-  }, 150);
+    glider.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), width 190ms cubic-bezier(0.22, 1, 0.36, 1)';
+    setGliderPose(glider, targetLeft, targetWidth, 1, false, false);
+  }, 155);
 }
 
 function clearNavLongPressTimer() {
@@ -272,11 +242,8 @@ function snapGliderToPill(pill) {
   const glider = document.getElementById('navActiveGlider');
   if (!glider || !pill) return;
 
-  glider.classList.remove('is-lifted');
-  glider.style.boxShadow = '';
-  glider.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), width 160ms cubic-bezier(0.22, 1, 0.36, 1)';
-  glider.style.width = `${pill.offsetWidth}px`;
-  glider.style.transform = `translate3d(${pill.offsetLeft}px, 0px, 0) scale(1)`;
+  glider.style.transition = 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1), width 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+  setGliderPose(glider, pill.offsetLeft, pill.offsetWidth, 1, false, false);
 }
 
 function resetNavGliderDragState(restoreToActive = true, targetTabName = null) {
@@ -294,8 +261,7 @@ function resetNavGliderDragState(restoreToActive = true, targetTabName = null) {
   });
 
   if (glider) {
-    glider.classList.remove('is-lifted');
-    glider.style.boxShadow = '';
+    glider.classList.remove('is-lifted', 'is-over-expanded');
   }
 
   navIsLongPressReady = false;
@@ -391,7 +357,7 @@ function installDraggableNavGlider() {
       if (navigator.vibrate) {
         try { navigator.vibrate(18); } catch (err) {}
       }
-      const hovered = positionGliderAtClientX(navPressStartX);
+      const hovered = positionGliderAtPointer(navPressStartX, navPressStartY);
       if (hovered) navHoveredTab = hovered;
     }, 200);
   }, { passive: true });
@@ -411,7 +377,7 @@ function installDraggableNavGlider() {
 
     if (navIsDraggingGlider) {
       if (e.cancelable) e.preventDefault();
-      const hovered = positionGliderAtClientX(touch.clientX);
+      const hovered = positionGliderAtPointer(touch.clientX, touch.clientY);
       if (hovered) navHoveredTab = hovered;
     }
   }, { passive: false });
@@ -450,6 +416,7 @@ function installDraggableNavGlider() {
     if (!pill) return;
 
     navPressStartX = e.clientX;
+    navPressStartY = e.clientY;
     navHoveredTab = pill.dataset.tab || null;
     mouseDragging = false;
     navSuppressNextClick = false;
@@ -458,14 +425,14 @@ function installDraggableNavGlider() {
     mouseHoldTimer = setTimeout(() => {
       mouseDragging = true;
       inner.classList.add('is-glider-armed', 'is-glider-dragging');
-      const hovered = positionGliderAtClientX(navPressStartX);
+      const hovered = positionGliderAtPointer(navPressStartX, navPressStartY);
       if (hovered) navHoveredTab = hovered;
     }, 220);
   });
 
   document.addEventListener('mousemove', e => {
     if (!mouseDragging) return;
-    const hovered = positionGliderAtClientX(e.clientX);
+    const hovered = positionGliderAtPointer(e.clientX, e.clientY);
     if (hovered) navHoveredTab = hovered;
   });
 
@@ -969,10 +936,7 @@ function updateNavGlider() {
   const activePill = document.querySelector('.nav-pill.active');
   if (!inner || !glider || !activePill) return;
 
-  glider.classList.remove('is-lifted');
-  glider.style.boxShadow = '';
-  glider.style.width = `${activePill.offsetWidth}px`;
-  glider.style.transform = `translate3d(${activePill.offsetLeft}px, 0px, 0) scale(1)`;
+  setGliderPose(glider, activePill.offsetLeft, activePill.offsetWidth, 1, false, false);
 }
 
 function switchTab(tabName) {
@@ -998,7 +962,7 @@ function switchTab(tabName) {
   const pill = document.querySelector(`.nav-pill[data-tab="${tabName}"]`);
   if (pill) {
     pill.classList.add('active');
-    animateGliderClickToPill(pill);
+    triggerGliderTapAnimation(pill);
   }
 
   closeCartDrawer();
@@ -3198,34 +3162,28 @@ function deleteProductItem(productId) {
   activeTrxMonth = nowMonth;
   activeRekapMonth = nowMonth;
 
-  syncAuthScreenLock();
-  attachLeadingZeroWaInputs();
   applyAppearance();
+  syncAuthScreenLock();
   updateHeaderVisibility();
+  attachLeadingZeroWaInputs();
 
-  const regWaInput = document.getElementById('regWa');
-  if (regWaInput && !String(regWaInput.value || '').trim()) {
-    regWaInput.value = '';
-  }
-
+  syncPeriodControlsUI();
+  syncFilterButtons();
   renderKasirProducts();
   renderCart();
   renderTransaksiCards();
   renderRekap();
 
-  initGoogleSignIn();
-
   if (currentUser) {
     renderAccountUI();
     refreshCurrentSession();
     syncAllDataFromSheet(false);
-    requestAnimationFrame(updateNavGlider);
   } else {
     switchAuthMode('login', false);
     requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
   }
 
-  window.addEventListener('resize', () => {
-    requestAnimationFrame(updateNavGlider);
-  });
+  initGoogleSignIn();
+  requestAnimationFrame(updateNavGlider);
+  window.addEventListener('resize', () => requestAnimationFrame(updateNavGlider));
 })();
