@@ -189,6 +189,214 @@ body[data-theme="putih"] .nav-active-glider {
   border-color: rgba(203, 213, 225, 0.95);
 }
 
+/* ==================== CUSTOM ANIMATED SPLASH SCREEN ==================== */
+.app-splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: linear-gradient(145deg, var(--brand-main), var(--brand-accent));
+  color: var(--brand-on-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.45s ease;
+}
+
+.app-splash-screen.is-leaving {
+  opacity: 0;
+  transform: scale(1.05);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-deco-top,
+.splash-deco-bottom {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.splash-deco-top {
+  width: 220px;
+  height: 220px;
+  top: -70px;
+  right: -60px;
+  animation: splashFloat 3.5s ease-in-out infinite alternate;
+}
+
+.splash-deco-bottom {
+  width: 190px;
+  height: 190px;
+  bottom: -65px;
+  left: -55px;
+  animation: splashFloat 3.5s ease-in-out infinite alternate-reverse;
+}
+
+.splash-center-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.splash-logo-stage {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.splash-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  animation: splashPulseRing 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.splash-logo-badge {
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  color: var(--brand-on-dark);
+  overflow: hidden;
+  animation: splashLogoPop 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.splash-logo-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.splash-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  line-height: 1.2;
+  animation: splashTextUp 0.55s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-subtitle {
+  font-size: 12px;
+  opacity: 0.88;
+  margin-top: 5px;
+  animation: splashTextUp 0.55s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-progress-track {
+  width: 140px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+  margin-top: 18px;
+  animation: splashTextUp 0.55s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-on-dark);
+  transform-origin: left center;
+  animation: splashLoadBar 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+body[data-theme="putih"] .splash-deco-top,
+body[data-theme="putih"] .splash-deco-bottom {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+body[data-theme="putih"] .splash-pulse-ring {
+  border-color: rgba(15, 23, 42, 0.25);
+}
+
+body[data-theme="putih"] .splash-logo-badge {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+body[data-theme="putih"] .splash-progress-track {
+  background: rgba(15, 23, 42, 0.14);
+}
+
+@keyframes splashLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes splashPulseRing {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+@keyframes splashTextUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splashLoadBar {
+  0% {
+    transform: scaleX(0);
+  }
+  65% {
+    transform: scaleX(0.78);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splashFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(8px, 10px, 0);
+  }
+}
+
 /* ==================== GAYA UI: LIQUID GLASS RINGAN & SMOOTH ==================== */
 @keyframes glassTabSmooth {
   0% {
