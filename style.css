@@ -285,9 +285,10 @@ body[data-ui="glass"] .nav-pill {
 }
 
 body[data-ui="glass"] .nav-pill.active {
-  color: var(--brand-on-soft) !important;
+  color: #ffffff !important;
   opacity: 1;
   font-weight: 800;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
 }
 
 body[data-ui="glass"] .nav-active-glider {
@@ -3072,7 +3073,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 
 .nav-pill i {
   font-size: 15px;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
 }
 
 .nav-pill.is-hover-scrub i {
@@ -3084,13 +3085,16 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .nav-pill.active {
-  color: #0f172a;
+  color: #ffffff !important;
   opacity: 1;
   font-weight: 700;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
 }
 
 .nav-pill.active i {
+  color: #ffffff;
   transform: translateY(-1px) scale(1.06);
+  filter: drop-shadow(0 1px 3px rgba(15, 23, 42, 0.35));
 }
 
 /* ==================== BUTTONS, FORMS, MODALS ==================== */
