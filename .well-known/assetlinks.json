@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "app.vercel.kasirfendi.twa",
-        "sha256_cert_fingerprints": ["BE:51:BA:3B:07:0E:5F:8D:00:D0:02:6F:FC:D2:D6:CF:DF:2C:BC:47:56:4A:17:EF:2E:4C:5E:7C:9D:5C:23:87"]
+        "sha256_cert_fingerprints": ["30:CE:99:AD:E4:17:08:C3:87:95:54:4F:DB:D5:32:85:EE:33:FF:22:16:F6:9C:1B:52:4D:83:12:80:20:CC:F9"]
       }
     }]
