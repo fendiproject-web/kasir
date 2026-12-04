@@ -72,7 +72,7 @@ let navPressStartY = 0;
 let navHoveredTab = null;
 let navSuppressNextClick = false;
 
-// ==================== BLOKIR SELECT TEKS SAJA (TAB TIDAK DIBLOKIR) ====================
+// ==================== BLOKIR SELECT TEKS SAJA & GLIDER TEMBUS PANDANG ====================
 function injectTextSelectionGuardStyle() {
   if (document.getElementById('kasirmuTextGuardStyle')) return;
   const style = document.createElement('style');
@@ -92,6 +92,27 @@ function injectTextSelectionGuardStyle() {
     }
     #bottomNavInner, #bottomNavInner *, .bottom-nav, .bottom-nav * {
       -webkit-touch-callout: default !important;
+    }
+    #navActiveGlider {
+      background: rgba(255, 255, 255, 0.28) !important;
+      -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+      backdrop-filter: blur(8px) saturate(140%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.45) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1) !important;
+    }
+    #navActiveGlider.is-lifted,
+    #bottomNavInner.is-glider-dragging #navActiveGlider {
+      background: rgba(255, 255, 255, 0.22) !important;
+      -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
+      backdrop-filter: blur(10px) saturate(150%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.55) !important;
+    }
+    #bottomNavInner .nav-pill {
+      position: relative;
+      z-index: 2;
+    }
+    #navActiveGlider {
+      z-index: 1;
     }
   `;
   (document.head || document.documentElement).appendChild(style);
@@ -196,7 +217,7 @@ function positionGliderAtClientX(clientX) {
   glider.classList.add('is-lifted');
   glider.style.transition = 'none';
   glider.style.width = `${gliderWidth}px`;
-  glider.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.45)';
+  glider.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.45)';
   glider.style.transform = `translate3d(${clampedX}px, 0px, 0) scale(1.12)`;
 
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
