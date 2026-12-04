@@ -62,6 +62,8 @@ let scannerActive = false;
 
 let pendingConfirmCallback = null;
 let googleSignInInitialized = false;
+let splashDismissed = false;
+let splashSafetyTimer = null;
 
 // State tekan lama + geser glider tab bawah
 let navLongPressTimer = null;
@@ -73,6 +75,36 @@ let navHoveredTab = null;
 let navSuppressNextClick = false;
 let navTapAnimTimeout = null;
 let navTapResetTimeout = null;
+
+// ==================== SPLASH SCREEN AWAL ====================
+function setSplashSubtitle(text) {
+  const subEl = document.querySelector('#appSplashScreen .splash-subtitle');
+  if (subEl && text) subEl.textContent = text;
+}
+
+function dismissSplashScreen(delayMs = 350) {
+  if (splashDismissed) return;
+  splashDismissed = true;
+  clearTimeout(splashSafetyTimer);
+
+  const splashEl = document.getElementById('appSplashScreen');
+  if (!splashEl) return;
+
+  setTimeout(() => {
+    if (!splashEl.parentNode) return;
+    splashEl.classList.add('is-leaving');
+    setTimeout(() => {
+      if (splashEl.parentNode) splashEl.remove();
+    }, 480);
+  }, Math.max(0, Number(delayMs) || 0));
+}
+
+function armSplashSafetyTimeout() {
+  clearTimeout(splashSafetyTimer);
+  splashSafetyTimer = setTimeout(() => {
+    dismissSplashScreen(0);
+  }, 3500);
+}
 
 // ==================== PROTEKSI SELEKSI TEKS SAJA ====================
 function clearAnyActiveTextSelection() {
@@ -3161,9 +3193,10 @@ async function deleteProductItem(id) {
 
 // ==================== INISIALISASI ====================
 document.addEventListener('DOMContentLoaded', async () => {
+  armSplashSafetyTimeout();
+  applyAppearance();
   installLongPressAndImageGuard();
   installDraggableNavGlider();
-  applyAppearance();
   attachLeadingZeroWaInputs();
   syncAuthScreenLock();
   updateHeaderVisibility();
@@ -3175,10 +3208,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderRekap();
 
   if (!currentUser) {
+    setSplashSubtitle('Membuka layar masuk...');
     switchAuthMode('login', false);
     requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
+    dismissSplashScreen(950);
   } else {
+    setSplashSubtitle(`Memuat ${currentUser.storeName || 'KASIRMU'}...`);
     switchTab('home');
+    dismissSplashScreen(1050);
     await refreshCurrentSession();
     await syncAllDataFromSheet(false);
     renderKasirProducts();
