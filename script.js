@@ -71,6 +71,7 @@ let navPressStartX = 0;
 let navPressStartY = 0;
 let navHoveredTab = null;
 let navSuppressNextClick = false;
+let navClickLiftTimeout = null;
 
 // ==================== BLOKIR SELECT TEKS SAJA & GLIDER TEMBUS PANDANG ====================
 function injectTextSelectionGuardStyle() {
@@ -98,7 +99,8 @@ function injectTextSelectionGuardStyle() {
       -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
       backdrop-filter: blur(8px) saturate(140%) !important;
       border: 1px solid rgba(255, 255, 255, 0.45) !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+      z-index: 1;
     }
     #navActiveGlider.is-lifted,
     #bottomNavInner.is-glider-dragging #navActiveGlider {
@@ -106,13 +108,11 @@ function injectTextSelectionGuardStyle() {
       -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
       backdrop-filter: blur(10px) saturate(150%) !important;
       border: 1px solid rgba(255, 255, 255, 0.55) !important;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.45) !important;
     }
     #bottomNavInner .nav-pill {
       position: relative;
       z-index: 2;
-    }
-    #navActiveGlider {
-      z-index: 1;
     }
   `;
   (document.head || document.documentElement).appendChild(style);
@@ -172,7 +172,7 @@ function installLongPressAndImageGuard() {
   }, { capture: true });
 }
 
-// ==================== TEKAN LAMA LALU GESER GLIDER TAB BAWAH ====================
+// ==================== TEKAN LAMA LALU GESER & ANIMASI KLIK GLIDER TAB BAWAH ====================
 function getClosestNavPillAtClientX(clientX) {
   const pills = Array.from(document.querySelectorAll('#bottomNavInner .nav-pill'));
   if (!pills.length) return null;
@@ -204,6 +204,11 @@ function positionGliderAtClientX(clientX) {
   const glider = document.getElementById('navActiveGlider');
   if (!inner || !glider) return null;
 
+  if (navClickLiftTimeout) {
+    clearTimeout(navClickLiftTimeout);
+    navClickLiftTimeout = null;
+  }
+
   const innerRect = inner.getBoundingClientRect();
   const gliderWidth = glider.offsetWidth || (document.querySelector('#bottomNavInner .nav-pill')?.offsetWidth || 64);
   const minX = 0;
@@ -217,16 +222,43 @@ function positionGliderAtClientX(clientX) {
   glider.classList.add('is-lifted');
   glider.style.transition = 'none';
   glider.style.width = `${gliderWidth}px`;
-  glider.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.45)';
-  glider.style.transform = `translate3d(${clampedX}px, 0px, 0) scale(1.12)`;
+  glider.style.boxShadow = '0 6px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.45)';
+  glider.style.transform = `translate3d(${clampedX}px, 0px, 0) scale(1.04)`;
 
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
     const isMatch = p === targetPill;
     p.classList.toggle('drag-hover', isMatch);
-    p.style.transform = isMatch ? 'scale(1.05)' : 'scale(1)';
+    p.style.transform = isMatch ? 'scale(1.02)' : 'scale(1)';
   });
 
   return targetPill ? (targetPill.dataset.tab || null) : null;
+}
+
+function animateGliderClickToPill(pill) {
+  const glider = document.getElementById('navActiveGlider');
+  if (!glider || !pill) return;
+
+  if (navClickLiftTimeout) {
+    clearTimeout(navClickLiftTimeout);
+    navClickLiftTimeout = null;
+  }
+
+  const targetLeft = pill.offsetLeft;
+  const targetWidth = pill.offsetWidth;
+
+  glider.classList.add('is-lifted');
+  glider.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease';
+  glider.style.width = `${targetWidth}px`;
+  glider.style.boxShadow = '0 6px 14px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.45)';
+  glider.style.transform = `translate3d(${targetLeft}px, 0px, 0) scale(1.04)`;
+
+  navClickLiftTimeout = setTimeout(() => {
+    if (navIsDraggingGlider) return;
+    glider.classList.remove('is-lifted');
+    glider.style.boxShadow = '';
+    glider.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), width 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease';
+    glider.style.transform = `translate3d(${targetLeft}px, 0px, 0) scale(1)`;
+  }, 150);
 }
 
 function clearNavLongPressTimer() {
@@ -964,9 +996,11 @@ function switchTab(tabName) {
   if (sec) sec.classList.add('active');
 
   const pill = document.querySelector(`.nav-pill[data-tab="${tabName}"]`);
-  if (pill) pill.classList.add('active');
+  if (pill) {
+    pill.classList.add('active');
+    animateGliderClickToPill(pill);
+  }
 
-  updateNavGlider();
   closeCartDrawer();
 
   updateHeaderVisibility();
