@@ -2995,6 +2995,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
   z-index: 950;
   touch-action: none;
+  overflow: visible;
 }
 
 .bottom-nav-inner {
@@ -3005,6 +3006,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   width: 100%;
   gap: 2px;
   touch-action: none;
+  overflow: visible;
 }
 
 .nav-active-glider {
@@ -3013,14 +3015,14 @@ body:not(.is-auth-locked) .auth-gate-screen {
   left: 0;
   height: 100%;
   background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(8px) saturate(140%);
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px) saturate(145%);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 999px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
   transform-origin: center center;
-  transform: translate3d(0, 0, 0) scale(1);
-  transition: transform 0.22s cubic-bezier(0.22, 1.2, 0.36, 1),
+  transform: translate3d(0, 0, 0) scale(1, 1);
+  transition: transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1),
               width 0.22s cubic-bezier(0.22, 1.2, 0.36, 1),
               box-shadow 0.2s ease,
               background 0.2s ease;
@@ -3032,13 +3034,13 @@ body:not(.is-auth-locked) .auth-gate-screen {
 .nav-active-glider.is-lifted,
 .bottom-nav.is-scrubbing .nav-active-glider {
   background: rgba(255, 255, 255, 0.56);
-  box-shadow: 0 7px 16px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
 }
 
 .nav-active-glider.is-over-expanded {
   background: rgba(255, 255, 255, 0.46);
-  border-color: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.22);
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.24);
 }
 
 .nav-pill {
