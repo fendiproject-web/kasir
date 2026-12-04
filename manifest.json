@@ -1,6 +1,6 @@
 {
-  "name": "KASIRMU",
-  "short_name": "KASIRMU",
+  "name": "Kasirmu",
+  "short_name": "Kasirmu",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
