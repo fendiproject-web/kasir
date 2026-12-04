@@ -180,12 +180,13 @@ body[data-theme="putih"] .app-header {
 }
 
 body[data-theme="putih"] .bottom-nav {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.85);
   border: 1.5px solid #cbd5e1;
 }
 
 body[data-theme="putih"] .nav-active-glider {
-  background: #e2e8f0;
+  background: rgba(226, 232, 240, 0.8);
+  border-color: rgba(203, 213, 225, 0.92);
 }
 
 /* ==================== GAYA UI: LIQUID GLASS RINGAN & SMOOTH ==================== */
@@ -294,14 +295,14 @@ body[data-ui="glass"] .nav-pill.active {
 body[data-ui="glass"] .nav-active-glider {
   background: radial-gradient(
     circle at 50% 25%,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(255, 255, 255, 0.58) 75%,
-    color-mix(in srgb, var(--brand-main) 14%, rgba(255, 255, 255, 0.5)) 100%
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(255, 255, 255, 0.44) 75%,
+    color-mix(in srgb, var(--brand-main) 14%, rgba(255, 255, 255, 0.36)) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
   box-shadow:
-    0 6px 16px rgba(15, 23, 42, 0.1),
-    inset 0 1.5px 1px rgba(255, 255, 255, 1) !important;
+    0 5px 14px rgba(15, 23, 42, 0.1),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95) !important;
 }
 
 body[data-ui="glass"] .product-card:active,
@@ -2987,7 +2988,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
   gap: 6px;
 }
 
-/* ==================== TAB BAR BAWAH TETAP + GESER MENGIKUTI JARI ==================== */
+/* ==================== TAB BAR BAWAH TETAP + GLIDER TEMBUS PANDANG & KEANGKAT HALUS ==================== */
 .bottom-nav {
   position: fixed;
   bottom: 10px;
@@ -3018,21 +3019,27 @@ body:not(.is-auth-locked) .auth-gate-screen {
   top: 0;
   left: 0;
   height: 100%;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
   transform: translate3d(0, 0, 0) scale(1);
-  transition: transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1),
-              width 0.28s cubic-bezier(0.22, 1.2, 0.36, 1),
-              box-shadow 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.2s ease,
+              background 0.2s ease;
   will-change: transform, width;
   pointer-events: none;
   z-index: 1;
 }
 
+.nav-active-glider.is-lifted,
 .bottom-nav.is-scrubbing .nav-active-glider {
   transition: none;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+  background: rgba(255, 255, 255, 0.56);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
 }
 
 .nav-pill {
@@ -3059,16 +3066,16 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .nav-pill:active {
-  transform: scale(0.93);
+  transform: scale(0.96);
 }
 
 .nav-pill i {
   font-size: 15px;
-  transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-pill.is-hover-scrub i {
-  transform: translateY(-2px) scale(1.14);
+  transform: translateY(-1px) scale(1.06);
 }
 
 .nav-pill span {
@@ -3082,7 +3089,7 @@ body:not(.is-auth-locked) .auth-gate-screen {
 }
 
 .nav-pill.active i {
-  transform: translateY(-1px) scale(1.1);
+  transform: translateY(-1px) scale(1.05);
 }
 
 /* ==================== BUTTONS, FORMS, MODALS ==================== */
