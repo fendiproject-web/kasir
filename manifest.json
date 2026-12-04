@@ -1,12 +1,10 @@
 {
   "name": "Kasirmu",
   "short_name": "Kasirmu",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f4f7f5",
+  "background_color": "#1b4332",
   "theme_color": "#1b4332",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "icon-192.png",
