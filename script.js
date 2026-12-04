@@ -72,6 +72,7 @@ let navPressStartY = 0;
 let navHoveredTab = null;
 let navSuppressNextClick = false;
 let navTapAnimTimeout = null;
+let navTapResetTimeout = null;
 
 // ==================== PROTEKSI SELEKSI TEKS SAJA ====================
 function clearAnyActiveTextSelection() {
@@ -128,7 +129,9 @@ function installLongPressAndImageGuard() {
 
 // ==================== GLIDER TAB BAWAH (GESER MELEBIHI TAB BAR + TAP SAMA SEPERTI GESER) ====================
 function computeOvershootScale(clientY, navEl) {
-  if (!navEl || typeof clientY !== 'number') return 1.04;
+  if (!navEl || typeof clientY !== 'number') {
+    return { scaleX: 1.04, scaleY: 1.14, isExpanded: false };
+  }
   const rect = navEl.getBoundingClientRect();
   let overshoot = 0;
 
@@ -138,16 +141,24 @@ function computeOvershootScale(clientY, navEl) {
     overshoot = clientY - rect.bottom;
   }
 
-  if (overshoot <= 0) return 1.04;
-  return Math.min(1.24, 1.04 + (overshoot / 135) * 0.2);
+  if (overshoot <= 0) {
+    return { scaleX: 1.04, scaleY: 1.16, isExpanded: false };
+  }
+
+  const ratio = Math.min(1, overshoot / 110);
+  return {
+    scaleX: 1.04 + ratio * 0.14,
+    scaleY: 1.16 + ratio * 0.42,
+    isExpanded: true
+  };
 }
 
-function setGliderPose(glider, x, width, scale = 1, lifted = false, expanded = false) {
+function setGliderPose(glider, x, width, scaleX = 1, scaleY = 1, lifted = false, expanded = false) {
   if (!glider) return;
   glider.classList.toggle('is-lifted', Boolean(lifted));
   glider.classList.toggle('is-over-expanded', Boolean(expanded));
   glider.style.width = `${width}px`;
-  glider.style.transform = `translate3d(${x}px, 0px, 0) scale(${Number(scale).toFixed(3)})`;
+  glider.style.transform = `translate3d(${x}px, 0px, 0) scale(${Number(scaleX).toFixed(3)}, ${Number(scaleY).toFixed(3)})`;
 }
 
 function getClosestNavPillAtClientX(clientX) {
@@ -182,10 +193,8 @@ function positionGliderAtPointer(clientX, clientY) {
   const glider = document.getElementById('navActiveGlider');
   if (!inner || !glider) return null;
 
-  if (navTapAnimTimeout) {
-    clearTimeout(navTapAnimTimeout);
-    navTapAnimTimeout = null;
-  }
+  clearTimeout(navTapAnimTimeout);
+  clearTimeout(navTapResetTimeout);
 
   const innerRect = inner.getBoundingClientRect();
   const gliderWidth = glider.offsetWidth || (document.querySelector('#bottomNavInner .nav-pill')?.offsetWidth || 64);
@@ -194,16 +203,15 @@ function positionGliderAtPointer(clientX, clientY) {
 
   const gliderCenterX = innerRect.left + clampedX + gliderWidth / 2;
   const targetPill = getClosestNavPillAtClientX(gliderCenterX);
-  const scale = computeOvershootScale(clientY, nav);
-  const isExpanded = scale > 1.05;
+  const { scaleX, scaleY, isExpanded } = computeOvershootScale(clientY, nav);
 
   glider.style.transition = 'none';
-  setGliderPose(glider, clampedX, gliderWidth, scale, true, isExpanded);
+  setGliderPose(glider, clampedX, gliderWidth, scaleX, scaleY, true, isExpanded);
 
   document.querySelectorAll('#bottomNavInner .nav-pill').forEach(p => {
     const isMatch = p === targetPill;
     p.classList.toggle('drag-hover', isMatch);
-    p.style.transform = isMatch ? 'scale(1.02)' : 'scale(1)';
+    p.style.transform = isMatch ? 'scale(1.03)' : 'scale(1)';
   });
 
   return targetPill ? (targetPill.dataset.tab || null) : null;
@@ -213,22 +221,23 @@ function triggerGliderTapAnimation(pill) {
   const glider = document.getElementById('navActiveGlider');
   if (!glider || !pill) return;
 
-  if (navTapAnimTimeout) {
-    clearTimeout(navTapAnimTimeout);
-    navTapAnimTimeout = null;
-  }
+  clearTimeout(navTapAnimTimeout);
+  clearTimeout(navTapResetTimeout);
 
   const targetLeft = pill.offsetLeft;
   const targetWidth = pill.offsetWidth;
 
-  glider.style.transition = 'transform 175ms cubic-bezier(0.22, 1, 0.36, 1), width 175ms cubic-bezier(0.22, 1, 0.36, 1)';
-  setGliderPose(glider, targetLeft, targetWidth, 1.12, true, true);
+  glider.style.transition = 'transform 170ms cubic-bezier(0.22, 1.25, 0.36, 1), width 170ms cubic-bezier(0.22, 1.2, 0.36, 1)';
+  setGliderPose(glider, targetLeft, targetWidth, 1.08, 1.24, true, true);
 
   navTapAnimTimeout = setTimeout(() => {
     if (navIsDraggingGlider) return;
-    glider.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), width 190ms cubic-bezier(0.22, 1, 0.36, 1)';
-    setGliderPose(glider, targetLeft, targetWidth, 1, false, false);
-  }, 155);
+    glider.style.transition = 'transform 220ms cubic-bezier(0.22, 1.2, 0.36, 1), width 200ms cubic-bezier(0.22, 1.2, 0.36, 1)';
+    setGliderPose(glider, targetLeft, targetWidth, 1, 1, false, false);
+    navTapResetTimeout = setTimeout(() => {
+      glider.classList.remove('is-lifted', 'is-over-expanded');
+    }, 220);
+  }, 150);
 }
 
 function clearNavLongPressTimer() {
@@ -242,8 +251,8 @@ function snapGliderToPill(pill) {
   const glider = document.getElementById('navActiveGlider');
   if (!glider || !pill) return;
 
-  glider.style.transition = 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1), width 170ms cubic-bezier(0.22, 1, 0.36, 1)';
-  setGliderPose(glider, pill.offsetLeft, pill.offsetWidth, 1, false, false);
+  glider.style.transition = 'transform 190ms cubic-bezier(0.22, 1.2, 0.36, 1), width 190ms cubic-bezier(0.22, 1.2, 0.36, 1)';
+  setGliderPose(glider, pill.offsetLeft, pill.offsetWidth, 1, 1, false, false);
 }
 
 function resetNavGliderDragState(restoreToActive = true, targetTabName = null) {
@@ -359,7 +368,7 @@ function installDraggableNavGlider() {
       }
       const hovered = positionGliderAtPointer(navPressStartX, navPressStartY);
       if (hovered) navHoveredTab = hovered;
-    }, 200);
+    }, 180);
   }, { passive: true });
 
   inner.addEventListener('touchmove', e => {
@@ -427,7 +436,7 @@ function installDraggableNavGlider() {
       inner.classList.add('is-glider-armed', 'is-glider-dragging');
       const hovered = positionGliderAtPointer(navPressStartX, navPressStartY);
       if (hovered) navHoveredTab = hovered;
-    }, 220);
+    }, 200);
   });
 
   document.addEventListener('mousemove', e => {
@@ -936,7 +945,7 @@ function updateNavGlider() {
   const activePill = document.querySelector('.nav-pill.active');
   if (!inner || !glider || !activePill) return;
 
-  setGliderPose(glider, activePill.offsetLeft, activePill.offsetWidth, 1, false, false);
+  setGliderPose(glider, activePill.offsetLeft, activePill.offsetWidth, 1, 1, false, false);
 }
 
 function switchTab(tabName) {
@@ -3110,80 +3119,73 @@ async function handleSaveEditedProduct(e) {
       closeModal('editProductModal');
       showToast('Barang berhasil diperbarui');
     } else {
-      showToast(data.message || 'Gagal mengedit barang');
+      showToast(data.message || 'Gagal update barang');
     }
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Simpan Perubahan';
-    showToast('Gagal menyimpan perubahan');
+    showToast('Gagal menghubungi server');
   }
 }
 
-function deleteProductItem(productId) {
-  const target = getAccountProducts().find(p => String(p.id) === String(productId));
+async function deleteProductItem(id) {
+  const prod = getAccountProducts().find(p => String(p.id) === String(id));
+  const prodName = prod?.name || 'barang ini';
+
   openConfirmDialog({
     title: 'Hapus Barang?',
-    message: target
-      ? `"${target.name}" akan dihapus permanen dari katalog, Google Sheet, dan Google Drive.`
-      : 'Barang ini akan dihapus permanen dari katalog, Google Sheet, dan Google Drive.',
+    message: `"${prodName}" akan dihapus dari katalog akun ini.`,
     confirmLabel: 'Ya, Hapus',
-    iconClass: 'fa-trash-can',
+    iconClass: 'fa-box-open',
     onConfirm: async () => {
+      state.items = state.items.filter(
+        p => !(String(p.id) === String(id) && belongsToCurrentAccount(p.username))
+      );
+      saveState();
+      renderKasirProducts();
+      renderAccountUI();
+      showToast('Menghapus barang...');
+
       try {
-        const res = await fetch(APPS_SCRIPT_URL, {
+        await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'deleteProduct', id: productId })
+          body: JSON.stringify({ action: 'deleteProduct', id })
         });
-        const data = await res.json();
-        if (data.status === 'success') {
-          state.items = state.items.filter(
-            p => !(String(p.id) === String(productId) && belongsToCurrentAccount(p.username))
-          );
-          saveState();
-          renderKasirProducts();
-          renderAccountUI();
-          showToast('Barang terhapus');
-        } else {
-          showToast(data.message || 'Gagal menghapus barang');
-        }
+        showToast('Barang terhapus');
       } catch (err) {
-        showToast('Gagal menghapus barang');
+        showToast('Terhapus lokal, gagal menghubungi server');
       }
     }
   });
 }
 
-// ==================== INIT ====================
-(function init() {
+// ==================== INISIALISASI ====================
+document.addEventListener('DOMContentLoaded', async () => {
   installLongPressAndImageGuard();
   installDraggableNavGlider();
-
-  const nowMonth = new Date().getMonth();
-  activeTrxMonth = nowMonth;
-  activeRekapMonth = nowMonth;
-
   applyAppearance();
+  attachLeadingZeroWaInputs();
   syncAuthScreenLock();
   updateHeaderVisibility();
-  attachLeadingZeroWaInputs();
-
-  syncPeriodControlsUI();
-  syncFilterButtons();
+  renderAccountUI();
   renderKasirProducts();
   renderCart();
+  syncPeriodControlsUI();
   renderTransaksiCards();
   renderRekap();
 
-  if (currentUser) {
-    renderAccountUI();
-    refreshCurrentSession();
-    syncAllDataFromSheet(false);
-  } else {
+  if (!currentUser) {
     switchAuthMode('login', false);
     requestAnimationFrame(() => triggerAuthSmoothEntrance('loginForm'));
+  } else {
+    switchTab('home');
+    await refreshCurrentSession();
+    await syncAllDataFromSheet(false);
+    renderKasirProducts();
+    renderTransaksiCards();
+    renderRekap();
+    renderAccountUI();
   }
 
-  initGoogleSignIn();
-  requestAnimationFrame(updateNavGlider);
-  window.addEventListener('resize', () => requestAnimationFrame(updateNavGlider));
-})();
+  window.addEventListener('resize', updateNavGlider);
+});
