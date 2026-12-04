@@ -14,6 +14,28 @@
   <meta name="theme-color" content="#1b4332" />
 </head>
 <body data-theme="hijau-tua" data-ui="default">
+  <!-- LAYAR ANIMASI MASUK (SPLASH SCREEN) -->
+  <div id="appSplashScreen" class="app-splash-screen" aria-hidden="true">
+    <div class="splash-deco-top"></div>
+    <div class="splash-deco-bottom"></div>
+
+    <div class="splash-center-content">
+      <div class="splash-logo-stage">
+        <span class="splash-pulse-ring"></span>
+        <div class="splash-logo-badge">
+          <i class="fa-solid fa-cash-register"></i>
+        </div>
+      </div>
+
+      <h1 class="splash-title">KASIRMU</h1>
+      <p class="splash-subtitle">Menyiapkan sistem kasir...</p>
+
+      <div class="splash-progress-track">
+        <div class="splash-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- LAYAR LOGIN / DAFTAR TERPISAH -->
   <div id="authGateScreen" class="auth-gate-screen" aria-live="polite">
     <div id="authSection" class="auth-shell-card auth-smooth-card">
@@ -1209,6 +1231,39 @@
 
   <div id="toastContainer" class="toast-container no-print"></div>
 
+  <script>
+    (function initKasirmuSplash() {
+      const splashEl = document.getElementById('appSplashScreen');
+      if (!splashEl) return;
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        const v = localStorage.getItem(k) || '';
+        if (k.toLowerCase().includes('theme') && v) {
+          document.body.setAttribute('data-theme', v);
+        }
+        if (k.toLowerCase().includes('ui') && v) {
+          document.body.setAttribute('data-ui', v);
+        }
+      }
+
+      const hideSplash = () => {
+        if (!splashEl.parentNode) return;
+        splashEl.classList.add('is-leaving');
+        setTimeout(() => {
+          if (splashEl.parentNode) splashEl.remove();
+        }, 480);
+      };
+
+      if (document.readyState === 'complete') {
+        setTimeout(hideSplash, 1450);
+      } else {
+        window.addEventListener('load', () => {
+          setTimeout(hideSplash, 1450);
+        }, { once: true });
+      }
+    })();
+  </script>
   <script src="script.js"></script>
 </body>
 </html>
